@@ -1,0 +1,194 @@
+[
+ {
+  "name": "bienvenida_lead_compra",
+  "language": "es",
+  "category": "MARKETING",
+  "parameter_format": "POSITIONAL",
+  "components": [
+   {
+    "type": "BODY",
+    "text": "Hola *{{1}}*, soy la IA de Inmobros. \nHemos recibido tu interés en la propiedad a la venta: {{2}}\n*¿Quieres que organicemos una visita?*",
+    "example": {
+     "body_text": [
+      [
+       "Maria",
+       "https://ejemplo.com"
+      ]
+     ]
+    }
+   },
+   {
+    "type": "FOOTER",
+    "text": "IA de Inmobros."
+   }
+  ]
+ },
+ {
+  "name": "bienvenida_lead_alquiler",
+  "language": "es",
+  "category": "MARKETING",
+  "parameter_format": "POSITIONAL",
+  "components": [
+   {
+    "type": "BODY",
+    "text": "Hola *{{1}}*, soy la IA de Inmobros. \nHemos recibido tu interés en la propiedad en alquiler: {{2}}\n*¿Quieres que organicemos una visita?*",
+    "example": {
+     "body_text": [
+      [
+       "Maria",
+       "https://ejemplo.com"
+      ]
+     ]
+    }
+   },
+   {
+    "type": "FOOTER",
+    "text": "IA de Inmobros."
+   }
+  ]
+ },
+ {
+  "name": "seguimiento_1",
+  "language": "es",
+  "category": "MARKETING",
+  "parameter_format": "POSITIONAL",
+  "components": [
+   {
+    "type": "BODY",
+    "text": "Hola *{{1}}*,\n¿Te sigue interesando visitar el inmueble o necesitas más información?",
+    "example": {
+     "body_text": [
+      [
+       "Juan"
+      ]
+     ]
+    }
+   },
+   {
+    "type": "BUTTONS",
+    "buttons": [
+     {
+      "type": "QUICK_REPLY",
+      "text": "Me sigue interesando"
+     },
+     {
+      "type": "QUICK_REPLY",
+      "text": "Necesito más información"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "seguimiento_2_oficial",
+  "language": "es",
+  "category": "MARKETING",
+  "parameter_format": "POSITIONAL",
+  "components": [
+   {
+    "type": "BODY",
+    "text": "Hola de nuevo *{{1}}*, \nHace unos días estamos intentando contactar contigo porque mostraste interés por el inmueble de arriba.\n*¿Sigues interesado en este inmueble o quieres que te enseñemos otras alternativas?*",
+    "example": {
+     "body_text": [
+      [
+       "Juan"
+      ]
+     ]
+    }
+   },
+   {
+    "type": "BUTTONS",
+    "buttons": [
+     {
+      "type": "QUICK_REPLY",
+      "text": "Me sigue interesando"
+     },
+     {
+      "type": "QUICK_REPLY",
+      "text": "Quiero ver otros inmuebles"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "seguimiento_visita",
+  "language": "es",
+  "category": "MARKETING",
+  "parameter_format": "POSITIONAL",
+  "components": [
+   {
+    "type": "BODY",
+    "text": "Hola *{{1}}*, \nHace unas horas tuvimos una visita. Coméntame, *¿qué te ha parecido la propiedad?*",
+    "example": {
+     "body_text": [
+      [
+       "Juan"
+      ]
+     ]
+    }
+   },
+   {
+    "type": "FOOTER",
+    "text": "Inmobros"
+   }
+  ]
+ },
+ {
+  "name": "confirmacion_visita",
+  "language": "es",
+  "category": "MARKETING",
+  "parameter_format": "POSITIONAL",
+  "components": [
+   {
+    "type": "BODY",
+    "text": "Hola *{{1}}*,\nTu visita es hoy a las *{{2}}*\n¿Nos confirmas tu asistencia?",
+    "example": {
+     "body_text": [
+      [
+       "Juan",
+       "a las 5 de la tarde"
+      ]
+     ]
+    }
+   },
+   {
+    "type": "FOOTER",
+    "text": "Inmobros"
+   },
+   {
+    "type": "BUTTONS",
+    "buttons": [
+     {
+      "type": "QUICK_REPLY",
+      "text": "¡Sí, confirmo!"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "plantilla_abierta",
+  "language": "es",
+  "category": "MARKETING",
+  "parameter_format": "POSITIONAL",
+  "components": [
+   {
+    "type": "BODY",
+    "text": "Hola *{{1}}*,\n{{2}}\nUn saludo, que tengas buen día.",
+    "example": {
+     "body_text": [
+      [
+       "Paula",
+       "Esto es una prueba"
+      ]
+     ]
+    }
+   },
+   {
+    "type": "FOOTER",
+    "text": "Inmobros"
+   }
+  ]
+ }
+]

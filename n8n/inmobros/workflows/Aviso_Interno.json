@@ -4,7 +4,7 @@
  "active": true,
  "nodes": [
   {
-   "id": "5725bdd4-9eed-4dd3-a028-85b3781ed072",
+   "id": "dade0943-1c49-4bd9-9384-9459a540f62a",
    "name": "Start",
    "type": "n8n-nodes-base.executeWorkflowTrigger",
    "typeVersion": 1.1,
@@ -41,7 +41,7 @@
    }
   },
   {
-   "id": "647ad477-b471-4c3f-850d-33cbbf79960b",
+   "id": "76107b2c-ac42-4bd1-b23c-54cd0695f4c8",
    "name": "Conversacion",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -70,7 +70,7 @@
    }
   },
   {
-   "id": "4e6e95fe-c058-4a69-ba76-2e7e08f8ce4b",
+   "id": "ef8768dd-d1cf-4d00-be10-eb198d01ec3b",
    "name": "Lead",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -100,7 +100,7 @@
    }
   },
   {
-   "id": "fd8b7bcd-55f5-4a3e-a6d6-628b5743cb09",
+   "id": "1f51ecd2-cfb5-4ef2-a122-e7bf29d035c3",
    "name": "Comerciales",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -121,7 +121,7 @@
    }
   },
   {
-   "id": "c5cc8cc8-62e0-4ff5-aa1d-6d6711823944",
+   "id": "fa5107f5-8e81-416b-be67-243b7e9a6de9",
    "name": "Config WhatsApp de Chatwoot",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -149,7 +149,7 @@
    }
   },
   {
-   "id": "eaed423e-dde4-42ba-a3fe-98cb0b9e11eb",
+   "id": "86953e4c-71b3-45cd-8cf8-d21ae5b02fb1",
    "name": "Preparar aviso",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -162,7 +162,7 @@
    }
   },
   {
-   "id": "e8c71b7c-c3cc-4980-b50a-c4df4c39ea19",
+   "id": "d9667dd8-b64b-4da4-9f3d-9aade89fa94f",
    "name": "Marcar etiquetas",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -194,7 +194,7 @@
    }
   },
   {
-   "id": "905238d6-fd93-419c-9784-b7153a296dd5",
+   "id": "e0a862b7-4e0f-435a-aedf-5d9f1c495b8d",
    "name": "Guardar atributos",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -226,7 +226,7 @@
    }
   },
   {
-   "id": "5d498ea6-b977-461a-9fea-18bd721f009a",
+   "id": "230e6a6b-175c-4c28-8bb4-2a8be45b8c9e",
    "name": "¿Derivar al comercial?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -244,7 +244,7 @@
      },
      "conditions": [
       {
-       "id": "818292a3-df3e-4c98-a155-8f5533faf714",
+       "id": "bf9364a5-4e38-43ff-b342-d57c855819bc",
        "leftValue": "={{ $('Preparar aviso').first().json.asignar }}",
        "rightValue": "",
        "operator": {
@@ -261,7 +261,7 @@
    }
   },
   {
-   "id": "f55a4d7d-b8f2-4cd5-a537-dc9161d03833",
+   "id": "10a8e8b4-df56-454c-87cd-d83fb620f96c",
    "name": "Asignar al comercial",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -293,7 +293,7 @@
    }
   },
   {
-   "id": "b9227c2c-78cc-411e-bac9-23d3af9cee9d",
+   "id": "2aaef8be-920e-4dc4-a48b-c60434912e1c",
    "name": "Nota interna",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -326,7 +326,7 @@
    }
   },
   {
-   "id": "106b5ee4-3d6c-442e-9886-3c63ea82cc9c",
+   "id": "8acaad9c-6cd1-4ee2-b0b8-6f92cfe6d902",
    "name": "Destinatarios",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -339,7 +339,7 @@
    }
   },
   {
-   "id": "ff398501-807e-4858-9266-8995fed8dd86",
+   "id": "31ea1626-2962-40d3-9a03-923de10bf9c2",
    "name": "¿Hay a quién avisar?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -357,7 +357,7 @@
      },
      "conditions": [
       {
-       "id": "60b7f49e-e1b6-4ac8-868a-c9e1108853c7",
+       "id": "9c77e350-6821-4ee1-9f60-801ff7bce85f",
        "leftValue": "={{ $json.saltar !== true }}",
        "rightValue": "",
        "operator": {
@@ -374,7 +374,7 @@
    }
   },
   {
-   "id": "b5ae188c-bd1a-42b8-b81e-dd4525aa337a",
+   "id": "d13919c9-f692-4753-8e53-2fd744d4ab6e",
    "name": "Enviar aviso por WhatsApp",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -401,12 +401,12 @@
     },
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.telefono, type: 'template', template: { name: 'aviso_equipo', language: { code: 'es' }, components: [ { type: 'body', parameters: [ { type: 'text', text: $json.nombre }, { type: 'text', text: $('Preparar aviso').first().json.resumen } ] } ] } }) }}",
+    "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.telefono, type: 'template', template: { name: 'plantilla_abierta', language: { code: 'es' }, components: [ { type: 'body', parameters: [ { type: 'text', text: $json.nombre }, { type: 'text', text: $('Preparar aviso').first().json.resumen } ] } ] } }) }}",
     "options": {}
    }
   },
   {
-   "id": "31795b0f-76fa-4f33-8011-2077b22d9e56",
+   "id": "da56cabe-1d73-4fbe-adba-65ac82388e7a",
    "name": "Respuesta al agente",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,

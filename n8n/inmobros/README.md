@@ -27,7 +27,7 @@ cual:** la versión buena es la que está en n8n.
 | Cláusula 1 del contrato | Dónde se resuelve |
 |---|---|
 | Recoger las solicitudes de Inmovilla y portales e iniciar la conversación | **EnviarPlantillaNuevosLeadsInmovilla** |
-| Aviso de que es una IA | Plantilla de bienvenida («soy la IA de Inmobros») y prompt §1 (obligatorio en la primera respuesta si el cliente escribe directamente) |
+| Aviso de que es una IA | Plantillas de bienvenida («soy la IA de Inmobros», pie «IA de Inmobros.») y prompt §1 (obligatorio en la primera respuesta si el cliente escribe directamente) |
 | Detección de intención | Prompt §4 → herramienta `actualizar_ficha_lead` (etiquetas `int_*` y atributo `intencion`) |
 | 4-5 preguntas de cualificación | Prompt §6 (preguntas por defecto, **pendientes de que Inmobros las valide**) |
 | Captación de propietarios con argumentos de valor | Prompt §8 → `aviso_equipo` tipo `propietario` |
@@ -35,7 +35,7 @@ cual:** la versión buena es la que está en n8n.
 | Solicitud de visita, sin agendar | Prompt §7 → `aviso_equipo` tipo `visita` con la disponibilidad del cliente |
 | Derivación al comercial asignado en Inmovilla | `Aviso_Interno`: el comercial se busca por `keyagente`, se le asigna la conversación en Chatwoot, se deja una nota y se le avisa por WhatsApp |
 | Llamadas no comerciales o para una persona concreta | Prompt §9 → `aviso_equipo` tipo `devolver_llamada` |
-| Avisos al equipo | Plantilla de WhatsApp `aviso_equipo` al comercial y a quien tenga `recibe_todos` |
+| Avisos al equipo | Plantilla de WhatsApp `plantilla_abierta` al comercial y a quien tenga `recibe_todos` |
 | Panel híbrido: etiquetas y asistente on/off | Etiquetas y atributos de Chatwoot; atributo de contacto `bot` = `Off` apaga la IA para ese cliente |
 | Seguimiento automático de quien no contesta | **Seguimiento leads sin respuesta** |
 | 24/7 | El asistente responde a cualquier hora; captación y seguimiento solo envían dentro de su franja horaria |
@@ -93,7 +93,8 @@ Se ejecuta cada 10 minutos, solo entre las 9:00 y las 21:00 (hora de Madrid).
       `revisar_telefono` si el teléfono no es válido) y los atributos `ref_inmueble`,
       `portal`, `comercial` e `intencion`;
    4. asigna la conversación al comercial (si tiene usuario de Chatwoot) y deja una nota privada con el mensaje del lead;
-   5. envía la bienvenida: mensaje libre si la ventana de 24 h está abierta y, si no, la plantilla `bienvenida_lead`;
+   5. envía la bienvenida: mensaje libre si la ventana de 24 h está abierta y, si no, la plantilla
+      `bienvenida_lead_alquiler` (inmuebles en alquiler) o `bienvenida_lead_compra` (todo lo demás);
    6. a los 45 s comprueba si WhatsApp lo entregó. Si falló, etiqueta
       `revisar_telefono` y deja una nota;
    7. guarda el lead en `LeadsInmobros` y la bienvenida en la memoria de la IA.
@@ -131,9 +132,11 @@ Busca conversaciones de la bandeja 1 por etiqueta y, si el cliente no ha contest
 
 | Etiqueta actual | Espera | Envía | Etiqueta nueva |
 |---|---|---|---|
-| `nuevo_lead` | 24 h | `seguimiento_lead_1` | `z_seguimiento1` |
-| `z_seguimiento1` | 48 h | `seguimiento_lead_2` | `z_seguimiento2` |
-| `z_seguimiento2` | 96 h | `seguimiento_lead_3` (despedida) | `z_seguimiento3` |
+| `nuevo_lead` | 24 h | `seguimiento_1` | `z_seguimiento1` |
+| `z_seguimiento1` | 48 h | `seguimiento_2_oficial` | `z_seguimiento2` (fin de la secuencia) |
+
+Son dos recordatorios, como en DCano. Los dos llevan botones de respuesta rápida,
+y el asistente retoma la conversación cuando el cliente pulsa uno.
 
 La secuencia se para en cualquiera de estos casos:
 - el cliente contesta;
@@ -141,7 +144,7 @@ La secuencia se para en cualquiera de estos casos:
 - el contacto tiene `bot = Off`;
 - la conversación tiene alguna de estas etiquetas: `conversando`, `cualificado`,
   `no_cualifica`, `visita_solicitada`, `propietario`, `devolver_llamada`,
-  `intervenir`, `revisar_telefono` o `z_seguimiento3`.
+  `intervenir`, `revisar_telefono` o `z_seguimiento2`.
 
 Cada envío deja una nota «SEGUIMIENTO N» en el panel y se guarda en la memoria de la IA.
 
@@ -151,7 +154,7 @@ Cada envío deja una nota «SEGUIMIENTO N» en el panel y se guarda en la memori
 |---|---|---|
 | `consultar_inmueble` | Consultar_Inmueble | Busca por referencia (acepta «320» → `BRO00320`) o ID en `cache_inmuebles` y devuelve una ficha legible: precio, metros, habitaciones, zona, extras, certificado, disponibilidad, descripción |
 | `actualizar_ficha_lead` | Etiquetar_conversacion | Guarda la intención (etiqueta `int_*` y atributo), el estado (`conversando`/`no_cualifica`) y el resumen de `cualificacion`. Quita `nuevo_lead` |
-| `aviso_equipo` | Aviso_Interno | Tipos `cualificado`, `visita`, `propietario`, `devolver_llamada` e `intervenir`. Pone la etiqueta del tipo, guarda `comercial` y `disponibilidad_visita`, asigna la conversación al comercial, deja una nota con mención y envía la plantilla `aviso_equipo` al comercial y a quien tenga `recibe_todos` |
+| `aviso_equipo` | Aviso_Interno | Tipos `cualificado`, `visita`, `propietario`, `devolver_llamada` e `intervenir`. Pone la etiqueta del tipo, guarda `comercial` y `disponibilidad_visita`, asigna la conversación al comercial, deja una nota con mención y envía la plantilla `plantilla_abierta` al comercial y a quien tenga `recibe_todos` |
 
 El token de WhatsApp (Meta) para los avisos no está en n8n: se lee en el momento
 de la configuración de la bandeja de Chatwoot.
@@ -193,30 +196,43 @@ Mientras los workflows estén desactivados, n8n contesta 404 a estas llamadas y 
 
 ---
 
-## 6. Plantillas de WhatsApp que hay que crear en Meta
+## 6. Plantillas de WhatsApp (Meta)
 
-Las cinco plantillas van en idioma **es (Español)** y tienen 2 variables de cuerpo.
+Son las mismas plantillas que tiene DCano: mismo nombre, mismo texto, mismos
+botones y misma categoría. Solo cambian el **pie** y la marca:
+- pie «DCANO Real Estate» → «Inmobros»;
+- pie «IA de DCano Real Estate.» → «IA de Inmobros.»;
+- en las bienvenidas, «soy Sofía de DCANO» → «soy la IA de Inmobros».
 
-| Nombre | Categoría | Texto |
-|---|---|---|
-| `bienvenida_lead` | Utilidad | Hola {{1}}, soy la IA de Inmobros. Hemos recibido tu solicitud sobre {{2}}. ¿Te ayudo con alguna duda o prefieres que te cuente más? Si en algún momento quieres hablar con una persona del equipo, dímelo y te pongo en contacto. |
-| `seguimiento_lead_1` | Marketing* | Hola {{1}}, te escribo de nuevo desde Inmobros por {{2}}. ¿Te sigue interesando? Si quieres, te resuelvo cualquier duda o te ayudo a organizar una visita. |
-| `seguimiento_lead_2` | Marketing* | Hola {{1}}, sigo por aquí para ayudarte con {{2}} o con cualquier otro inmueble que estés buscando. ¿Te cuento algo? |
-| `seguimiento_lead_3` | Marketing* | Hola {{1}}, para no molestarte más, doy por cerrada tu solicitud sobre {{2}}. Si más adelante te interesa este u otro inmueble, escríbenos por aquí y te atendemos encantados. Un saludo del equipo de Inmobros. |
-| `aviso_equipo` | Utilidad | Hola {{1}}, tienes un aviso de la IA de Inmobros: {{2}} Revisa la conversación en el panel. |
+Se dieron de alta el **3-12-2026** en la cuenta de WhatsApp Business de Inmobros
+(`1404955628118780`), todas en idioma `es` y categoría Marketing. Quedaron
+**pendientes de revisión por Meta**. La definición exacta está en
+[`meta/plantillas_inmobros.json`](meta/plantillas_inmobros.json); captación y
+seguimiento leen de ahí los textos al construirse.
 
-Las variables:
-- `{{1}}` es siempre el nombre de pila (del cliente o del comercial).
-- En la bienvenida y los seguimientos, `{{2}}` describe el inmueble, por ejemplo
-  «el piso de 3 habitaciones en Los Valles (ref. BRO00320)».
-- En `aviso_equipo`, `{{2}}` es el resumen en una sola línea, por ejemplo:
+| Plantilla | Texto | Pie | Botones | Uso en Inmobros |
+|---|---|---|---|---|
+| `bienvenida_lead_compra` | Hola \*{{1}}\*, soy la IA de Inmobros. Hemos recibido tu interés en la propiedad a la venta: {{2}} \*¿Quieres que organicemos una visita?\* | IA de Inmobros. | | Captación (venta y resto) |
+| `bienvenida_lead_alquiler` | Igual que la de compra, pero «en alquiler» | IA de Inmobros. | | Captación (alquiler) |
+| `seguimiento_1` | Hola \*{{1}}\*, ¿Te sigue interesando visitar el inmueble o necesitas más información? | | Me sigue interesando / Necesito más información | Seguimiento, 1.º |
+| `seguimiento_2_oficial` | Hola de nuevo \*{{1}}\*, Hace unos días estamos intentando contactar contigo porque mostraste interés por el inmueble de arriba. \*¿Sigues interesado en este inmueble o quieres que te enseñemos otras alternativas?\* | | Me sigue interesando / Quiero ver otros inmuebles | Seguimiento, 2.º |
+| `plantilla_abierta` | Hola \*{{1}}\*, {{2}} Un saludo, que tengas buen día. | Inmobros | | Avisos al equipo (Aviso_Interno) |
+| `confirmacion_visita` | Hola \*{{1}}\*, Tu visita es hoy a las \*{{2}}\* ¿Nos confirmas tu asistencia? | Inmobros | ¡Sí, confirmo! | Ninguno: Inmobros no agenda visitas |
+| `seguimiento_visita` | Hola \*{{1}}\*, Hace unas horas tuvimos una visita. Coméntame, \*¿qué te ha parecido la propiedad?\* | Inmobros | | Ninguno por ahora |
+
+Variables:
+- `{{1}}` es siempre el nombre de pila del cliente o del comercial.
+- En las bienvenidas, `{{2}}` es el título del inmueble con la referencia, por
+  ejemplo «Piso en Los Valles (ref. BRO00320)».
+- En `plantilla_abierta`, `{{2}}` es el resumen del aviso en una sola línea:
   `[VISITA SOLICITADA - CONFIRMAR] … // Disponibilidad: … // Ref: … // Cliente: … // Tel: … // Comercial: …`.
 
-\* Meta suele clasificar los recordatorios como Marketing. Si las aprueba como Utilidad, mejor (son más baratas).
+`bienvenida_lead_alquiler` no se pudo copiar de DCano: no quedaba su texto en el
+historial de su n8n. Se ha creado igual que la de compra, cambiando «a la venta»
+por «en alquiler».
 
-Si se cambia el texto o el nombre de una plantilla, hay que actualizarlo también en n8n:
-- `bienvenida_lead`: en captación, nodo «Preparar lead» (texto del mensaje libre);
-- seguimientos: en Seguimiento, nodo «Configuracion» (`PLANTILLAS`).
+Para ver el estado de revisión: Meta Business Suite → WhatsApp Manager →
+Plantillas de mensajes, o la bandeja de WhatsApp en Chatwoot cuando las sincronice.
 
 ---
 
@@ -224,7 +240,7 @@ Si se cambia el texto o el nombre de una plantilla, hay que actualizarlo tambié
 
 1. **Credencial de OpenAI** en n8n. Asignarla a los nodos «Modelo OpenAI» y
    «Transcribir audio» de AsistenteWhatsapp.
-2. **Plantillas de Meta** (§6) creadas y aprobadas.
+2. **Plantillas de Meta** (§6) aprobadas. Ya están creadas y pendientes de revisión.
 3. **Comerciales** en la tabla `ComercialesInmobros`:
    - `keyagente`: la captación da de alta sola a los agentes que encuentra en los
      leads, o se puede rellenar a mano;
@@ -245,6 +261,6 @@ Si se cambia el texto o el nombre de una plantilla, hay que actualizarlo tambié
 
 | Quién | Qué |
 |---|---|
-| Inmobros | Preguntas y criterios de cualificación (§6 del prompt); teléfonos de WhatsApp de los comerciales y quién recibe todos los avisos; validar los textos de las plantillas |
-| Visionarius | Credencial de OpenAI; dar de alta y aprobar las plantillas en Meta; usuarios de Chatwoot para los comerciales |
+| Inmobros | Preguntas y criterios de cualificación (§6 del prompt); teléfonos de WhatsApp de los comerciales y quién recibe todos los avisos |
+| Visionarius | Credencial de OpenAI; vigilar la aprobación de las plantillas en Meta; usuarios de Chatwoot para los comerciales |
 | Más adelante | Asistente telefónico (falta elegir la plataforma); avisos por email (no hay credencial SMTP/Gmail en n8n; hoy los avisos van por WhatsApp y nota en el panel) |
