@@ -1,0 +1,202 @@
+{
+ "id": "hZnTGGeFwol4lyeA",
+ "name": "cambiar_etiquetas",
+ "active": false,
+ "nodes": [
+  {
+   "id": "846404d3-a640-47fe-880a-cac7e3fbd2cb",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    -1120,
+    16
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "Etiqueta"
+      },
+      {
+       "name": "Bot"
+      },
+      {
+       "name": "ConversacionId"
+      },
+      {
+       "name": "ContactId"
+      },
+      {
+       "name": "CuentaId"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ea9ecf4f-21a4-45e8-98bd-730e7614b78b",
+   "name": "DevuelveEtiquetasAsignadas",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    32,
+    16
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "8f0011bf-1908-4336-badf-9efaf5f83a11",
+       "name": "return",
+       "value": "={{ $json.payload }}",
+       "type": "array"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "66ccd687-2882-4fd5-8164-16db728901d7",
+   "name": "CambiarBotOnOff",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    -848,
+    16
+   ],
+   "parameters": {
+    "method": "PATCH",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/{{ $json.CuentaId }}/contacts/{{ $('Start').item.json.ContactId }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={\n  \"custom_attributes\": {\n    \"bot\": \"{{ $json.Bot }}\"\n  }\n}",
+    "options": {}
+   }
+  },
+  {
+   "id": "59f2d4d8-9713-4d60-83b6-5abac7f051de",
+   "name": "AñadirEtiquetaALasQueExistanYa",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    -272,
+    16
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/{{ $('Start').item.json.CuentaId }}/conversations/{{ $('Start').item.json.ConversacionId }}/labels",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ \"labels\": ($json.payload || []).concat([String($('Start').item.json.Etiqueta)]) }) }}",
+    "options": {}
+   }
+  },
+  {
+   "id": "64b3eaca-07fe-49b1-adf1-81900131eac3",
+   "name": "RecogerEtiquetasExistentes",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    -576,
+    16
+   ],
+   "parameters": {
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/{{ $('Start').item.json.CuentaId }}/conversations/{{ $('Start').item.json.ConversacionId }}/labels",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "CambiarBotOnOff",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "CambiarBotOnOff": {
+   "main": [
+    [
+     {
+      "node": "RecogerEtiquetasExistentes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "AñadirEtiquetaALasQueExistanYa": {
+   "main": [
+    [
+     {
+      "node": "DevuelveEtiquetasAsignadas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "RecogerEtiquetasExistentes": {
+   "main": [
+    [
+     {
+      "node": "AñadirEtiquetaALasQueExistanYa",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true,
+  "timezone": "Europe/Madrid",
+  "callerPolicy": "workflowsFromSameOwner"
+ }
+}

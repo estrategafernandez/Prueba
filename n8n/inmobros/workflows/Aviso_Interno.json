@@ -1,0 +1,599 @@
+{
+ "id": "U1CmFsOEPppHczD9",
+ "name": "Aviso_Interno",
+ "active": true,
+ "nodes": [
+  {
+   "id": "5725bdd4-9eed-4dd3-a028-85b3781ed072",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "Tipo"
+      },
+      {
+       "name": "Resumen"
+      },
+      {
+       "name": "Nombre"
+      },
+      {
+       "name": "Telefono"
+      },
+      {
+       "name": "Referencia"
+      },
+      {
+       "name": "ConversacionId"
+      },
+      {
+       "name": "Disponibilidad"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "647ad477-b471-4c3f-850d-33cbbf79960b",
+   "name": "Conversacion",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Start').first().json.ConversacionId }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "4e6e95fe-c058-4a69-ba76-2e7e08f8ce4b",
+   "name": "Lead",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "value": "9zZbESiywwwxNh5Q",
+     "mode": "id"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "Telefono",
+       "keyValue": "={{ '+' + String($('Start').first().json.Telefono || '').replace(/\\D/g, '') }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "fd8b7bcd-55f5-4a3e-a6d6-628b5743cb09",
+   "name": "Comerciales",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "value": "SxIheO5wc83xEfE4",
+     "mode": "id"
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "c5cc8cc8-62e0-4ff5-aa1d-6d6711823944",
+   "name": "Config WhatsApp de Chatwoot",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "executeOnce": true,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/inboxes",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "eaed423e-dde4-42ba-a3fe-98cb0b9e11eb",
+   "name": "Preparar aviso",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// Decide a quién avisar y qué escribir.\n//  - Comercial: el agente de Inmovilla del inmueble por el que entró el lead\n//    (tabla LeadsInmobros) -> su fila en ComercialesInmobros.\n//  - Dirección: las filas con recibe_todos = true reciben todos los avisos.\n//  - Si el comercial tiene usuario en Chatwoot, se le asigna la conversación\n//    (derivación respetando la cartera de cada comercial).\nconst inp = $('Start').first().json;\nconst conv = $('Conversacion').first().json || {};\n\nconst limpia = (t) => String(t ?? '').replace(/[\\r\\n\\t]+/g, ' ').replace(/[\"\\\\]/g, \"'\").replace(/\\s{2,}/g, ' ').trim();\nconst norm = (t) => String(t ?? '').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\n\nconst TIPOS = {\n  cualificado:      { etiqueta: 'cualificado',       cabecera: 'LEAD CUALIFICADO' },\n  visita:           { etiqueta: 'visita_solicitada', cabecera: 'VISITA SOLICITADA - CONFIRMAR' },\n  propietario:      { etiqueta: 'propietario',       cabecera: 'PROPIETARIO - CAPTACION' },\n  devolver_llamada: { etiqueta: 'devolver_llamada',  cabecera: 'DEVOLVER LLAMADA' },\n  intervenir:       { etiqueta: 'intervenir',        cabecera: 'INTERVENIR' },\n};\nconst t = norm(inp.Tipo);\nconst clave = t.includes('visita') ? 'visita' : t.includes('propiet') ? 'propietario'\n  : (t.includes('llamada') || t.includes('persona')) ? 'devolver_llamada'\n  : t.includes('cualific') ? 'cualificado' : 'intervenir';\nconst tipo = TIPOS[clave];\n\n// Lead y comercial\nconst leads = $('Lead').all().map((i) => i.json).filter((j) => j && j.Telefono);\nconst refPedida = limpia(inp.Referencia).toUpperCase();\nconst lead = leads.find((l) => refPedida && String(l.ReferenciaInmueble).toUpperCase() === refPedida)\n  || leads.sort((a, b) => String(b.FechaLead || '').localeCompare(String(a.FechaLead || '')))[0] || null;\nconst equipo = $('Comerciales').all().map((i) => i.json).filter((c) => c && (c.keyagente || c.nombre));\nconst comercial = lead && lead.AgenteID ? equipo.find((c) => Number(c.keyagente) === Number(lead.AgenteID)) : null;\n\nconst tel = (v) => String(v ?? '').replace(/\\D/g, '');\nconst destinatarios = [];\nconst meter = (c) => {\n  const n = tel(c.telefono_whatsapp);\n  if (n.length >= 9 && !destinatarios.some((d) => d.telefono === n)) {\n    destinatarios.push({ nombre: limpia(c.nombre).split(' ')[0] || 'equipo', telefono: n.length === 9 ? '34' + n : n });\n  }\n};\nif (comercial && comercial.recibe_avisos !== false) meter(comercial);\nequipo.filter((c) => c.recibe_todos === true).forEach(meter);\n\n// Texto del aviso (las variables de plantilla de Meta no admiten saltos de línea)\nconst ref = refPedida || (lead && lead.ReferenciaInmueble) || '';\nconst partes = [`[${tipo.cabecera}]`, limpia(inp.Resumen)];\nif (limpia(inp.Disponibilidad)) partes.push(`// Disponibilidad: ${limpia(inp.Disponibilidad)}`);\nif (ref) partes.push(`// Ref: ${ref}`);\npartes.push(`// Cliente: ${limpia(inp.Nombre) || (conv.meta && conv.meta.sender && conv.meta.sender.name) || 'sin nombre'}`);\npartes.push(`// Tel: +${tel(inp.Telefono)}`);\npartes.push(`// Comercial: ${(comercial && comercial.nombre) || (lead && lead.AgenteNombre) || 'sin asignar'}`);\nconst resumen = limpia(partes.join(' ')).slice(0, 900);\n\n// Etiquetas: se añaden, nunca se quitan las que ya tenga (salvo nuevo_lead)\nconst labels = new Set((conv.labels || []).map(String));\nlabels.add(tipo.etiqueta);\nlabels.add('conversando');\nlabels.delete('nuevo_lead');\n\n// Chatwoot SUSTITUYE todos los atributos al guardarlos: se parte de los actuales.\nconst atributos = { ...(conv.custom_attributes || {}) };\nif (clave === 'visita' && limpia(inp.Disponibilidad)) atributos.disponibilidad_visita = limpia(inp.Disponibilidad).slice(0, 300);\nconst nombreComercial = (comercial && comercial.nombre) || (lead && lead.AgenteNombre) || '';\nif (nombreComercial) atributos.comercial = nombreComercial;\n\n// Nota privada en el panel, con mención al comercial si tiene usuario\nconst agenteId = comercial && Number(comercial.chatwoot_agent_id) > 0 ? Number(comercial.chatwoot_agent_id) : 0;\nconst mencion = agenteId ? `[@${comercial.nombre}](mention://user/${agenteId}/${encodeURIComponent(comercial.nombre)}) ` : '';\nconst nota = `${mencion}**${tipo.cabecera}**\\n\\n${String(inp.Resumen ?? '').trim()}`\n  + (limpia(inp.Disponibilidad) ? `\\n\\n**Disponibilidad que propone:** ${limpia(inp.Disponibilidad)}` : '')\n  + (ref ? `\\n\\n**Inmueble:** ${ref}` : '')\n  + `\\n**Comercial:** ${nombreComercial || 'sin asignar'}`\n  + (destinatarios.length ? `\\n**Avisados por WhatsApp:** ${destinatarios.map((d) => d.nombre).join(', ')}` : '\\n**Sin aviso por WhatsApp:** no hay teléfonos en la tabla ComercialesInmobros');\n\n// Token de Meta: se lee en caliente de la bandeja de Chatwoot, dueña del número.\nconst wa = (($('Config WhatsApp de Chatwoot').first().json || {}).payload || []).find((i) => i.channel_type === 'Channel::Whatsapp') || {};\nconst cfg = wa.provider_config || {};\n\nreturn [{ json: {\n  clave, labels: [...labels], atributos, agente_id: agenteId,\n  asignar: agenteId > 0 && !(conv.meta && conv.meta.assignee && Number(conv.meta.assignee.id) === agenteId),\n  nota, resumen, destinatarios,\n  phone_number_id: cfg.phone_number_id || '', wa_token: cfg.api_key || '',\n} }];\n"
+   }
+  },
+  {
+   "id": "e8c71b7c-c3cc-4980-b50a-c4df4c39ea19",
+   "name": "Marcar etiquetas",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Start').first().json.ConversacionId }}/labels",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ labels: $('Preparar aviso').first().json.labels }) }}"
+   }
+  },
+  {
+   "id": "905238d6-fd93-419c-9784-b7153a296dd5",
+   "name": "Guardar atributos",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    1680,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Start').first().json.ConversacionId }}/custom_attributes",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ custom_attributes: $('Preparar aviso').first().json.atributos }) }}"
+   }
+  },
+  {
+   "id": "5d498ea6-b977-461a-9fea-18bd721f009a",
+   "name": "¿Derivar al comercial?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1920,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "818292a3-df3e-4c98-a155-8f5533faf714",
+       "leftValue": "={{ $('Preparar aviso').first().json.asignar }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "f55a4d7d-b8f2-4cd5-a537-dc9161d03833",
+   "name": "Asignar al comercial",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2160,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Start').first().json.ConversacionId }}/assignments",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ assignee_id: $('Preparar aviso').first().json.agente_id }) }}"
+   }
+  },
+  {
+   "id": "b9227c2c-78cc-411e-bac9-23d3af9cee9d",
+   "name": "Nota interna",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "executeOnce": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    2400,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Start').first().json.ConversacionId }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ content: $('Preparar aviso').first().json.nota, message_type: 'outgoing', private: true }) }}"
+   }
+  },
+  {
+   "id": "106b5ee4-3d6c-442e-9886-3c63ea82cc9c",
+   "name": "Destinatarios",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\nconst p = $('Preparar aviso').first().json;\nif (!p.destinatarios.length || !p.phone_number_id || !p.wa_token) return [{ json: { saltar: true } }];\nreturn p.destinatarios.map((d) => ({ json: { ...d, saltar: false } }));\n"
+   }
+  },
+  {
+   "id": "ff398501-807e-4858-9266-8995fed8dd86",
+   "name": "¿Hay a quién avisar?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2880,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "60b7f49e-e1b6-4ac8-868a-c9e1108853c7",
+       "leftValue": "={{ $json.saltar !== true }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "b5ae188c-bd1a-42b8-b81e-dd4525aa337a",
+   "name": "Enviar aviso por WhatsApp",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    3120,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://graph.facebook.com/v22.0/{{ $('Preparar aviso').first().json.phone_number_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $('Preparar aviso').first().json.wa_token }}"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.telefono, type: 'template', template: { name: 'aviso_equipo', language: { code: 'es' }, components: [ { type: 'body', parameters: [ { type: 'text', text: $json.nombre }, { type: 'text', text: $('Preparar aviso').first().json.resumen } ] } ] } }) }}",
+    "options": {}
+   }
+  },
+  {
+   "id": "31795b0f-76fa-4f33-8011-2077b22d9e56",
+   "name": "Respuesta al agente",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "executeOnce": true,
+   "position": [
+    3360,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// Lo que recibe el asistente. Confirma para que no repita la herramienta.\nconst p = $('Preparar aviso').first().json;\nconst TXT = {\n  visita: 'Hecho: solicitud de visita anotada y equipo avisado. La visita NO está confirmada: díselo al cliente y que un compañero le contactará para cerrar día y hora.',\n  cualificado: 'Hecho: lead marcado como cualificado y comercial avisado. Dile al cliente que su comercial le contactará en breve. Sigue atendiéndole si escribe.',\n  propietario: 'Hecho: propietario registrado y equipo avisado. Dile que un compañero le llamará para valorar el inmueble y explicarle cómo trabajamos.',\n  devolver_llamada: 'Hecho: el equipo tiene el aviso con el motivo y le devolverá la llamada. Díselo al cliente.',\n  intervenir: 'Hecho: conversación marcada para que entre una persona del equipo. Sigue activo: si el cliente escribe, respóndele con normalidad.',\n};\nlet extra = '';\ntry {\n  const fallos = $('Enviar aviso por WhatsApp').all().filter((i) => i.json && i.json.error).length;\n  if (fallos) extra = ' (Aviso por WhatsApp con incidencias; queda la nota en el panel.)';\n} catch (e) {}\nreturn [{ json: { response: (TXT[p.clave] || TXT.intervenir) + extra } }];\n"
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "Conversacion",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conversacion": {
+   "main": [
+    [
+     {
+      "node": "Lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lead": {
+   "main": [
+    [
+     {
+      "node": "Comerciales",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Comerciales": {
+   "main": [
+    [
+     {
+      "node": "Config WhatsApp de Chatwoot",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Config WhatsApp de Chatwoot": {
+   "main": [
+    [
+     {
+      "node": "Preparar aviso",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Preparar aviso": {
+   "main": [
+    [
+     {
+      "node": "Marcar etiquetas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Marcar etiquetas": {
+   "main": [
+    [
+     {
+      "node": "Guardar atributos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar atributos": {
+   "main": [
+    [
+     {
+      "node": "¿Derivar al comercial?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Derivar al comercial?": {
+   "main": [
+    [
+     {
+      "node": "Asignar al comercial",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Nota interna",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Asignar al comercial": {
+   "main": [
+    [
+     {
+      "node": "Nota interna",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nota interna": {
+   "main": [
+    [
+     {
+      "node": "Destinatarios",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Destinatarios": {
+   "main": [
+    [
+     {
+      "node": "¿Hay a quién avisar?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Hay a quién avisar?": {
+   "main": [
+    [
+     {
+      "node": "Enviar aviso por WhatsApp",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Respuesta al agente",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Enviar aviso por WhatsApp": {
+   "main": [
+    [
+     {
+      "node": "Respuesta al agente",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true,
+  "timezone": "Europe/Madrid",
+  "callerPolicy": "workflowsFromSameOwner"
+ }
+}

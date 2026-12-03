@@ -1,0 +1,125 @@
+{
+ "id": "GezG2df74AaclU6o",
+ "name": "InsertarPostgressMensajesHumanos",
+ "active": false,
+ "nodes": [
+  {
+   "id": "ac15e5bc-f494-45df-b74e-2eac8adffe42",
+   "name": "Webhook",
+   "webhookId": "5b8e2c41-7d1a-4f9e-9c3b-2a6e8f0d4b17",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "inmobros-mensajes-equipo-5b8e2c41",
+    "options": {}
+   }
+  },
+  {
+   "id": "2c161015-4880-42f7-8566-cb52b45f9764",
+   "name": "Qué guardar",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// Chatwoot avisa de cada mensaje de la bandeja de WhatsApp. Aquí solo se guarda\n// lo que el asistente no ve por sí mismo, para que no pierda el hilo:\n//  - lo que escribe una persona del equipo desde el panel (sale como \"ai\": es la\n//    voz de Inmobros en la conversación);\n//  - lo que escribe el cliente mientras el asistente está apagado (bot = Off).\n// Los mensajes del propio asistente y de los workflows salen con el usuario\n// \"IA Inmobros\" (id BOT_USER_ID) y ya se guardan solos: se descartan.\nconst b = $json.body || {};\nconst m = (b.messages || [])[0] || {};\nconst BOT_USER_ID = 1;\nconst telefono = (b.meta && b.meta.sender && b.meta.sender.phone_number) || (b.contact_inbox ? '+' + b.contact_inbox.source_id : '');\nconst botOff = String((b.meta && b.meta.sender && b.meta.sender.custom_attributes && b.meta.sender.custom_attributes.bot) || '') === 'Off';\nconst texto = String(m.content || '').trim();\nlet tipo = null;\nif (!texto || m.private || !telefono) tipo = null;\nelse if (m.message_type === 1 && m.sender_type === 'User' && Number(m.sender_id) !== BOT_USER_ID) tipo = 'ai';\nelse if (m.message_type === 0 && botOff) tipo = 'human';\nif (!tipo) return [];\nreturn [{ json: { session_id: telefono, message: JSON.stringify({ type: tipo, content: texto, tool_calls: [], additional_kwargs: {}, response_metadata: {}, invalid_tool_calls: [] }) } }];\n"
+   }
+  },
+  {
+   "id": "064105e3-da1e-422f-9f57-5462025dc94c",
+   "name": "Guardar en memoria",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "session_id": "={{ $json.session_id }}",
+      "message": "={{ $json.message }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "session_id",
+       "displayName": "session_id",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "message",
+       "displayName": "message",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "object",
+       "canBeUsedToMatch": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Webhook": {
+   "main": [
+    [
+     {
+      "node": "Qué guardar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Qué guardar": {
+   "main": [
+    [
+     {
+      "node": "Guardar en memoria",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true,
+  "timezone": "Europe/Madrid",
+  "callerPolicy": "workflowsFromSameOwner"
+ }
+}

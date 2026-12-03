@@ -1,0 +1,1855 @@
+{
+ "id": "U5VaJ5KLcyGsj9s2",
+ "name": "EnviarPlantillaNuevosLeadsInmovilla",
+ "active": false,
+ "nodes": [
+  {
+   "id": "e09898da-2fb1-4818-92ad-4e3fb92493d1",
+   "name": "Cada 10 minutos",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    -120
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 10
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "28106c96-7acd-4fa5-9814-6c5b302607d2",
+   "name": "Prueba manual",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    120
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "13c09ad7-0a7b-408e-acf5-0ff0c4e3a3aa",
+   "name": "Configuracion",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// ================== AJUSTES ==================\n// Franja en la que se escribe a los leads (hora de Madrid). Lo que entra de\n// noche se envía al abrir la franja: la búsqueda mira 36 h hacia atrás y la\n// tabla LeadsInmobros evita repetir.\nconst FRANJA_ACTIVA = true;\nconst HORA_INICIO = 9;   // incluida\nconst HORA_FIN = 21;     // hasta las 21:00 (no incluida)\n\n// MODO PRUEBA: solo se escribe a los teléfonos de esta lista (sin +, con\n// prefijo: 34600111222). El resto de leads se ignoran sin tocar Chatwoot.\n// Para producción: MODO_PRUEBA = false.\nconst MODO_PRUEBA = true;\nconst TELEFONOS_PRUEBA = [];\n\nconst MAX_LEADS_POR_PASADA = 15;\n// =============================================\n\nconst ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));\nconst h = ahora.getHours();\nconst dentro = !FRANJA_ACTIVA || (h >= HORA_INICIO && h < HORA_FIN);\nconst manual = (() => { try { return $('Prueba manual').isExecuted; } catch (e) { return false; } })();\nif (!dentro && !manual) return [];\nreturn [{ json: { MODO_PRUEBA, TELEFONOS_PRUEBA, MAX_LEADS_POR_PASADA } }];\n"
+   }
+  },
+  {
+   "id": "32d1a414-7d98-4769-a055-7dc09fa1342f",
+   "name": "Leads de Inmovilla",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "url": "https://procesos.inmovilla.com/api/v1/propiedades/?leads",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {
+     "pagination": {
+      "pagination": {
+       "paginationMode": "updateAParameterInEachRequest",
+       "parameters": {
+        "parameters": [
+         {
+          "type": "qs",
+          "name": "page",
+          "value": "={{ $pageCount + 1 }}"
+         }
+        ]
+       },
+       "paginationCompleteWhen": "other",
+       "completeExpression": "={{ !$response.body.leads || $response.body.leads.length < 20 }}",
+       "limitPagesFetched": true,
+       "maxRequests": 15,
+       "requestInterval": 3000
+      }
+     }
+    },
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "dateStart",
+       "value": "={{ $now.setZone('Europe/Madrid').minus({hours: 36}).startOf('hour').toFormat('yyyy-MM-dd HH:mm:ss') }}"
+      },
+      {
+       "name": "dateEnd",
+       "value": "={{ $now.setZone('Europe/Madrid').plus({hours: 1}).startOf('hour').toFormat('yyyy-MM-dd HH:mm:ss') }}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "1381ef71-18a5-4580-a158-f146bd6b1b1d",
+   "name": "Ya procesados",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "value": "9zZbESiywwwxNh5Q",
+     "mode": "id"
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "1ff9571f-3cbc-45f2-a15d-867b35912eac",
+   "name": "Leads nuevos",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// Une las páginas de Inmovilla, normaliza el teléfono y descarta lo ya tratado.\nfunction normalizarTelefono(raw) {\n  // Longitudes válidas del número nacional (sin el prefijo del país)\n  const P = {\n    '34':[9,9], '33':[9,9], '44':[10,10], '49':[7,11], '31':[9,9], '32':[8,9], '39':[6,11],\n    '351':[9,9], '41':[9,9], '43':[7,13], '353':[7,9], '376':[6,6], '1':[10,10], '7':[10,10],\n    '61':[9,9], '63':[10,10], '212':[9,9], '213':[9,9], '216':[8,8], '45':[8,8], '46':[7,9],\n    '47':[8,8], '358':[6,10], '48':[9,9], '40':[9,9], '420':[9,9], '421':[9,9], '36':[8,9],\n    '30':[10,10], '352':[6,11], '354':[7,7], '356':[8,8], '357':[8,8], '359':[8,9], '385':[8,9],\n    '386':[8,8], '370':[8,8], '371':[8,8], '372':[7,8], '380':[9,9], '375':[9,9], '90':[10,10],\n    '971':[8,9], '972':[8,9], '27':[9,9], '55':[10,11], '52':[10,10], '54':[10,10], '57':[10,10],\n    '58':[10,10], '56':[9,9], '51':[9,9], '593':[8,9], '598':[8,8], '595':[9,9], '591':[8,8],\n    '53':[8,8], '506':[8,8], '507':[8,8], '502':[8,8], '503':[8,8], '504':[8,8], '505':[8,8],\n    '86':[11,11], '81':[10,10], '82':[9,10], '91':[10,10], '65':[8,8], '66':[9,9], '60':[9,10],\n    '62':[9,12], '64':[8,10], '20':[10,10], '234':[10,10], '221':[9,9], '973':[8,8], '974':[8,8],\n  };\n  const pais = (d) => { for (const n of [3,2,1]) if (P[d.slice(0,n)]) return d.slice(0,n); return null; };\n  const valido = (cc, nac) => !!P[cc] && nac.length >= P[cc][0] && nac.length <= P[cc][1]\n                               && !(cc === '34' && !/^[6789]/.test(nac));\n  // Quita el 0 nacional que algunos portales dejan detrás del prefijo (+33 06…, +61 04…). Italia lo conserva.\n  const sinCero = (cc, nac) => (cc !== '39' && nac.startsWith('0')) ? nac.replace(/^0+/, '') : nac;\n\n  const original = String(raw || '').trim();\n  let s = original.replace(/[^\\d+]/g, '');\n  if (!s.replace(/\\D/g, '')) return { numero: '', estado: 'dudoso', original, nota: 'sin teléfono' };\n  let intl;\n  if (s.startsWith('+')) intl = s.replace(/\\D/g, '');\n  else if (s.startsWith('00')) intl = s.slice(2).replace(/\\D/g, '');\n  else {\n    const d = s.replace(/\\D/g, '');\n    if (/^[6789]\\d{8}$/.test(d)) return { numero: '34' + d, estado: 'ok', original, nota: '' };\n    intl = d.replace(/^0+/, '');\n  }\n\n  // 1) Lectura directa\n  let cc = pais(intl);\n  if (cc) {\n    const nac = sinCero(cc, intl.slice(cc.length));\n    // +44 0447… : el número traía repetido el prefijo del país detrás del 0\n    if (!valido(cc, nac) && nac.startsWith(cc) && valido(cc, nac.slice(cc.length))) {\n      const num = cc + nac.slice(cc.length);\n      return { numero: num, estado: 'corregido', original, nota: 'prefijo del país repetido' };\n    }\n    if (valido(cc, nac)) {\n      const num = cc + nac;\n      return { numero: num, estado: num === intl ? 'ok' : 'corregido', original, nota: num === intl ? '' : 'quitado el 0 detrás del prefijo' };\n    }\n    // 2) El portal puso +34 delante de un número que ya era internacional (+34 376… = Andorra)\n    if (cc === '34') {\n      const resto = intl.slice(2), cc2 = pais(resto);\n      if (cc2 && cc2 !== '34') {\n        const nac2 = sinCero(cc2, resto.slice(cc2.length));\n        if (valido(cc2, nac2)) return { numero: cc2 + nac2, estado: 'corregido', original, nota: 'sobraba el +34 delante' };\n      }\n    }\n  }\n  // 3) El portal cambió el 0 inicial por '+': 07xxx… (Reino Unido) quedaba como +7…, 017x… (Alemania) como +17…\n  const cand = [];\n  if (/^7\\d{9}$/.test(intl)) cand.push(['44', 'móvil de Reino Unido (07…)']);\n  if (/^1[5-7]\\d{8,9}$/.test(intl)) cand.push(['49', 'móvil de Alemania (015/016/017…)']);\n  if (/^7\\d{8}$/.test(intl)) cand.push(['33', 'móvil de Francia (07…)']);\n  if (/^4\\d{8}$/.test(intl)) cand.push(['32', 'móvil de Bélgica (04…)']);\n  if (cand.length === 1) return { numero: cand[0][0] + intl, estado: 'corregido', original, nota: 'el portal quitó el 0 inicial; es un ' + cand[0][1] };\n\n  return { numero: intl, estado: 'dudoso', original, nota: 'no cuadra con el formato de ningún país' };\n}\n\nconst cfg = $('Configuracion').first().json;\nconst hechos = new Set($('Ya procesados').all().map((i) => i.json)\n  .filter((r) => r && r.Telefono)\n  .map((r) => String(r.Telefono).replace(/\\D/g, '') + '|' + String(r.ReferenciaInmueble || '').toUpperCase()));\n\nconst todos = [];\nfor (const it of $('Leads de Inmovilla').all()) {\n  for (const l of (it.json.leads || [])) todos.push(l);\n}\n\nconst vistos = new Set();\nconst salida = [];\nfor (const l of todos) {\n  const tel = normalizarTelefono(l.contact_mobile || l.contact_phone);\n  const ref = String(l.property_ref || '').trim().toUpperCase();\n  const clave = tel.numero + '|' + ref;\n  if (!tel.numero || hechos.has(clave) || vistos.has(clave)) continue;\n  vistos.add(clave);\n  if (cfg.MODO_PRUEBA && !cfg.TELEFONOS_PRUEBA.map(String).includes(tel.numero)) continue;\n  salida.push({\n    telefono: tel.numero, tel_estado: tel.estado, tel_original: tel.original, tel_nota: tel.nota,\n    nombre: String(l.contact_firstname || '').trim(), apellido: String(l.contact_lastname || '').trim(),\n    email: String(l.contact_email || '').trim(), ref, id_inmueble: String(l.property_id || '').replace(/\\D/g, ''),\n    portal: String(l.source || '').trim(), fecha: l.date || '', mensaje: String(l.message || '').trim().slice(0, 1500),\n  });\n}\n// Lo más antiguo primero, para respetar el orden de llegada.\nsalida.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\nreturn salida.slice(0, cfg.MAX_LEADS_POR_PASADA).map((json) => ({ json }));\n"
+   }
+  },
+  {
+   "id": "f01754ca-39f5-4c11-ab66-ce39dcb98e24",
+   "name": "Por cada lead",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "options": {}
+   }
+  },
+  {
+   "id": "d5856296-70e3-4297-a140-ca9ad9afd543",
+   "name": "Fin",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1440,
+    -200
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "738c6df5-4f45-4c66-a758-602dad794b61",
+   "name": "Inmueble",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    1440,
+    160
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "=SELECT cod_ofer, ref, tipo_operacion, datos FROM cache_inmuebles WHERE cod_ofer = {{ Number($json.id_inmueble) || 0 }} OR upper(ref) = '{{ String($json.ref).replace(/[^A-Z0-9-]/g, '') }}' ORDER BY (cod_ofer = {{ Number($json.id_inmueble) || 0 }}) DESC LIMIT 1;",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "cede2d52-18d6-46a3-8bf5-cb0c2ac24b34",
+   "name": "Agente del inmueble",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "alwaysOutputData": true,
+   "retryOnFail": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    1680,
+    160
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/usuarios/?id={{ (() => { try { const d = typeof $json.datos === 'string' ? JSON.parse($json.datos) : ($json.datos || {}); return d.keyagente || 0; } catch (e) { return 0; } })() }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "abd8d100-e6ce-4d50-a35a-67ff8c1f1df5",
+   "name": "Comerciales",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "alwaysOutputData": true,
+   "position": [
+    1920,
+    160
+   ],
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "value": "SxIheO5wc83xEfE4",
+     "mode": "id"
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "be3a7fef-6220-4aeb-a78d-089d3179ca17",
+   "name": "Preparar lead",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2160,
+    160
+   ],
+   "parameters": {
+    "jsCode": "\n// Junta lead + inmueble + comercial y prepara los textos.\nconst lead = $('Por cada lead').first().json;\nconst fila = $('Inmueble').first().json || {};\nlet d = fila.datos;\nif (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }\nd = d || {};\n\nconst a = $('Agente del inmueble').first().json || {};\nconst agenteOk = a && !a.error && a.id;\nconst agente = agenteOk ? {\n  keyagente: Number(a.id), nombre: [a.nombre, a.apellidos].filter(Boolean).join(' ').trim(),\n  email: a.email || a.email_interno || '',\n} : null;\nconst equipo = $('Comerciales').all().map((i) => i.json).filter((c) => c && c.keyagente);\nconst comercial = agente ? equipo.find((c) => Number(c.keyagente) === agente.keyagente) : null;\n\n// Operación: si el inmueble tiene precio de venta es compra; si solo alquiler, alquiler.\nconst venta = Number(d.precioinmo) > 0, alq = Number(d.precioalq) > 0;\nconst operacion = venta && !alq ? 'compra' : (!venta && alq) ? 'alquiler' : venta && alq ? 'compra-alquiler' : 'desconocida';\n\n// Nombre para la plantilla: si el portal no da un nombre de verdad, \"buenas\".\nconst limpio = (t) => String(t ?? '').replace(/[  -​ 　]/g, ' ').replace(/[\"\\\\\\n\\r\\t]/g, ' ').replace(/\\s+/g, ' ').trim();\nlet nombre = limpio(lead.nombre).split(' ')[0];\nif (!/[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/.test(nombre) || /^\\+?[\\d\\s]+$/.test(nombre)) nombre = 'buenas';\nnombre = nombre.charAt(0).toUpperCase() + nombre.slice(1).toLowerCase();\nconst nombreCompleto = limpio([lead.nombre, lead.apellido].join(' ')) || ('+' + lead.telefono);\n\n// Variable {{2}}: qué ha pedido, en una línea (Meta no admite saltos).\nconst ref = fila.ref || lead.ref;\nconst titulo = limpio(d.tituloes);\nconst queOp = operacion === 'alquiler' ? 'en alquiler' : operacion === 'compra' ? 'en venta' : '';\nconst sobre = (titulo ? `\"${titulo.slice(0, 80)}\"` : `el inmueble ${queOp}`.trim()) + (ref ? ` (ref. ${ref})` : '');\n\nconst TEXTO = \"Hola {{1}}, soy la IA de Inmobros. Hemos recibido tu solicitud sobre {{2}}. ¿Te ayudo con alguna duda o prefieres que te cuente más? Si en algún momento quieres hablar con una persona del equipo, dímelo y te pongo en contacto.\";\nconst texto = TEXTO.replace('{{1}}', nombre).replace('{{2}}', sobre);\n\nconst precio = venta ? new Intl.NumberFormat('es-ES').format(d.precioinmo) + ' €'\n  : alq ? new Intl.NumberFormat('es-ES').format(d.precioalq) + ' €/mes' : 'sin precio';\nconst nota = [\n  `📥 **Nuevo lead de ${lead.portal || 'portal'}**`,\n  `**Inmueble:** ${ref || 'sin referencia'} · ${operacion} · ${precio}${titulo ? ' · ' + titulo : ''}`,\n  `**Comercial del inmueble:** ${agente ? agente.nombre : 'sin asignar en Inmovilla'}`,\n  `**Cliente:** ${nombreCompleto} · +${lead.telefono}${lead.email ? ' · ' + lead.email : ''}`,\n  lead.tel_estado === 'corregido' ? `**Teléfono corregido:** el portal dio \"${lead.tel_original}\" (${lead.tel_nota})` : '',\n  lead.mensaje ? `**Mensaje en el portal:** ${lead.mensaje.slice(0, 600)}` : '',\n].filter(Boolean).join('\\n');\n\nreturn [{ json: {\n  ...lead, nombre_plantilla: nombre, nombre_completo: nombreCompleto, sobre, texto, nota,\n  cod_ofer: fila.cod_ofer || Number(lead.id_inmueble) || null, ref, titulo, operacion,\n  agente, comercial_nombre: agente ? agente.nombre : '',\n  chatwoot_agent_id: comercial && Number(comercial.chatwoot_agent_id) > 0 ? Number(comercial.chatwoot_agent_id) : 0,\n  alta_comercial: !!(agente && !comercial),\n  enviar: lead.tel_estado !== 'dudoso',\n} }];\n"
+   }
+  },
+  {
+   "id": "7a665e49-2518-44f7-b347-bb176e877c93",
+   "name": "¿Comercial nuevo?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2160,
+    380
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "0540009e-02bd-47ac-8c9c-e32e0deca8c4",
+       "leftValue": "={{ $json.alta_comercial }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "05db7f72-a7e4-4d97-b4a5-5757c130d707",
+   "name": "Alta del comercial",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "onError": "continueRegularOutput",
+   "position": [
+    2400,
+    380
+   ],
+   "parameters": {
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "value": "SxIheO5wc83xEfE4",
+     "mode": "id"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "keyagente": "={{ $json.agente.keyagente }}",
+      "nombre": "={{ $json.agente.nombre }}",
+      "email": "={{ $json.agente.email }}",
+      "recibe_avisos": "={{ false }}",
+      "recibe_todos": "={{ false }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "keyagente",
+       "displayName": "keyagente",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "nombre",
+       "displayName": "nombre",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "email",
+       "displayName": "email",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "recibe_avisos",
+       "displayName": "recibe_avisos",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "boolean",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "recibe_todos",
+       "displayName": "recibe_todos",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "boolean",
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "e58482e8-72f9-41ff-ad9f-281f3166e02d",
+   "name": "Buscar contacto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "position": [
+    2400,
+    160
+   ],
+   "parameters": {
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/contacts/search",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "q",
+       "value": "={{ '+' + $('Preparar lead').first().json.telefono }}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "64dbf12d-96a1-4d08-8ae8-58249816e773",
+   "name": "¿Existe el contacto?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2640,
+    160
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "60b04c2d-7261-47e9-8eb6-f508b2b7ef35",
+       "leftValue": "={{ ($json.payload || []).some(c => String(c.phone_number || '').replace(/\\D/g, '') === $('Preparar lead').first().json.telefono) }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "5cbde387-eb9d-40c2-be40-c0a0a8f26226",
+   "name": "Crear contacto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2640,
+    380
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/contacts",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({\n  name: $('Preparar lead').first().json.nombre_completo,\n  phone_number: '+' + $('Preparar lead').first().json.telefono,\n  inbox_id: 1,\n  custom_attributes: { bot: 'On' }\n}) }}"
+   }
+  },
+  {
+   "id": "5c541b4f-949f-42f3-a796-535d07d01da8",
+   "name": "Contacto",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2880,
+    160
+   ],
+   "parameters": {
+    "jsCode": "\n// Id del contacto de Chatwoot, venga de la búsqueda o de crearlo ahora.\nconst tel = $('Preparar lead').first().json.telefono;\nlet id = 0;\ntry {\n  const c = $('Crear contacto').first().json;\n  if (c && c.payload && c.payload.contact) id = c.payload.contact.id;\n} catch (e) {}\nif (!id) {\n  const lista = ($('Buscar contacto').first().json.payload || []);\n  const c = lista.find((x) => String(x.phone_number || '').replace(/\\D/g, '') === tel);\n  if (c) id = c.id;\n}\nif (!id) {\n  // Si Chatwoot no deja crear el contacto (email repetido, número raro...), se reintenta sin email.\n  throw new Error('No se ha podido localizar ni crear el contacto de Chatwoot para +' + tel);\n}\nreturn [{ json: { contact_id: id } }];\n"
+   }
+  },
+  {
+   "id": "988420df-453a-4306-8ef0-6192764b0920",
+   "name": "Conversaciones del contacto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "position": [
+    3120,
+    160
+   ],
+   "parameters": {
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/contacts/{{ $json.contact_id }}/conversations",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "6d5c8784-b690-41d2-b4b7-d67bb9a2d6ce",
+   "name": "Elegir conversación",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3360,
+    160
+   ],
+   "parameters": {
+    "jsCode": "\n// Conversación de WhatsApp del contacto: la abierta más reciente, o la última.\nconst lista = ($input.first().json.payload || []).filter((c) => Number(c.inbox_id) === 1);\nconst abiertas = lista.filter((c) => c.status === 'open');\nconst c = (abiertas.length ? abiertas : lista).sort((a, b) => (b.last_activity_at || 0) - (a.last_activity_at || 0))[0];\nreturn [{ json: { conversacion_id: c ? c.id : 0, can_reply: c ? c.can_reply === true : false, labels: c ? (c.labels || []) : [], atributos: c ? (c.custom_attributes || {}) : {}, estado: c ? c.status : '' } }];\n"
+   }
+  },
+  {
+   "id": "739b754c-60df-4348-8860-d55ac35273aa",
+   "name": "¿Hay conversación?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    3600,
+    160
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "f81e0573-efbd-4cac-bd69-0a14542e8ab3",
+       "leftValue": "={{ $json.conversacion_id > 0 }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "2af38086-faa1-4d77-9873-ac7e1bca23f2",
+   "name": "Crear conversación",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "position": [
+    3600,
+    380
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({\n  source_id: $('Preparar lead').first().json.telefono,\n  inbox_id: 1,\n  contact_id: $('Contacto').first().json.contact_id,\n  status: 'open'\n}) }}"
+   }
+  },
+  {
+   "id": "e3c408d9-5f7b-4cbe-b666-1106751853d5",
+   "name": "Conversación",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3840,
+    160
+   ],
+   "parameters": {
+    "jsCode": "\nlet id = 0, can_reply = false, labels = [], atributos = {};\ntry { const c = $('Crear conversación').first().json; if (c && c.id) { id = c.id; can_reply = c.can_reply === true; labels = c.labels || []; atributos = c.custom_attributes || {}; } } catch (e) {}\nif (!id) { const e = $('Elegir conversación').first().json; id = e.conversacion_id; can_reply = e.can_reply; labels = e.labels; atributos = e.atributos || {}; }\nconst p = $('Preparar lead').first().json;\nconst nuevas = new Set(labels.map(String));\nnuevas.add('nuevo_lead');\nif (p.operacion === 'compra') nuevas.add('int_compra');\nif (p.operacion === 'alquiler') nuevas.add('int_alquiler');\nif (!p.enviar) nuevas.add('revisar_telefono');\n// Una conversación que ya iba avanzada no vuelve a \"nuevo\".\nif (['conversando', 'cualificado', 'visita_solicitada', 'propietario'].some((l) => nuevas.has(l))) nuevas.delete('nuevo_lead');\n// Chatwoot SUSTITUYE todos los atributos al guardarlos: se fusionan con los que ya tenga.\nconst nuevosAtr = { ref_inmueble: p.ref || '', portal: p.portal || '', comercial: p.comercial_nombre || '' };\nif (p.operacion === 'compra' || p.operacion === 'alquiler') nuevosAtr.intencion = atributos.intencion || p.operacion;\nreturn [{ json: { conversacion_id: id, can_reply, labels: [...nuevas], atributos: { ...atributos, ...nuevosAtr } } }];\n"
+   }
+  },
+  {
+   "id": "9ce3b7fa-5f78-40e9-9ef5-9e90955df476",
+   "name": "Etiquetas",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    4080,
+    160
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $json.conversacion_id }}/labels",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ labels: $json.labels }) }}"
+   }
+  },
+  {
+   "id": "58664189-3a33-4dbd-abc9-b73145dd05ad",
+   "name": "Ficha de la conversación",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    4320,
+    160
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/custom_attributes",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ custom_attributes: $('Conversación').first().json.atributos }) }}"
+   }
+  },
+  {
+   "id": "23bcb0ad-1fa7-430f-bf79-d0ce1c4b4b3b",
+   "name": "¿Asignar al comercial?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    4560,
+    160
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "998b7d0b-9e1c-442a-ae36-238301787309",
+       "leftValue": "={{ $('Preparar lead').first().json.chatwoot_agent_id > 0 }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "c89c433d-eee1-4fbc-9ddd-4f4dfa5b3874",
+   "name": "Asignar al comercial",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    4560,
+    380
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/assignments",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ assignee_id: $('Preparar lead').first().json.chatwoot_agent_id }) }}"
+   }
+  },
+  {
+   "id": "fd43255a-d755-48e3-9395-ab1b920eb5f7",
+   "name": "Nota del lead",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    4800,
+    160
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ content: $('Preparar lead').first().json.nota, message_type: 'outgoing', private: true }) }}"
+   }
+  },
+  {
+   "id": "a74a5630-ad88-4bd4-940b-8a87b4db3671",
+   "name": "¿Se envía?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    5040,
+    160
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "5d66e4e0-875b-4d82-9c89-41f316a40c1a",
+       "leftValue": "={{ $('Preparar lead').first().json.enviar }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "c813c904-688c-40c9-9d6b-9f86b979bffc",
+   "name": "¿Ventana de 24 h abierta?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    5280,
+    160
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "7a2e0613-7b01-49ac-af9c-cae803324b1d",
+       "leftValue": "={{ $('Conversación').first().json.can_reply === true }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "0d554681-91f6-415d-aff6-360ade667d8d",
+   "name": "Plantilla de bienvenida",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    5280,
+    380
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({\n  content: $('Preparar lead').first().json.texto,\n  message_type: 'outgoing',\n  template_params: {\n    name: 'bienvenida_lead',\n    category: 'UTILITY',\n    language: 'es',\n    processed_params: { body: { '1': $('Preparar lead').first().json.nombre_plantilla, '2': $('Preparar lead').first().json.sobre } }\n  }\n}) }}"
+   }
+  },
+  {
+   "id": "bdffe6d4-8582-45df-920e-4d358085317f",
+   "name": "Mensaje libre",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    5280,
+    160
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ content: $('Preparar lead').first().json.texto, message_type: 'outgoing', private: false }) }}"
+   }
+  },
+  {
+   "id": "b5957724-265f-4f2b-b851-5b241ea7086b",
+   "name": "Esperar estado del envío",
+   "webhookId": "0f3f6b0a-2c1d-4a77-9a39-6b7f3e9d1c20",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    5520,
+    160
+   ],
+   "parameters": {
+    "amount": 45,
+    "unit": "seconds"
+   }
+  },
+  {
+   "id": "11db1658-3911-4bb9-a51c-260dffd97f2d",
+   "name": "Estado del envío",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    5760,
+    160
+   ],
+   "parameters": {
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "af852063-b6f4-4e03-9a2c-fb18027cbc4f",
+   "name": "Resultado del envío",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    6000,
+    160
+   ],
+   "parameters": {
+    "jsCode": "\n// ¿Ha llegado el WhatsApp? Se busca el último mensaje saliente no privado.\nconst msgs = ($input.first().json.payload || []).filter((m) => m.message_type === 1 && !m.private);\nconst m = msgs.sort((a, b) => (b.created_at || 0) - (a.created_at || 0))[0];\nconst fallido = !m || m.status === 'failed';\nconst error = m && m.content_attributes ? (m.content_attributes.external_error || '') : '';\nreturn [{ json: { fallido, error: fallido ? (error || 'el envío no se ha podido confirmar') : '' } }];\n"
+   }
+  },
+  {
+   "id": "c72bb5ed-5cc7-4b76-a188-4100f14ecb56",
+   "name": "¿Envío fallido?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    6240,
+    160
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "03fc83c0-1ddd-469b-af3c-39b03c9f22e0",
+       "leftValue": "={{ $json.fallido }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "4e32d7a9-86b8-43d1-91fd-b842b06ca781",
+   "name": "Marcar revisar teléfono",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    6240,
+    380
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/labels",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ labels: [...new Set($('Conversación').first().json.labels.concat(['revisar_telefono']))] }) }}"
+   }
+  },
+  {
+   "id": "23862627-b520-4b47-a7f0-81b1afad73f4",
+   "name": "Nota a revisar",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    6480,
+    380
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ message_type: 'outgoing', private: true, content: '⚠️ **LEAD A REVISAR**\\n' + ($('Preparar lead').first().json.enviar ? ('No se ha podido entregar el WhatsApp de bienvenida: ' + $('Resultado del envío').first().json.error) : 'No se ha enviado el WhatsApp de bienvenida porque el teléfono que dio el portal no parece válido.') + '\\n\\nTeléfono del portal: ' + ($('Preparar lead').first().json.tel_original || '(ninguno)') + '\\nNúmero usado: +' + $('Preparar lead').first().json.telefono + '\\n\\nQué hacer: corrige el teléfono del contacto o llama al cliente.' }) }}"
+   }
+  },
+  {
+   "id": "44e4e68c-738e-4368-a6e9-36de8c751f79",
+   "name": "Guardar lead",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "onError": "continueRegularOutput",
+   "position": [
+    6480,
+    160
+   ],
+   "parameters": {
+    "operation": "insert",
+    "dataTableId": {
+     "__rl": true,
+     "value": "9zZbESiywwwxNh5Q",
+     "mode": "id"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Telefono": "={{ '+' + $('Preparar lead').first().json.telefono }}",
+      "IdInmueble": "={{ $('Preparar lead').first().json.cod_ofer || 0 }}",
+      "ReferenciaInmueble": "={{ $('Preparar lead').first().json.ref }}",
+      "Operacion": "={{ $('Preparar lead').first().json.operacion }}",
+      "NombreCompleto": "={{ $('Preparar lead').first().json.nombre_completo }}",
+      "TituloInmueble": "={{ $('Preparar lead').first().json.titulo }}",
+      "Portal": "={{ $('Preparar lead').first().json.portal }}",
+      "AgenteID": "={{ $('Preparar lead').first().json.agente ? $('Preparar lead').first().json.agente.keyagente : 0 }}",
+      "AgenteNombre": "={{ $('Preparar lead').first().json.comercial_nombre || 'Sin asignar' }}",
+      "ConversacionId": "={{ $('Conversación').first().json.conversacion_id }}",
+      "FechaLead": "={{ $('Preparar lead').first().json.fecha }}",
+      "EstadoEnvio": "={{ !$('Preparar lead').first().json.enviar ? 'telefono_dudoso' : ((() => { try { return $('Resultado del envío').first().json.fallido ? 'fallido' : 'enviado'; } catch (e) { return 'desconocido'; } })()) }}",
+      "MensajeLead": "={{ $('Preparar lead').first().json.mensaje }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "Telefono",
+       "displayName": "Telefono",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "IdInmueble",
+       "displayName": "IdInmueble",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "ReferenciaInmueble",
+       "displayName": "ReferenciaInmueble",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "Operacion",
+       "displayName": "Operacion",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "NombreCompleto",
+       "displayName": "NombreCompleto",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "TituloInmueble",
+       "displayName": "TituloInmueble",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "Portal",
+       "displayName": "Portal",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "AgenteID",
+       "displayName": "AgenteID",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "AgenteNombre",
+       "displayName": "AgenteNombre",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "ConversacionId",
+       "displayName": "ConversacionId",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "FechaLead",
+       "displayName": "FechaLead",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "EstadoEnvio",
+       "displayName": "EstadoEnvio",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "MensajeLead",
+       "displayName": "MensajeLead",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "d65675ad-5b58-4f72-b12c-00391f942f56",
+   "name": "¿Guardar en memoria?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    6720,
+    160
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "f48d2202-d13b-4919-af64-6c581465cb65",
+       "leftValue": "={{ $('Preparar lead').first().json.enviar && (() => { try { return !$('Resultado del envío').first().json.fallido; } catch (e) { return false; } })() }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "5bbee8ff-4591-4e03-876b-c6cc69e9432d",
+   "name": "Guardar en memoria",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "onError": "continueRegularOutput",
+   "position": [
+    6720,
+    380
+   ],
+   "parameters": {
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "session_id": "={{ '+' + $('Preparar lead').first().json.telefono }}",
+      "message": "={{ JSON.stringify({ type: 'ai', content: $('Preparar lead').first().json.texto, tool_calls: [], additional_kwargs: {}, response_metadata: {}, invalid_tool_calls: [] }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "session_id",
+       "displayName": "session_id",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "message",
+       "displayName": "message",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "object",
+       "canBeUsedToMatch": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "80cf8838-f964-40b7-989e-3fd23ea0af7b",
+   "name": "Siguiente lead",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    6960,
+    160
+   ],
+   "parameters": {}
+  }
+ ],
+ "connections": {
+  "Cada 10 minutos": {
+   "main": [
+    [
+     {
+      "node": "Configuracion",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Prueba manual": {
+   "main": [
+    [
+     {
+      "node": "Configuracion",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Configuracion": {
+   "main": [
+    [
+     {
+      "node": "Leads de Inmovilla",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leads de Inmovilla": {
+   "main": [
+    [
+     {
+      "node": "Ya procesados",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ya procesados": {
+   "main": [
+    [
+     {
+      "node": "Leads nuevos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leads nuevos": {
+   "main": [
+    [
+     {
+      "node": "Por cada lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Por cada lead": {
+   "main": [
+    [
+     {
+      "node": "Fin",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Inmueble",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Inmueble": {
+   "main": [
+    [
+     {
+      "node": "Agente del inmueble",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Agente del inmueble": {
+   "main": [
+    [
+     {
+      "node": "Comerciales",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Comerciales": {
+   "main": [
+    [
+     {
+      "node": "Preparar lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Preparar lead": {
+   "main": [
+    [
+     {
+      "node": "¿Comercial nuevo?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Buscar contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Comercial nuevo?": {
+   "main": [
+    [
+     {
+      "node": "Alta del comercial",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar contacto": {
+   "main": [
+    [
+     {
+      "node": "¿Existe el contacto?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Existe el contacto?": {
+   "main": [
+    [
+     {
+      "node": "Contacto",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Crear contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Crear contacto": {
+   "main": [
+    [
+     {
+      "node": "Contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Contacto": {
+   "main": [
+    [
+     {
+      "node": "Conversaciones del contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conversaciones del contacto": {
+   "main": [
+    [
+     {
+      "node": "Elegir conversación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Elegir conversación": {
+   "main": [
+    [
+     {
+      "node": "¿Hay conversación?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Hay conversación?": {
+   "main": [
+    [
+     {
+      "node": "Conversación",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Crear conversación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Crear conversación": {
+   "main": [
+    [
+     {
+      "node": "Conversación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conversación": {
+   "main": [
+    [
+     {
+      "node": "Etiquetas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Etiquetas": {
+   "main": [
+    [
+     {
+      "node": "Ficha de la conversación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ficha de la conversación": {
+   "main": [
+    [
+     {
+      "node": "¿Asignar al comercial?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Asignar al comercial?": {
+   "main": [
+    [
+     {
+      "node": "Asignar al comercial",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Nota del lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Asignar al comercial": {
+   "main": [
+    [
+     {
+      "node": "Nota del lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nota del lead": {
+   "main": [
+    [
+     {
+      "node": "¿Se envía?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Se envía?": {
+   "main": [
+    [
+     {
+      "node": "¿Ventana de 24 h abierta?",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Nota a revisar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Ventana de 24 h abierta?": {
+   "main": [
+    [
+     {
+      "node": "Mensaje libre",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Plantilla de bienvenida",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mensaje libre": {
+   "main": [
+    [
+     {
+      "node": "Esperar estado del envío",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Plantilla de bienvenida": {
+   "main": [
+    [
+     {
+      "node": "Esperar estado del envío",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Esperar estado del envío": {
+   "main": [
+    [
+     {
+      "node": "Estado del envío",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Estado del envío": {
+   "main": [
+    [
+     {
+      "node": "Resultado del envío",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Resultado del envío": {
+   "main": [
+    [
+     {
+      "node": "¿Envío fallido?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Envío fallido?": {
+   "main": [
+    [
+     {
+      "node": "Marcar revisar teléfono",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Guardar lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Marcar revisar teléfono": {
+   "main": [
+    [
+     {
+      "node": "Nota a revisar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nota a revisar": {
+   "main": [
+    [
+     {
+      "node": "Guardar lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar lead": {
+   "main": [
+    [
+     {
+      "node": "¿Guardar en memoria?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Guardar en memoria?": {
+   "main": [
+    [
+     {
+      "node": "Guardar en memoria",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Siguiente lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar en memoria": {
+   "main": [
+    [
+     {
+      "node": "Siguiente lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Siguiente lead": {
+   "main": [
+    [
+     {
+      "node": "Por cada lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "timezone": "Europe/Madrid",
+  "executionOrder": "v1",
+  "availableInMCP": true,
+  "callerPolicy": "workflowsFromSameOwner"
+ }
+}

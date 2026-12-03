@@ -1,0 +1,159 @@
+{
+ "id": "qlVERR7yNPRcBtQ1",
+ "name": "Consultar_Inmueble",
+ "active": true,
+ "nodes": [
+  {
+   "id": "e99e9dd7-b428-4410-adf7-5a3a09e1c064",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "Referencia"
+      },
+      {
+       "name": "IdInmueble"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "f836e0c5-fc81-4db0-bfc1-fb91116809d8",
+   "name": "Consulta",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// La referencia o el código llegan del modelo: se limpian antes de meterlos en SQL.\nconst inp = $('Start').first().json;\nconst ref = String(inp.Referencia ?? '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);\nconst id = String(inp.IdInmueble ?? '').replace(/\\D/g, '').slice(0, 12);\nconst filtros = [];\nif (id) filtros.push(`cod_ofer = ${id}`);\nif (ref) filtros.push(`upper(ref) = '${ref}'`);\n// \"320\" o \"bro320\" también deben encontrar BRO00320\nconst num = ref.replace(/^BRO/, '').replace(/^0+/, '');\nif (/^\\d{1,6}$/.test(num)) filtros.push(`upper(ref) = 'BRO' || lpad('${num}', 5, '0')`);\nconst where = filtros.length ? filtros.join(' OR ') : 'FALSE';\nreturn [{ json: { query: `SELECT cod_ofer, ref, tipo_operacion, activo, nodisponible, datos FROM cache_inmuebles WHERE (${where}) ORDER BY activo DESC LIMIT 1;`, ref, id } }];\n"
+   }
+  },
+  {
+   "id": "7307db61-de31-4830-9d2b-c18ba3e6ddfd",
+   "name": "Cache",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "={{ $json.query }}",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "97811ec1-121d-4f2e-8f0f-af9a09b28015",
+   "name": "Zonas de la localidad",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/enums/?zonas={{ (() => { try { const d = typeof $json.datos === 'string' ? JSON.parse($json.datos) : ($json.datos || {}); return d.key_loca || 0; } catch (e) { return 0; } })() }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "b8103333-b9f1-4fd4-a7de-7bcc47a88cf1",
+   "name": "Ficha",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// Ficha legible del inmueble para el asistente. Solo datos de Inmovilla: nada inventado.\nconst fila = $('Cache').first().json || {};\nif (!fila.cod_ofer) {\n  return [{ json: { response: 'No encuentro ese inmueble en la cartera de Inmobros. Pide al cliente la referencia exacta (por ejemplo BRO00320) o el enlace del anuncio. Si no la tiene, recoge lo que busca y avisa al equipo.' } }];\n}\nlet d = fila.datos;\nif (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }\nd = d || {};\n\n// Zona: Inmovilla da las zonas de la localidad y nos quedamos con la del inmueble.\nlet zona = '';\ntry {\n  const z = $('Zonas de la localidad').first().json || {};\n  const lista = z[String(d.key_loca)] || [];\n  const m = lista.find((x) => String(x.key_zona) === String(d.key_zona));\n  if (m) zona = m.zona;\n} catch (e) {}\n\nconst SI = (k) => Number(d[k]) === 1;\nconst EXTRAS = {\n  ascensor: 'ascensor', terraza: 'terraza', terrazaacris: 'terraza acristalada', balcon: 'balcón', patio: 'patio',\n  trastero: 'trastero', plaza_gara: 'plaza de garaje', parking: 'parking', garajedoble: 'garaje doble',\n  piscina_com: 'piscina comunitaria', piscina_prop: 'piscina propia', jardin: 'jardín', aire_con: 'aire acondicionado',\n  airecentral: 'aire acondicionado central', calefaccion: 'calefacción', calefacentral: 'calefacción central',\n  arma_empo: 'armarios empotrados', cocina_inde: 'cocina independiente', muebles: 'amueblado',\n  electro: 'electrodomésticos', puerta_blin: 'puerta blindada', video_port: 'videoportero', chimenea: 'chimenea',\n  buardilla: 'buhardilla', solarium: 'solárium', todoext: 'todo exterior', luminoso: 'luminoso',\n  alarma: 'alarma', gasciudad: 'gas ciudad', trifasica: 'instalación trifásica', diafano: 'espacio diáfano',\n  sotano: 'sótano', vallado: 'parcela vallada', barbacoa: 'barbacoa', opcioncompra: 'opción a compra',\n  comunidadincluida: 'gastos de comunidad incluidos',\n};\nconst extras = Object.entries(EXTRAS).filter(([k]) => SI(k)).map(([, v]) => v);\n\nconst eur = (n) => new Intl.NumberFormat('es-ES').format(Number(n)) + ' €';\nconst venta = Number(d.precioinmo) > 0, alq = Number(d.precioalq) > 0;\nconst precios = [];\nif (venta) precios.push('venta ' + eur(d.precioinmo));\nif (alq) precios.push('alquiler ' + eur(d.precioalq) + '/mes');\n\nconst desc = String(d.descripciones || '').replace(/~+/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 1800);\nconst disponible = !fila.nodisponible && fila.activo !== false;\n\nconst lineas = [\n  `Ref ${fila.ref} (ID ${fila.cod_ofer})${d.tituloes ? ' - ' + d.tituloes : ''}`,\n  `Estado: ${disponible ? 'disponible' : 'NO disponible (retirado o reservado): no lo ofrezcas'}`,\n  `Operación y precio: ${precios.join(' | ') || 'precio no publicado: lo indica el comercial'}`,\n  `Ubicación: ${[zona, d.cp ? 'CP ' + d.cp : ''].filter(Boolean).join(', ') || 'consultar'} (la dirección exacta no se da por WhatsApp)`,\n  `Superficie: ${d.m_cons ? d.m_cons + ' m² construidos' : '—'}${d.m_utiles ? ', ' + d.m_utiles + ' m² útiles' : ''}${d.m_parcela ? ', parcela ' + d.m_parcela + ' m²' : ''}`,\n  `Distribución: ${(Number(d.habitaciones) || 0) + (Number(d.habdobles) || 0) || '—'} habitaciones, ${d.banyos || '—'} baños${Number(d.aseos) ? ', ' + d.aseos + ' aseos' : ''}`,\n  `Planta: ${d.planta ?? '—'} | Año: ${d.antiguedad || '—'} | Certificado energético: ${d.energialetra || '—'}`,\n  `Gastos de comunidad: ${Number(d.gastos_com) ? eur(d.gastos_com) + '/mes' : 'no indicados'}`,\n  `Extras: ${extras.join(', ') || 'no indicados'}`,\n  `Descripción del anuncio: ${desc || '—'}`,\n];\nreturn [{ json: { response: lineas.join('\\n'), cod_ofer: fila.cod_ofer, ref: fila.ref, keyagente: d.keyagente || null } }];\n"
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "Consulta",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Consulta": {
+   "main": [
+    [
+     {
+      "node": "Cache",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Cache": {
+   "main": [
+    [
+     {
+      "node": "Zonas de la localidad",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Zonas de la localidad": {
+   "main": [
+    [
+     {
+      "node": "Ficha",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true,
+  "timezone": "Europe/Madrid",
+  "callerPolicy": "workflowsFromSameOwner"
+ }
+}

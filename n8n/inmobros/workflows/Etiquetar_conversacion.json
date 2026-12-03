@@ -1,0 +1,218 @@
+{
+ "id": "MbcCRP41S1pHjApt",
+ "name": "Etiquetar_conversacion",
+ "active": true,
+ "nodes": [
+  {
+   "id": "620949ef-ee8f-4b22-9c61-6ed3fd26b577",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "ConversacionId"
+      },
+      {
+       "name": "Estado"
+      },
+      {
+       "name": "Intencion"
+      },
+      {
+       "name": "Cualificacion"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "446e202f-3f71-452c-ad13-ad09733242b1",
+   "name": "Conversacion",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Start').first().json.ConversacionId }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "9890f13b-7d31-4c8e-af6a-738e4ac2c891",
+   "name": "Preparar ficha",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// Traduce lo que pide el asistente a etiquetas y atributos de Chatwoot.\n// Solo se aceptan valores conocidos: si el modelo se inventa uno, se ignora.\nconst inp = $('Start').first().json;\nconst norm = (t) => String(t ?? '').trim().toLowerCase()\n  .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/\\s+/g, '_');\n\nconst ESTADOS = { conversando: 'conversando', no_cualifica: 'no_cualifica' };\nconst INTENCIONES = {\n  compra: 'int_compra', alquiler: 'int_alquiler', local: 'int_local', terreno: 'int_terreno',\n  propietario_venta: 'int_propietario', propietario_alquiler: 'int_propietario', otro: null,\n};\n\nconst estado = ESTADOS[norm(inp.Estado)] || null;\nconst intencion = Object.prototype.hasOwnProperty.call(INTENCIONES, norm(inp.Intencion)) ? norm(inp.Intencion) : null;\nconst cualificacion = String(inp.Cualificacion ?? '').replace(/\\s+/g, ' ').trim().slice(0, 900);\n\nconst conv = $input.first().json || {};\nconst actuales = (conv.labels || []).map(String);\nconst nuevas = new Set(actuales);\nif (estado) nuevas.add(estado);\nif (intencion && INTENCIONES[intencion]) nuevas.add(INTENCIONES[intencion]);\n// En cuanto el lead habla, deja de ser \"nuevo\".\nif (estado || intencion || cualificacion) nuevas.delete('nuevo_lead');\nif (estado === 'no_cualifica') nuevas.delete('cualificado');\n\n// Chatwoot SUSTITUYE todos los atributos al guardarlos: se parte de los actuales.\nconst nuevos = {};\nif (intencion) nuevos.intencion = intencion;\nif (cualificacion) nuevos.cualificacion = cualificacion;\nconst atributos = { ...(conv.custom_attributes || {}), ...nuevos };\n\nreturn [{ json: {\n  labels: [...nuevas],\n  cambia_etiquetas: [...nuevas].sort().join(',') !== [...actuales].sort().join(','),\n  atributos,\n  hay_atributos: Object.keys(nuevos).length > 0,\n  ignorado: [\n    inp.Estado && !estado ? `estado \"${inp.Estado}\"` : '',\n    inp.Intencion && !intencion ? `intención \"${inp.Intencion}\"` : '',\n  ].filter(Boolean),\n} }];\n"
+   }
+  },
+  {
+   "id": "82ba9e81-1bb6-41dc-a91b-2bbd7dc995cf",
+   "name": "Guardar etiquetas",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Start').first().json.ConversacionId }}/labels",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ labels: $('Preparar ficha').first().json.labels }) }}"
+   }
+  },
+  {
+   "id": "a8dbd674-b921-4b4b-b128-7e21ddfddd0b",
+   "name": "Guardar atributos",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Start').first().json.ConversacionId }}/custom_attributes",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ custom_attributes: $('Preparar ficha').first().json.atributos }) }}"
+   }
+  },
+  {
+   "id": "76e65886-0926-4c80-b8a5-f33b51de47ec",
+   "name": "Respuesta",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "executeOnce": true,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\nconst f = $('Preparar ficha').first().json;\nlet txt = 'Ficha del lead actualizada.';\nif (f.ignorado.length) txt += ' Ignorado por no ser un valor válido: ' + f.ignorado.join(', ') + '.';\nreturn [{ json: { response: txt } }];\n"
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "Conversacion",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conversacion": {
+   "main": [
+    [
+     {
+      "node": "Preparar ficha",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Preparar ficha": {
+   "main": [
+    [
+     {
+      "node": "Guardar etiquetas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar etiquetas": {
+   "main": [
+    [
+     {
+      "node": "Guardar atributos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar atributos": {
+   "main": [
+    [
+     {
+      "node": "Respuesta",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true,
+  "timezone": "Europe/Madrid",
+  "callerPolicy": "workflowsFromSameOwner"
+ }
+}

@@ -1,0 +1,565 @@
+{
+ "id": "RRoEt9KDqneZJWvY",
+ "name": "Seguimiento leads sin respuesta",
+ "active": false,
+ "nodes": [
+  {
+   "id": "386ae454-649d-4879-9d38-56576780cb80",
+   "name": "Cada hora",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    -120
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "cronExpression",
+       "expression": "17 * * * *"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "5c25d50e-fd59-49dd-bcbc-e7cf0ccac142",
+   "name": "Prueba manual",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    120
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "882f9af2-2c07-4f8e-9320-f5dc2eef8553",
+   "name": "Configuracion",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// ================== AJUSTES ==================\n// Calendario: horas que se espera, desde nuestro último mensaje, antes de\n// mandar el siguiente seguimiento. La fase la marca la etiqueta.\nconst FASES = [\n  { etiqueta: 'nuevo_lead',     espera_horas: 24, plantilla: 'seguimiento_lead_1', siguiente: 'z_seguimiento1', numero: 1 },\n  { etiqueta: 'z_seguimiento1', espera_horas: 48, plantilla: 'seguimiento_lead_2', siguiente: 'z_seguimiento2', numero: 2 },\n  { etiqueta: 'z_seguimiento2', espera_horas: 96, plantilla: 'seguimiento_lead_3', siguiente: 'z_seguimiento3', numero: 3 },\n];\n// Franja de envío (hora de Madrid), ambas horas incluidas.\nconst FRANJA_ACTIVA = true, PRIMERA_HORA = 10, ULTIMA_HORA = 20;\n// MODO PRUEBA: solo se escribe a estos teléfonos (34600111222). Producción: false.\nconst MODO_PRUEBA = true;\nconst TELEFONOS_PRUEBA = [];\n// Con cualquiera de estas etiquetas la secuencia se para.\nconst PARAR_CON = ['conversando', 'cualificado', 'no_cualifica', 'visita_solicitada', 'propietario',\n                   'devolver_llamada', 'intervenir', 'revisar_telefono', 'z_seguimiento3'];\nconst PLANTILLAS = {\"seguimiento_lead_1\": \"Hola {{1}}, te escribo de nuevo desde Inmobros por {{2}}. ¿Te sigue interesando? Si quieres, te resuelvo cualquier duda o te ayudo a organizar una visita.\", \"seguimiento_lead_2\": \"Hola {{1}}, sigo por aquí para ayudarte con {{2}} o con cualquier otro inmueble que estés buscando. ¿Te cuento algo?\", \"seguimiento_lead_3\": \"Hola {{1}}, para no molestarte más, doy por cerrada tu solicitud sobre {{2}}. Si más adelante te interesa este u otro inmueble, escríbenos por aquí y te atendemos encantados. Un saludo del equipo de Inmobros.\"};\n// =============================================\nconst h = Number(new Date().toLocaleString('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hour12: false }));\nconst manual = (() => { try { return $('Prueba manual').isExecuted; } catch (e) { return false; } })();\nif (FRANJA_ACTIVA && !manual && (h < PRIMERA_HORA || h > ULTIMA_HORA)) return [];\nreturn [{ json: { FASES, MODO_PRUEBA, TELEFONOS_PRUEBA, PARAR_CON, PLANTILLAS } }];\n"
+   }
+  },
+  {
+   "id": "455309d1-3fb8-420f-a5b8-52e8bf5d8536",
+   "name": "Buscar conversaciones",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/filter",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {
+     "pagination": {
+      "pagination": {
+       "paginationMode": "updateAParameterInEachRequest",
+       "parameters": {
+        "parameters": [
+         {
+          "type": "qs",
+          "name": "page",
+          "value": "={{ $pageCount + 1 }}"
+         }
+        ]
+       },
+       "paginationCompleteWhen": "other",
+       "completeExpression": "={{ ($response.body.payload || []).length === 0 }}",
+       "limitPagesFetched": true,
+       "maxRequests": 20
+      }
+     }
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "{\"payload\": [{\"attribute_key\": \"labels\", \"filter_operator\": \"equal_to\", \"values\": [\"nuevo_lead\"], \"query_operator\": \"OR\"}, {\"attribute_key\": \"labels\", \"filter_operator\": \"equal_to\", \"values\": [\"z_seguimiento1\"], \"query_operator\": \"OR\"}, {\"attribute_key\": \"labels\", \"filter_operator\": \"equal_to\", \"values\": [\"z_seguimiento2\"], \"query_operator\": null}]}"
+   }
+  },
+  {
+   "id": "ceaf5ce3-3b9d-4913-96d3-00c10840da0c",
+   "name": "Candidatas",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\nconst cfg = $('Configuracion').first().json;\nconst vistas = new Set();\nconst out = [];\nfor (const it of $('Buscar conversaciones').all()) {\n  for (const c of (it.json.payload || [])) {\n    if (vistas.has(c.id)) continue;\n    vistas.add(c.id);\n    if (c.status === 'resolved' || Number(c.inbox_id) !== 1) continue;\n    const labels = c.labels || [];\n    if (labels.some((l) => cfg.PARAR_CON.includes(l))) continue;\n    const s = (c.meta && c.meta.sender) || {};\n    if (String((s.custom_attributes || {}).bot || '') === 'Off') continue;   // lo lleva una persona\n    const tel = String(s.phone_number || '').replace(/\\D/g, '');\n    if (!tel) continue;\n    if (cfg.MODO_PRUEBA && !cfg.TELEFONOS_PRUEBA.map(String).includes(tel)) continue;\n    const fase = [...cfg.FASES].reverse().find((f) => labels.includes(f.etiqueta));\n    if (!fase) continue;\n    out.push({ json: { id: c.id, telefono: tel, nombre: s.name || '', labels, fase,\n      ref: (c.custom_attributes || {}).ref_inmueble || '' } });\n  }\n}\nreturn out;\n"
+   }
+  },
+  {
+   "id": "0c086261-207d-40a1-8ea0-394c186c634e",
+   "name": "Por cada conversación",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "options": {}
+   }
+  },
+  {
+   "id": "60e5ee6e-1538-462f-afa5-f3e80f76a504",
+   "name": "Fin",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    1200,
+    -200
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "9efc2da1-4397-461a-a24e-18d5c7166677",
+   "name": "Mensajes",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "position": [
+    1200,
+    160
+   ],
+   "parameters": {
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $json.id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "ec8e6616-dab7-4254-b25a-ef53c44b01ba",
+   "name": "Decidir",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1440,
+    160
+   ],
+   "parameters": {
+    "jsCode": "\n// ¿Toca seguimiento? Reloj: nuestro último mensaje enviado al cliente.\n// Si el cliente ha escrito después, la secuencia se para.\nconst c = $('Por cada conversación').first().json;\nconst cfg = $('Configuracion').first().json;\nconst msgs = ($input.first().json.payload || []).filter((m) => !m.private);\nconst ultimoNuestro = Math.max(0, ...msgs.filter((m) => m.message_type === 1).map((m) => m.created_at || 0));\nconst ultimoSuyo = Math.max(0, ...msgs.filter((m) => m.message_type === 0).map((m) => m.created_at || 0));\nconst ahora = Math.floor(Date.now() / 1000);\nconst f = c.fase;\nlet enviar = true, motivo = '';\nif (ultimoSuyo && ultimoSuyo >= ultimoNuestro) { enviar = false; motivo = 'el cliente ha contestado'; }\nelse if (!ultimoNuestro) { enviar = false; motivo = 'no hay mensaje nuestro previo'; }\nelse if (ahora - ultimoNuestro < f.espera_horas * 3600) { enviar = false; motivo = `aún no han pasado ${f.espera_horas} h`; }\n\nlet nombre = String(c.nombre || '').trim().split(' ')[0];\nif (!/[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/.test(nombre) || /^\\+?[\\d\\s]+$/.test(nombre)) nombre = 'buenas';\nnombre = nombre.charAt(0).toUpperCase() + nombre.slice(1).toLowerCase();\nconst sobre = c.ref ? `el inmueble con referencia ${c.ref}` : 'el inmueble que nos consultaste';\nconst texto = cfg.PLANTILLAS[f.plantilla].replace('{{1}}', nombre).replace('{{2}}', sobre);\nconst labels = [...new Set(c.labels.filter((l) => l !== 'nuevo_lead' && !/^z_seguimiento\\d$/.test(l)).concat([f.siguiente]))];\nreturn [{ json: { enviar, motivo, nombre, sobre, texto, labels, plantilla: f.plantilla, numero: f.numero } }];\n"
+   }
+  },
+  {
+   "id": "8f95a698-34b8-4b6d-9789-b606c4db9dc2",
+   "name": "¿Toca seguimiento?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1680,
+    160
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "f192deea-0823-4699-9cef-c48f78d7dcd1",
+       "leftValue": "={{ $json.enviar }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "35765112-dafc-4b5b-8bf3-5e8afc149fef",
+   "name": "Enviar plantilla",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueErrorOutput",
+   "position": [
+    1920,
+    60
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Por cada conversación').first().json.id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({\n  content: $json.texto, message_type: 'outgoing',\n  template_params: { name: $json.plantilla, category: 'MARKETING', language: 'es',\n    processed_params: { body: { '1': $json.nombre, '2': $json.sobre } } }\n}) }}"
+   }
+  },
+  {
+   "id": "e712e31e-ec5e-47f8-81a8-2ae9e641ab20",
+   "name": "Avanzar etiqueta",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2160,
+    60
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Por cada conversación').first().json.id }}/labels",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ labels: $('Decidir').first().json.labels }) }}"
+   }
+  },
+  {
+   "id": "57fd239e-2885-4a8e-bba2-2154aa240a22",
+   "name": "Nota de seguimiento",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2400,
+    60
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Por cada conversación').first().json.id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ content: '**SEGUIMIENTO ' + $('Decidir').first().json.numero + '** (automático, el lead no ha contestado)', message_type: 'outgoing', private: true }) }}"
+   }
+  },
+  {
+   "id": "2fcc9cb3-ce38-486f-bd97-e4c3c6781154",
+   "name": "Guardar en memoria",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "onError": "continueRegularOutput",
+   "position": [
+    2640,
+    60
+   ],
+   "parameters": {
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "session_id": "={{ '+' + $('Por cada conversación').first().json.telefono }}",
+      "message": "={{ JSON.stringify({ type: 'ai', content: $('Decidir').first().json.texto, tool_calls: [], additional_kwargs: {}, response_metadata: {}, invalid_tool_calls: [] }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "session_id",
+       "displayName": "session_id",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "message",
+       "displayName": "message",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "object",
+       "canBeUsedToMatch": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "77eb36ea-2fc3-425f-a31f-a9dc90106883",
+   "name": "Siguiente",
+   "type": "n8n-nodes-base.noOp",
+   "typeVersion": 1,
+   "position": [
+    2880,
+    160
+   ],
+   "parameters": {}
+  }
+ ],
+ "connections": {
+  "Cada hora": {
+   "main": [
+    [
+     {
+      "node": "Configuracion",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Prueba manual": {
+   "main": [
+    [
+     {
+      "node": "Configuracion",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Configuracion": {
+   "main": [
+    [
+     {
+      "node": "Buscar conversaciones",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar conversaciones": {
+   "main": [
+    [
+     {
+      "node": "Candidatas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Candidatas": {
+   "main": [
+    [
+     {
+      "node": "Por cada conversación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Por cada conversación": {
+   "main": [
+    [
+     {
+      "node": "Fin",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Mensajes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mensajes": {
+   "main": [
+    [
+     {
+      "node": "Decidir",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Decidir": {
+   "main": [
+    [
+     {
+      "node": "¿Toca seguimiento?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Toca seguimiento?": {
+   "main": [
+    [
+     {
+      "node": "Enviar plantilla",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Siguiente",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Enviar plantilla": {
+   "main": [
+    [
+     {
+      "node": "Avanzar etiqueta",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Siguiente",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Avanzar etiqueta": {
+   "main": [
+    [
+     {
+      "node": "Nota de seguimiento",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nota de seguimiento": {
+   "main": [
+    [
+     {
+      "node": "Guardar en memoria",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar en memoria": {
+   "main": [
+    [
+     {
+      "node": "Siguiente",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Siguiente": {
+   "main": [
+    [
+     {
+      "node": "Por cada conversación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "timezone": "Europe/Madrid",
+  "executionOrder": "v1",
+  "callerPolicy": "workflowsFromSameOwner",
+  "availableInMCP": true
+ }
+}

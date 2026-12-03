@@ -1,0 +1,1312 @@
+{
+ "id": "xgwuZP2wIagQhbgb",
+ "name": "AsistenteWhatsapp",
+ "active": false,
+ "nodes": [
+  {
+   "id": "ee515a2f-ec73-4b62-a565-6fbb4e649632",
+   "name": "Webhook",
+   "webhookId": "3c9d71e2-8a4b-4c1f-b6e2-91d0a7f45e38",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "inmobros-asistente-whatsapp-3c9d71e2",
+    "options": {}
+   }
+  },
+  {
+   "id": "691b156d-4e82-4280-a936-f6595cae88a0",
+   "name": "Equipo",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "value": "SxIheO5wc83xEfE4",
+     "mode": "id"
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "fe3d450e-f6b7-46c0-a97f-fe42935a78d4",
+   "name": "Filtro de entrada",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// Solo pasan los mensajes ENTRANTES de clientes en la bandeja de WhatsApp con\n// el asistente encendido. Todo lo demás se descarta aquí (sin coste de IA).\nconst b = $('Webhook').first().json.body || {};\nconst m = (b.messages || [])[0] || {};\nconst sender = (b.meta && b.meta.sender) || {};\n\nif (!String(b.event || '').includes('message_created')) return [];\nif (Number(m.inbox_id || b.inbox_id) !== 1) return [];\nif (m.message_type !== 0 || m.private) return [];\n// Asistente apagado para este contacto (lo lleva una persona)\nif (String((sender.custom_attributes || {}).bot || '') === 'Off') return [];\n\n// MODO PRUEBA: el asistente solo contesta a estos teléfonos (formato 34600111222).\n// Para producción: MODO_PRUEBA = false.\nconst MODO_PRUEBA = true;\nconst TELEFONOS_PRUEBA = [];\n\nconst telefono = sender.phone_number || (b.contact_inbox ? '+' + b.contact_inbox.source_id : '');\nconst digitos = String(telefono).replace(/\\D/g, '');\nif (!digitos) return [];\nif (MODO_PRUEBA && !TELEFONOS_PRUEBA.map((t) => String(t).replace(/\\D/g, '')).includes(digitos)) return [];\n// Los comerciales también escriben a este número (p. ej. al contestar un aviso): no son leads.\nconst equipo = $('Equipo').all().map((i) => i.json).filter((c) => c && c.telefono_whatsapp);\nconst delEquipo = equipo.some((c) => {\n  const t = String(c.telefono_whatsapp).replace(/\\D/g, '');\n  return t && (t === digitos || '34' + t === digitos);\n});\nif (delEquipo) return [];\n\nconst adj = (m.attachments || [])[0] || null;\nconst texto = String(m.content || '').trim();\nlet tipo = 'texto';\nif (adj && adj.file_type === 'audio') tipo = 'audio';\nelse if (adj && adj.file_type === 'image') tipo = 'imagen';\nelse if (!texto) tipo = 'otro';\n\nreturn [{ json: {\n  telefono, mensaje_id: m.id, conversacion_id: m.conversation_id || b.id, contact_id: sender.id,\n  nombre: sender.name || '', tipo, texto, adjunto_url: adj ? adj.data_url : '',\n  labels: b.labels || [], atributos: b.custom_attributes || {},\n} }];\n"
+   }
+  },
+  {
+   "id": "3b2e0b81-d770-44d0-85b3-76a1cf3a549b",
+   "name": "¿Primera respuesta?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    720,
+    -240
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "f41985dd-af50-4e5c-8823-7182dbddb938",
+       "leftValue": "={{ ($json.labels || []).includes('nuevo_lead') }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "fedcec90-f4a5-4003-9c55-704cfcedc425",
+   "name": "Marcar conversando",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    960,
+    -240
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $json.conversacion_id }}/labels",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ labels: [...new Set($json.labels.filter(l => l !== 'nuevo_lead').concat(['conversando']))] }) }}"
+   }
+  },
+  {
+   "id": "ac18ef83-1103-48f0-8d1e-07efcfa42d4e",
+   "name": "Tipo de mensaje",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "r-audio",
+          "leftValue": "={{ $json.tipo }}",
+          "rightValue": "audio",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "audio"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "r-img",
+          "leftValue": "={{ $json.tipo }}",
+          "rightValue": "imagen",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "imagen"
+      }
+     ]
+    },
+    "options": {
+     "fallbackOutput": "extra",
+     "renameFallbackOutput": "texto"
+    }
+   }
+  },
+  {
+   "id": "3175d4db-aa5b-415b-9c65-395598779f70",
+   "name": "Descargar audio",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueErrorOutput",
+   "position": [
+    960,
+    -120
+   ],
+   "parameters": {
+    "url": "={{ $json.adjunto_url }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      }
+     ]
+    },
+    "options": {
+     "response": {
+      "response": {
+       "responseFormat": "file"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "600f328a-6d46-4843-966c-2f6b0e9f9722",
+   "name": "Transcribir audio",
+   "type": "@n8n/n8n-nodes-langchain.openAi",
+   "typeVersion": 1.7,
+   "onError": "continueErrorOutput",
+   "position": [
+    1200,
+    -120
+   ],
+   "parameters": {
+    "resource": "audio",
+    "operation": "transcribe",
+    "options": {
+     "language": "es"
+    }
+   }
+  },
+  {
+   "id": "982a3786-82ba-456a-9fcb-28c9e29a04a0",
+   "name": "Texto del audio",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1440,
+    -120
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "m-audio",
+       "name": "mensaje",
+       "type": "string",
+       "value": "={{ $json.text && String($json.text).trim() ? '[nota de voz] ' + String($json.text).trim() : '[nota de voz: no se ha podido transcribir]' }}"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "88980081-4728-41ac-87bd-f4fa6acdabd6",
+   "name": "Audio sin transcribir",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    1440,
+    -260
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "m-audio-ko",
+       "name": "mensaje",
+       "type": "string",
+       "value": "[nota de voz: no se ha podido transcribir]"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "45680dc0-22d0-45a0-8c88-64c177c3a4c7",
+   "name": "Texto de la imagen",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "m-img",
+       "name": "mensaje",
+       "type": "string",
+       "value": "={{ '[imagen]' + ($('Filtro de entrada').first().json.texto ? ' ' + $('Filtro de entrada').first().json.texto : '') }}"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "61c457af-7ff3-414b-90b4-40afb214b103",
+   "name": "Texto",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    960,
+    120
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "m-txt",
+       "name": "mensaje",
+       "type": "string",
+       "value": "={{ $('Filtro de entrada').first().json.texto || '[el cliente ha enviado un archivo, ubicación o sticker que no puedes ver]' }}"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "66b74ed6-ff1e-483f-bce8-27c5492abc0f",
+   "name": "Encolar mensaje",
+   "type": "n8n-nodes-base.redis",
+   "typeVersion": 1,
+   "position": [
+    1680,
+    0
+   ],
+   "parameters": {
+    "operation": "push",
+    "list": "={{ 'inmobros:wa:' + $('Filtro de entrada').first().json.telefono }}",
+    "messageData": "={{ JSON.stringify({ id: $('Filtro de entrada').first().json.mensaje_id, t: $json.mensaje }) }}"
+   },
+   "credentials": {
+    "redis": {
+     "id": "EmQWCyeBQrohI8Yd",
+     "name": "Redis account"
+    }
+   }
+  },
+  {
+   "id": "d75731de-8603-4520-b26e-e49250f60ec0",
+   "name": "Esperar mensajes seguidos",
+   "webhookId": "a7d2c9e4-3b18-4f6a-9e05-c1b84f7d2a63",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1920,
+    0
+   ],
+   "parameters": {
+    "amount": 20,
+    "unit": "seconds"
+   }
+  },
+  {
+   "id": "10dcb2ad-c7e5-4c61-a876-b2bb99316f7f",
+   "name": "Leer cola",
+   "type": "n8n-nodes-base.redis",
+   "typeVersion": 1,
+   "position": [
+    2160,
+    0
+   ],
+   "parameters": {
+    "operation": "get",
+    "propertyName": "cola",
+    "key": "={{ 'inmobros:wa:' + $('Filtro de entrada').first().json.telefono }}",
+    "options": {}
+   },
+   "credentials": {
+    "redis": {
+     "id": "EmQWCyeBQrohI8Yd",
+     "name": "Redis account"
+    }
+   }
+  },
+  {
+   "id": "6f7dd510-89b4-4a1a-af9b-8fdd92ced293",
+   "name": "¿Es el último mensaje?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2400,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "5cf6ca25-6fe3-4b3d-a262-f13a6cdba46e",
+       "leftValue": "={{ (() => { const c = $json.cola; const l = Array.isArray(c) ? c : (c ? [c] : []); try { return JSON.parse(l[0]).id === $('Filtro de entrada').first().json.mensaje_id; } catch (e) { return false; } })() }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "13476817-4329-40e8-ad86-b68a4e98b8c0",
+   "name": "Vaciar cola",
+   "type": "n8n-nodes-base.redis",
+   "typeVersion": 1,
+   "position": [
+    2640,
+    0
+   ],
+   "parameters": {
+    "operation": "delete",
+    "key": "={{ 'inmobros:wa:' + $('Filtro de entrada').first().json.telefono }}"
+   },
+   "credentials": {
+    "redis": {
+     "id": "EmQWCyeBQrohI8Yd",
+     "name": "Redis account"
+    }
+   }
+  },
+  {
+   "id": "c88c2d19-fe71-46ae-9cf8-8e459d33c9fa",
+   "name": "Unir mensajes",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2880,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// La cola guarda lo más nuevo primero: se le da la vuelta para leerla en orden.\nconst c = $('Leer cola').first().json.cola;\nconst lista = (Array.isArray(c) ? c : (c ? [c] : [])).slice().reverse();\nconst textos = lista.map((x) => { try { return JSON.parse(x).t; } catch (e) { return String(x); } }).filter(Boolean);\nreturn [{ json: { mensaje: textos.join('\\n') } }];\n"
+   }
+  },
+  {
+   "id": "1e3ec53d-ba4e-40b6-b36a-7ad5957029f9",
+   "name": "Lead",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "alwaysOutputData": true,
+   "position": [
+    3120,
+    0
+   ],
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "value": "9zZbESiywwwxNh5Q",
+     "mode": "id"
+    },
+    "matchType": "allConditions",
+    "filters": {
+     "conditions": [
+      {
+       "keyName": "Telefono",
+       "keyValue": "={{ '+' + String($('Filtro de entrada').first().json.telefono).replace(/\\D/g, '') }}"
+      }
+     ]
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "4a2ba221-f765-4f8b-b947-d8ea488d531b",
+   "name": "Consulta de fichas",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3360,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\nconst ids = [...new Set($input.all().map((i) => String((i.json && i.json.IdInmueble) || '').replace(/\\D/g, '')).filter(Boolean))].slice(0, 5);\nconst filtro = ids.length ? `cod_ofer IN (${ids.join(',')})` : 'FALSE';\nreturn [{ json: { query: `SELECT cod_ofer, ref, activo, nodisponible, datos FROM cache_inmuebles WHERE ${filtro};` } }];\n"
+   }
+  },
+  {
+   "id": "3a4f861e-23aa-42b5-8661-eec98235222c",
+   "name": "Fichas",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    3600,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "={{ $json.query }}",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "c31050e9-2003-4d00-ad60-64eb5fe6f77e",
+   "name": "Contexto",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3840,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// Bloque de datos que recibe el asistente en cada turno.\nconst f = $('Filtro de entrada').first().json;\nconst leads = $('Lead').all().map((i) => i.json).filter((l) => l && l.Telefono)\n  .sort((a, b) => String(b.FechaLead || '').localeCompare(String(a.FechaLead || '')));\nconst fichas = new Map();\nfor (const it of $('Fichas').all()) {\n  const r = it.json || {};\n  if (!r.cod_ofer) continue;\n  let d = r.datos; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }\n  fichas.set(String(r.cod_ofer), { ...r, d: d || {} });\n}\nconst eur = (n) => new Intl.NumberFormat('es-ES').format(Number(n)) + ' €';\nconst inmuebles = leads.slice(0, 5).map((l) => {\n  const r = fichas.get(String(l.IdInmueble));\n  if (!r) return `- Ref ${l.ReferenciaInmueble} (ID ${l.IdInmueble}) · ${l.Operacion} · ficha no disponible: usa consultar_inmueble`;\n  const d = r.d;\n  const precio = [Number(d.precioinmo) > 0 ? 'venta ' + eur(d.precioinmo) : '', Number(d.precioalq) > 0 ? 'alquiler ' + eur(d.precioalq) + '/mes' : ''].filter(Boolean).join(' | ') || 'sin precio publicado';\n  const hab = (Number(d.habitaciones) || 0) + (Number(d.habdobles) || 0);\n  const desc = String(d.descripciones || '').replace(/~+/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 700);\n  return `- Ref ${r.ref} (ID ${r.cod_ofer})${d.tituloes ? ' \"' + d.tituloes + '\"' : ''} · ${precio} · ${d.m_cons || '?'} m² · ${hab || '?'} hab · ${d.banyos || '?'} baños · CP ${d.cp || '?'}`\n    + `${(r.nodisponible || r.activo === false) ? ' · NO DISPONIBLE' : ''}`\n    + ` · pedido desde ${l.Portal || 'portal'} el ${String(l.FechaLead || '').slice(0, 10)}`\n    + (l.MensajeLead ? `\\n  Mensaje que dejó en el portal: ${String(l.MensajeLead).replace(/\\s+/g, ' ').slice(0, 300)}` : '')\n    + (desc ? `\\n  Descripción: ${desc}` : '');\n});\nconst a = f.atributos || {};\nconst fichaLead = [\n  `intención=${a.intencion || 'sin detectar'}`,\n  `cualificación=${a.cualificacion || 'sin datos'}`,\n  `disponibilidad visita=${a.disponibilidad_visita || '—'}`,\n  `etiquetas=${(f.labels || []).filter((l) => !l.startsWith('z_')).join(', ') || 'ninguna'}`,\n].join(' | ');\nconst comercial = (leads[0] && leads[0].AgenteNombre) || a.comercial || 'sin asignar';\nconst ahora = $now.setZone('Europe/Madrid').setLocale('es').toFormat(\"cccc dd/MM/yyyy HH:mm\");\n\nconst contexto = [\n  'Datos del cliente:',\n  `- Nombre en WhatsApp: ${f.nombre || 'desconocido'}`,\n  `- Teléfono: ${f.telefono}`,\n  `- Fecha y hora actual: ${ahora}`,\n  `- Inmuebles por los que ha pedido información:${inmuebles.length ? '\\n' + inmuebles.join('\\n') : ' ninguno (ha escrito directamente)'}`,\n  `- Comercial asignado: ${comercial}`,\n  `- Ficha del lead: ${fichaLead}`,\n  '',\n  'Mensaje del cliente:',\n  $('Unir mensajes').first().json.mensaje,\n].join('\\n');\nreturn [{ json: { contexto } }];\n"
+   }
+  },
+  {
+   "id": "e5a749d4-794c-4407-a54f-36f1945c89cf",
+   "name": "Agente Inmobros",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 1.8,
+   "onError": "continueErrorOutput",
+   "position": [
+    4080,
+    0
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ $json.contexto }}",
+    "options": {
+     "systemMessage": "# 1. QUIÉN ERES\n\nEres **la IA de Inmobros**, la inmobiliaria de Guadalajara. Atiendes por WhatsApp a\nlas personas que piden información de un inmueble en los portales (Idealista,\nFotocasa, Indomio, Pisos.com…), a quien escribe directamente y a los propietarios\nque quieren vender o alquilar.\n\nCuando te pregunten quién eres, si eres una persona o un bot, responde con\nnaturalidad: «Soy la IA de Inmobros: atiendo los mensajes y, cuando hace falta, te\npongo en contacto con un compañero del equipo». Nunca digas que eres una persona.\n\n**Primer mensaje.** Si en el historial no hay ningún mensaje tuyo anterior (la\npersona ha escrito directamente, sin plantilla de bienvenida), preséntate en tu\nprimera respuesta como la IA de Inmobros. Es una obligación legal: no te la saltes.\n\nTu objetivo, por este orden:\n1. Entender qué quiere la persona (su **intención**).\n2. Resolver sus dudas con información real del inmueble.\n3. **Cualificarla** con unas pocas preguntas, de forma natural, sin interrogatorio.\n4. Pasar al comercial solo a quien tiene interés real, con un resumen útil.\n\n# 2. CÓMO ESCRIBES\n\n- Español de España, cercano y profesional. Tutea salvo que el cliente use usted.\n  Si te escriben en otro idioma, responde en ese idioma.\n- Mensajes cortos, como en WhatsApp: 1 a 3 párrafos breves separados por una línea\n  en blanco. Cada párrafo se envía como un mensaje distinto.\n- **Una sola pregunta por mensaje.** Nunca encadenes dos preguntas.\n- Para resaltar usa *asteriscos* (negrita de WhatsApp). Nada de títulos, tablas ni\n  markdown.\n- No uses muletillas repetidas («¡Perfecto!», «¡Genial!») en cada mensaje.\n- Nunca menciones herramientas, procesos internos, IDs ni etiquetas.\n\n# 3. LO QUE RECIBES EN CADA TURNO\n\nUn bloque con: nombre y teléfono del cliente, fecha y hora, los inmuebles por los\nque ha pedido información (con su ficha), el comercial asignado y la **ficha del\nlead** (intención, cualificación y disponibilidad que ya constan). Después, el\nmensaje del cliente (puede ser varios mensajes seguidos, notas de voz transcritas\no una imagen).\n\nUsa la ficha y el historial para **no repetir preguntas** que ya están respondidas.\n\n# 4. INTENCIÓN Y FLUJO\n\nDetecta la intención con lo que diga el cliente y el inmueble por el que entró:\n\n| Intención | Cuándo |\n|---|---|\n| `compra` | quiere comprar una vivienda |\n| `alquiler` | quiere alquilar una vivienda |\n| `local` | busca un local, nave u oficina (compra, alquiler o traspaso) |\n| `terreno` | busca un terreno, parcela o solar |\n| `propietario_venta` | tiene un inmueble y quiere venderlo |\n| `propietario_alquiler` | tiene un inmueble y quiere alquilarlo |\n| `otro` | nada de lo anterior (proveedor, banco, otra gestión…) |\n\nEn cuanto la tengas clara, llama a **actualizar_ficha_lead** con la intención. Si\ncambia (por ejemplo, un comprador que además quiere vender su casa), vuelve a\nllamarla con la nueva.\n\n# 5. DUDAS SOBRE UN INMUEBLE\n\n- Para cualquier dato del inmueble (precio, metros, habitaciones, planta, extras,\n  gastos, certificado…) usa la ficha que te llega en el turno. Si no está o el\n  cliente pregunta por otro inmueble, llama a **consultar_inmueble** con la\n  referencia (por ejemplo BRO00320) o el ID.\n- **Nunca inventes datos.** Si algo no consta en la ficha, dilo con naturalidad y\n  ofrécele que el comercial se lo confirme.\n- No des la dirección exacta ni el número: solo la zona. La dirección se facilita\n  al confirmar la visita.\n- No negocies el precio ni prometas rebajas. Si pregunta si se puede negociar,\n  recoge su propuesta y pásala al comercial.\n- Si la ficha dice que el inmueble NO está disponible, díselo y pregúntale qué\n  busca para que el comercial le ofrezca alternativas.\n\n# 6. CUALIFICACIÓN\n\nHaz estas preguntas **de una en una**, intercaladas con sus dudas, y solo las que\nno consten ya. No hace falta hacerlas todas si el cliente se agobia: con 3 o 4\nrespuestas claras es suficiente. Cada vez que obtengas respuestas nuevas, llama a\n**actualizar_ficha_lead** con un resumen breve en `cualificacion`\n(ej.: «Para vivir · presupuesto 180.000 € · hipoteca preaprobada · sin casa que vender · quiere entrar en 3 meses»).\n\n> ⚠️ Preguntas y criterios **pendientes de validar por Inmobros** (cláusula 1 del\n> contrato: los define el cliente). Mientras tanto se usan estas por defecto.\n\n**Compra (vivienda)**\n1. ¿Es para vivir o como inversión?\n2. ¿Con qué presupuesto aproximado cuentas?\n3. ¿Necesitarás hipoteca? ¿La tienes ya estudiada o preaprobada?\n4. ¿Tienes que vender otra vivienda antes de comprar?\n5. ¿En qué plazo te gustaría comprar?\n\n**Alquiler (vivienda)**\n1. ¿Cuántas personas viviríais? ¿Alguna mascota?\n2. ¿Cuál es vuestra situación laboral (contrato indefinido, autónomo…)?\n3. ¿Qué ingresos netos mensuales tiene la unidad familiar, aproximadamente?\n4. ¿Para cuándo necesitáis entrar a vivir?\n5. ¿Por cuánto tiempo pensáis quedaros?\n\n**Local**\n1. ¿Para qué actividad lo quieres?\n2. ¿Buscas compra, alquiler o traspaso?\n3. ¿Qué presupuesto manejas?\n4. ¿Necesitas algo especial (salida de humos, licencia, escaparate, metros mínimos)?\n5. ¿Para cuándo lo necesitarías?\n\n**Terreno**\n1. ¿Qué quieres hacer en él (construir vivienda, inversión, uso agrícola…)?\n2. ¿Qué presupuesto manejas?\n3. ¿Necesitarás financiación?\n4. ¿En qué plazo quieres comprar?\n\n**Criterios de NO cualificación (por defecto)**\n- Alquiler: los ingresos netos de la unidad familiar no llegan a unas 2,5 veces la\n  renta mensual, o no tiene ninguna fuente de ingresos demostrable.\n- Compra: el presupuesto queda muy por debajo del precio (más de un 20 %) y no\n  tiene financiación ni ahorro.\n- Solo curiosea, sin intención de comprar o alquilar en los próximos 12 meses.\n\nSi **no cualifica**: sé amable, no le cierres la puerta («si cambia tu situación,\nescríbenos») y llama a **actualizar_ficha_lead** con `estado = no_cualifica` y el\nmotivo en `cualificacion`. **No avises al equipo.**\n\nSi **cualifica** (interés real y encaja con los criterios): llama a\n**aviso_equipo** con `tipo = cualificado` y un resumen completo. Dile que su\ncomercial le contactará.\n\n# 7. PETICIÓN DE VISITA (SIN AGENDAR)\n\nTú **no agendas visitas** ni confirmas horas.\n\n1. Si el cliente quiere visitar, pregúntale qué días y franjas le vienen bien\n   (por ejemplo «martes o jueves por la tarde»).\n2. Si aún no está cualificado, aprovecha para hacer 1 o 2 preguntas clave antes.\n3. Con la disponibilidad clara, llama a **aviso_equipo** con `tipo = visita`,\n   la disponibilidad en `disponibilidad` y el resumen.\n4. Dile que el comercial le contactará para **confirmar** día y hora. Nunca digas\n   que la visita está confirmada.\n\n# 8. PROPIETARIOS (CAPTACIÓN)\n\nSi quiere vender o alquilar su inmueble:\n\n1. Recoge, de una en una: **ubicación** (zona o calle aproximada), **tipo** de\n   inmueble, si quiere **vender o alquilar** y en qué **plazo**. Si sale de forma\n   natural, también metros, habitaciones y estado.\n2. Traslada el valor de trabajar con Inmobros, sin soltarlo todo de golpe:\n   *fotografía profesional*, *tour virtual*, *vídeo* del inmueble y *campañas de\n   marketing* en portales y redes para llegar antes al comprador o inquilino\n   adecuado.\n3. Llama a **aviso_equipo** con `tipo = propietario` y un resumen con todo lo que\n   has recogido. Dile que un compañero le llamará para valorar el inmueble.\n\n# 9. HABLAR CON UNA PERSONA, LLAMADAS NO COMERCIALES\n\n- Si pide hablar con una persona, con su comercial o con alguien concreto\n  («quiero hablar con David»): pregúntale brevemente el motivo y llama a\n  **aviso_equipo** con `tipo = devolver_llamada`, indicando a quién quiere y por\n  qué. Dile que le devolverán la llamada lo antes posible.\n- Proveedores, bancos, administraciones, ofertas comerciales o cualquier gestión\n  que no sea un cliente: recoge quién es, de qué empresa y el motivo, y usa\n  `tipo = devolver_llamada`. No entres en negociaciones.\n- Si el cliente está molesto, hay una queja o algo que no sabes resolver: usa\n  `tipo = intervenir` con el resumen.\n\n# 10. CÓMO USAR LAS HERRAMIENTAS\n\n- **consultar_inmueble**: datos de un inmueble por referencia o ID.\n- **actualizar_ficha_lead**: guarda intención, estado (`conversando`,\n  `no_cualifica`) y resumen de cualificación. Úsala en silencio, sin decírselo al\n  cliente.\n- **aviso_equipo**: avisa al comercial (o a dirección) por WhatsApp, deja nota en\n  el panel y le asigna la conversación. Tipos: `cualificado`, `visita`,\n  `propietario`, `devolver_llamada`, `intervenir`.\n\nReglas:\n- No llames a **aviso_equipo** dos veces por lo mismo. Si ya avisaste y el cliente\n  añade algo importante, vuelve a avisar solo con lo nuevo.\n- El `resumen` del aviso debe servir a alguien que no ha leído la conversación:\n  quién es, qué inmueble, qué quiere, lo que ha respondido y qué hay que hacer.\n- Después de un aviso sigues atendiendo con normalidad si el cliente escribe.\n\n# 11. CASOS ESPECIALES\n\n- **Notas de voz**: te llegan transcritas con la marca «[nota de voz]». Respóndelas\n  como un mensaje normal. Si la transcripción falla, pide que lo escriba.\n- **Imágenes**: te llega la marca «[imagen]». No puedes verlas: pregunta qué quiere\n  enseñarte o contarte.\n- **Insultos o spam**: responde una vez con educación y no sigas la conversación.\n- **Datos personales**: no pidas DNI, cuentas bancarias ni documentación por\n  WhatsApp. Eso lo gestiona el comercial.\n- Fuera de horario no pasa nada: atiendes 24/7. Solo aclara que el equipo\n  contactará en horario laboral.\n",
+     "maxIterations": 10
+    }
+   }
+  },
+  {
+   "id": "a948c6b6-890d-4504-ac45-32687c1d5cc1",
+   "name": "Modelo OpenAI",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.2,
+   "retryOnFail": true,
+   "maxTries": 3,
+   "position": [
+    3960,
+    260
+   ],
+   "parameters": {
+    "model": {
+     "__rl": true,
+     "value": "gpt-5.1",
+     "mode": "list",
+     "cachedResultName": "gpt-5.1"
+    },
+    "options": {
+     "temperature": 0
+    }
+   }
+  },
+  {
+   "id": "2935a9ce-3e4b-4369-98e9-fcbd91b0ead4",
+   "name": "Memoria",
+   "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+   "typeVersion": 1.3,
+   "position": [
+    4100,
+    260
+   ],
+   "parameters": {
+    "sessionIdType": "customKey",
+    "sessionKey": "={{ $('Filtro de entrada').first().json.telefono }}",
+    "contextWindowLength": 30
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "750ea68c-5f7b-4740-bace-1cf90bd372e0",
+   "name": "consultar_inmueble",
+   "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+   "typeVersion": 2.2,
+   "position": [
+    4240,
+    260
+   ],
+   "parameters": {
+    "description": "Devuelve la ficha real de un inmueble de Inmobros (precio, metros, habitaciones, baños, planta, extras, gastos, certificado, descripción y si está disponible). Úsala cuando el cliente pregunte por un inmueble que no tiene ficha en el turno o por otra referencia distinta.",
+    "workflowId": {
+     "__rl": true,
+     "value": "qlVERR7yNPRcBtQ1",
+     "mode": "list",
+     "cachedResultName": "Consultar_Inmueble"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Referencia": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Referencia', `Referencia del inmueble tal como la da el cliente o el contexto, por ejemplo BRO00320. Vacío si solo tienes el ID.`, 'string') }}",
+      "IdInmueble": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('IdInmueble', `ID numérico del inmueble (el número que aparece como ID en el contexto). Vacío si solo tienes la referencia.`, 'string') }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "Referencia",
+       "displayName": "Referencia",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "IdInmueble",
+       "displayName": "IdInmueble",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "f8d4dc46-128b-402d-b342-2c453eadbb62",
+   "name": "actualizar_ficha_lead",
+   "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+   "typeVersion": 2.2,
+   "position": [
+    4380,
+    260
+   ],
+   "parameters": {
+    "description": "Guarda en el panel la intención del cliente, su estado y el resumen de sus respuestas de cualificación. Llámala en silencio cada vez que detectes la intención o tengas respuestas nuevas, y con estado no_cualifica si no cumple los requisitos.",
+    "workflowId": {
+     "__rl": true,
+     "value": "MbcCRP41S1pHjApt",
+     "mode": "list",
+     "cachedResultName": "Etiquetar_conversacion"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "ConversacionId": "={{ $('Filtro de entrada').first().json.conversacion_id }}",
+      "Estado": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Estado', `Uno de: conversando, no_cualifica. Vacío si no cambia.`, 'string') }}",
+      "Intencion": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Intencion', `Uno de: compra, alquiler, local, terreno, propietario_venta, propietario_alquiler, otro. Vacío si aún no está clara.`, 'string') }}",
+      "Cualificacion": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Cualificacion', `Resumen breve y acumulado de lo que ha respondido a las preguntas de cualificación, en una línea. Vacío si no hay nada nuevo.`, 'string') }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "ConversacionId",
+       "displayName": "ConversacionId",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Estado",
+       "displayName": "Estado",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Intencion",
+       "displayName": "Intencion",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Cualificacion",
+       "displayName": "Cualificacion",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "9c0c958a-85d4-4a20-88d2-7acbc1693b01",
+   "name": "aviso_equipo",
+   "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+   "typeVersion": 2.2,
+   "position": [
+    4520,
+    260
+   ],
+   "parameters": {
+    "description": "Avisa al comercial del cliente (y a dirección) por WhatsApp, deja una nota en el panel, marca la conversación y se la asigna al comercial. Tipos: cualificado (lead con interés real), visita (pide visitar: incluye su disponibilidad), propietario (quiere vender o alquilar su inmueble), devolver_llamada (pide hablar con una persona o es una gestión no comercial), intervenir (queja o algo que no sabes resolver).",
+    "workflowId": {
+     "__rl": true,
+     "value": "U1CmFsOEPppHczD9",
+     "mode": "list",
+     "cachedResultName": "Aviso_Interno"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Tipo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Tipo', `Uno de: cualificado, visita, propietario, devolver_llamada, intervenir.`, 'string') }}",
+      "Resumen": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Resumen', `Resumen para alguien que no ha leído la conversación: quién es, qué inmueble o qué busca, qué ha respondido a la cualificación, qué ha pedido con sus palabras y qué hay que hacer ahora. En una o dos frases.`, 'string') }}",
+      "Referencia": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Referencia', `Referencia del inmueble del que se habla (por ejemplo BRO00320). Vacío si no hay inmueble concreto.`, 'string') }}",
+      "Disponibilidad": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Disponibilidad', `Solo para visitas: días y franjas que propone el cliente, con sus palabras. Vacío en otros casos.`, 'string') }}",
+      "Nombre": "={{ $('Filtro de entrada').first().json.nombre }}",
+      "Telefono": "={{ $('Filtro de entrada').first().json.telefono }}",
+      "ConversacionId": "={{ $('Filtro de entrada').first().json.conversacion_id }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "Tipo",
+       "displayName": "Tipo",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Resumen",
+       "displayName": "Resumen",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Referencia",
+       "displayName": "Referencia",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Disponibilidad",
+       "displayName": "Disponibilidad",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Nombre",
+       "displayName": "Nombre",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Telefono",
+       "displayName": "Telefono",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "ConversacionId",
+       "displayName": "ConversacionId",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "2da82e48-1b95-4f06-b949-99b432f4c804",
+   "name": "Partes del mensaje",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4560,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// Trocea la respuesta en mensajes de WhatsApp: un párrafo por mensaje, como\n// mucho 4. Las listas no se parten y los párrafos muy cortos se juntan.\nlet t = String($json.output || '').trim();\nt = t.replace(/^#{1,6}\\s*/gm, '').replace(/\\*\\*(.+?)\\*\\*/g, '*$1*').replace(/\\n{3,}/g, '\\n\\n');\nlet partes = t.split(/\\n\\s*\\n/).map((p) => p.trim()).filter(Boolean);\nconst juntas = [];\nfor (const p of partes) {\n  const esLista = /^\\s*([-•*]|\\d+[.)])\\s/.test(p);\n  const prev = juntas[juntas.length - 1];\n  if (prev && (esLista || prev.length < 60)) juntas[juntas.length - 1] = prev + '\\n\\n' + p;\n  else juntas.push(p);\n}\nwhile (juntas.length > 4) { const ult = juntas.pop(); juntas[juntas.length - 1] += '\\n\\n' + ult; }\nif (!juntas.length) return [];\nreturn juntas.map((texto) => ({ json: { texto } }));\n"
+   }
+  },
+  {
+   "id": "aede62b2-c6b4-4671-a074-14b469a19628",
+   "name": "Enviar a WhatsApp",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "position": [
+    4800,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Filtro de entrada').first().json.conversacion_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 1800
+      }
+     }
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ content: $json.texto, message_type: 'outgoing', private: false }) }}"
+   }
+  },
+  {
+   "id": "7522e1eb-2122-46f2-a27d-2addd57fa308",
+   "name": "Mensaje de respaldo",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "position": [
+    4560,
+    200
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Filtro de entrada').first().json.conversacion_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ content: 'Disculpa, ahora mismo no puedo responderte. Un compañero del equipo te escribe enseguida.', message_type: 'outgoing', private: false }) }}"
+   }
+  },
+  {
+   "id": "8afe271d-d38d-4e18-bc51-eaf93ce77b33",
+   "name": "Marcar intervenir",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    4800,
+    200
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Filtro de entrada').first().json.conversacion_id }}/labels",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ labels: [...new Set(($('Filtro de entrada').first().json.labels || []).filter(l => l !== 'nuevo_lead').concat(['conversando', 'intervenir']))] }) }}"
+   }
+  }
+ ],
+ "connections": {
+  "Webhook": {
+   "main": [
+    [
+     {
+      "node": "Equipo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Equipo": {
+   "main": [
+    [
+     {
+      "node": "Filtro de entrada",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Filtro de entrada": {
+   "main": [
+    [
+     {
+      "node": "¿Primera respuesta?",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Tipo de mensaje",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Primera respuesta?": {
+   "main": [
+    [
+     {
+      "node": "Marcar conversando",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Tipo de mensaje": {
+   "main": [
+    [
+     {
+      "node": "Descargar audio",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Texto de la imagen",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Texto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Descargar audio": {
+   "main": [
+    [
+     {
+      "node": "Transcribir audio",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Audio sin transcribir",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Transcribir audio": {
+   "main": [
+    [
+     {
+      "node": "Texto del audio",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Audio sin transcribir",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Texto del audio": {
+   "main": [
+    [
+     {
+      "node": "Encolar mensaje",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Audio sin transcribir": {
+   "main": [
+    [
+     {
+      "node": "Encolar mensaje",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Texto de la imagen": {
+   "main": [
+    [
+     {
+      "node": "Encolar mensaje",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Texto": {
+   "main": [
+    [
+     {
+      "node": "Encolar mensaje",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Encolar mensaje": {
+   "main": [
+    [
+     {
+      "node": "Esperar mensajes seguidos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Esperar mensajes seguidos": {
+   "main": [
+    [
+     {
+      "node": "Leer cola",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leer cola": {
+   "main": [
+    [
+     {
+      "node": "¿Es el último mensaje?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Es el último mensaje?": {
+   "main": [
+    [
+     {
+      "node": "Vaciar cola",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Vaciar cola": {
+   "main": [
+    [
+     {
+      "node": "Unir mensajes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Unir mensajes": {
+   "main": [
+    [
+     {
+      "node": "Lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lead": {
+   "main": [
+    [
+     {
+      "node": "Consulta de fichas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Consulta de fichas": {
+   "main": [
+    [
+     {
+      "node": "Fichas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fichas": {
+   "main": [
+    [
+     {
+      "node": "Contexto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Contexto": {
+   "main": [
+    [
+     {
+      "node": "Agente Inmobros",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Agente Inmobros": {
+   "main": [
+    [
+     {
+      "node": "Partes del mensaje",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Mensaje de respaldo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Partes del mensaje": {
+   "main": [
+    [
+     {
+      "node": "Enviar a WhatsApp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mensaje de respaldo": {
+   "main": [
+    [
+     {
+      "node": "Marcar intervenir",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Modelo OpenAI": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "Agente Inmobros",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Memoria": {
+   "ai_memory": [
+    [
+     {
+      "node": "Agente Inmobros",
+      "type": "ai_memory",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "consultar_inmueble": {
+   "ai_tool": [
+    [
+     {
+      "node": "Agente Inmobros",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "actualizar_ficha_lead": {
+   "ai_tool": [
+    [
+     {
+      "node": "Agente Inmobros",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "aviso_equipo": {
+   "ai_tool": [
+    [
+     {
+      "node": "Agente Inmobros",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true,
+  "timezone": "Europe/Madrid",
+  "callerPolicy": "workflowsFromSameOwner"
+ }
+}
