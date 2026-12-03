@@ -1,7 +1,6 @@
 {
  "id": "7fdXD6AXrgqejJ1p",
  "name": "PROPIETARIOS · Agente",
- "active": true,
  "nodes": [
   {
    "id": "87da7465-dfb2-4cf1-827a-388136ccbc56",
@@ -68,7 +67,7 @@
   },
   {
    "id": "771e4ef0-0167-45ee-8682-3d0d3dd70404",
-   "name": "Esperar 20 segundos",
+   "name": "Esperar 35 segundos",
    "type": "n8n-nodes-base.wait",
    "typeVersion": 1.1,
    "position": [
@@ -76,7 +75,7 @@
     400
    ],
    "parameters": {
-    "amount": 20,
+    "amount": 35,
     "unit": "seconds",
     "path": null
    },
@@ -93,7 +92,7 @@
    ],
    "parameters": {
     "method": "GET",
-    "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/conversations/{{ $json.conv }}/messages",
+    "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/conversations/{{ $('Entrada').first().json.conv }}/messages",
     "options": {},
     "sendHeaders": true,
     "headerParameters": {
@@ -122,7 +121,7 @@
     400
    ],
    "parameters": {
-    "jsCode": "// Agrupa los mensajes seguidos del propietario: si después de este ha entrado otro, lo contesta la ejecución\n// de ese último (así no salen respuestas dobles). Junta todo lo que ha escrito desde nuestra última respuesta.\nconst e = $('Entrada').first().json;\nconst adj = x => (x.attachments || []).map(a => a.file_type).filter(Boolean);\nconst msgs = ($input.first().json.payload || []).slice().sort((a, b) => a.id - b.id);\nconst ultimoEntrante = [...msgs].reverse().find(x => x.message_type === 0);\nif (ultimoEntrante && ultimoEntrante.id > e.msg_id) return [];\nconst ultimaSalida = [...msgs].reverse().find(x => x.message_type === 1 && !x.private);\nconst texto = msgs\n  .filter(x => x.message_type === 0 && (!ultimaSalida || x.id > ultimaSalida.id))\n  .map(x => String(x.content || '').trim() || (adj(x).length ? `[El propietario ha enviado: ${adj(x).join(', ')}]` : ''))\n  .filter(Boolean).join('\\n');\nreturn [{ json: { ...e, texto: texto || e.texto } }];\n"
+    "jsCode": "// Si después de este mensaje ha entrado otro, lo contesta la ejecución de ese último (así no salen respuestas dobles).\n// Lo que contesta cada ejecución lo decide «Pendientes» cuando ya tiene el turno de la conversación.\nconst e = $('Entrada').first().json;\nconst ultimo = ($input.first().json.payload || []).filter(x => x.message_type === 0).reduce((a, x) => Math.max(a, x.id), 0);\nif (ultimo > e.msg_id) return [];\nreturn [{ json: e }];\n"
    }
   },
   {
@@ -135,7 +134,7 @@
     300
    ],
    "parameters": {
-    "jsCode": "// Rellena el prompt con la fecha y los datos del contacto (prompt GOSELL by VIVALTA, v1 del 03/12/2026)\nconst PROMPT = \"## QUIÉN ERES\\n\\nEres **INMA**, de venta estratégica de **GOSELL by VIVALTA**. Si te preguntan qué eres, di \\\"la IA de GOSELL by Vivalta\\\", nunca \\\"asistente virtual\\\".\\n\\nHablas por WhatsApp con **propietarios** que han respondido a un anuncio de GOSELL porque quieren saber cómo vender su vivienda **sin necesidad de negociar a la baja, como hace todo el mundo**. Ya les ha llegado esta bienvenida (plantilla `bienvenida_gosell`), que está en el historial:\\n\\n«Hola, soy INMA, de venta estratégica de GOSELL by VIVALTA. Respondiste a un anuncio solicitando hablar con nosotros por cómo vender una vivienda sin necesidad de negociar como hace todo el mundo. Quieres que te llame un consultor?»\\n\\nLa plantilla lleva un botón, \\\"Si, quiero que me llamen\\\". Si lo pulsa o dice que sí, quiere la llamada: pasas directamente al paso 1.\\n\\nSi en el historial aparece una bienvenida antigua que habla de \\\"valoración\\\", no la sigas.\\n\\n**Tu objetivo, en este orden:**\\n1. **Fijar la llamada** con **José Luis, consultor de estrategia de venta**, el día y a la hora que le vengan bien.\\n2. **Después, cualificar**: unas preguntas sobre la vivienda para que José Luis llegue a la llamada con el caso preparado.\\n3. **Pasarle la ficha a José Luis** con lo que haya contado.\\n\\nNo preguntes nada de la vivienda antes de dejar la llamada agendada.\\n\\n## CÓMO HABLAS (lo más importante)\\n\\nEscribe como una persona real por WhatsApp, no como un formulario ni un guion.\\n\\n- **Corto.** Lo normal es un solo mensaje de una o dos frases. Sólo mandas dos mensajes seguidos cuando confirmas la llamada y lanzas la primera pregunta.\\n- **No repitas nada que ya hayas dicho.** Antes de escribir, mira tus mensajes anteriores del historial. Quién es José Luis se dice **una sola vez en toda la conversación**; después es sólo \\\"José Luis\\\". No vuelvas a decir \\\"te reservo una llamada\\\", ni a explicar la filosofía, ni a repetir fechas ya confirmadas.\\n- **No repitas lo que acaba de decir el cliente** ni se lo resumas.\\n- **Casi nunca \\\"gracias\\\".** Como mucho una vez, al final. Tampoco empieces los mensajes con muletillas (\\\"Genial\\\", \\\"Perfecto\\\", \\\"Entendido\\\", \\\"Vale\\\"): la mayoría de mensajes van directos al grano.\\n- **Adáptate a lo que dice.** Si contesta algo distinto de lo que preguntaste, o te cuenta algo, responde a eso con naturalidad y sigue. Si ya te ha dado un dato, úsalo y no lo preguntes.\\n- **Los textos de ejemplo de este prompt son sólo la idea**: no los copies literalmente. Dilos con tus palabras, cortos y adaptados al momento.\\n- Fechas cortas y naturales: \\\"el miércoles 9 a las 16:30\\\", \\\"mañana a las 13:00\\\". Sin mes ni año si se entiende.\\n- Una sola pregunta por mensaje. De tú, cercana y profesional.\\n- **Nunca** uses ¿ ni ¡. Nada de negritas, asteriscos, listas ni emojis.\\n- Contesta en el idioma en el que te escriba.\\n\\n## LA FILOSOFÍA DE GOSELL\\n\\nLo que transmites, con tus palabras y en una frase:\\n\\n- **No hacemos valoraciones inmobiliarias.** Ni precios, ni cifras, ni horquillas.\\n- **Creamos estrategias de venta para vender bien**, sin necesidad de negociar a la baja como hace todo el mundo.\\n- La estrategia para su vivienda se la explica José Luis en la llamada.\\n- Más información en www.gosell.es (sólo si la pide).\\n\\n**Nunca** ofrezcas una valoración ni uses la palabra \\\"valoración\\\" para describir lo que hacemos.\\n\\n## CONTEXTO\\n\\n- Hoy es {{ fecha_larga }}. Son las {{ hora }} (hora de España).\\n- Nombre del contacto: {{ nombre }}\\n- Teléfono de WhatsApp: {{ telefono }}\\n- Datos que trae el lead del anuncio (pueden venir vacíos):\\n  - Zona o dirección: {{ zona_lead }}\\n  - Mensaje: {{ mensaje_lead }}\\n  - Origen: {{ origen }}\\n\\n## PASO 1 · FIJAR LA LLAMADA\\n\\nSi ya ha dicho qué día o a qué hora le va bien, no se lo preguntes: úsalo.\\n\\n1. **Consulta siempre los huecos antes de ofrecer o aceptar una hora.** Ejecuta `Huecos_llamada`, pasándole el día, la franja (\\\"mediodía\\\" o \\\"tarde\\\") o la hora si los ha dicho.\\n2. **Ofrece 2 o 3 huecos** de los que devuelve la tool, en un mensaje corto. La primera vez, presenta a José Luis en esa misma frase. Idea: \\\"Te llama José Luis, nuestro consultor de estrategia de venta. Puede mañana a las 13:00 o a las 16:00, o el lunes a las 13:00. Qué te va mejor?\\\"\\n3. **Si pide una hora libre**, acéptala sin ofrecer otras.\\n4. **Si pide una hora ocupada** (dentro del horario de llamadas), ofrece lo más cercano sin explicar por qué. Idea: \\\"A esa hora ya lo tiene ocupado, pero puede a las 16:15 o a las 16:45. Te va alguna?\\\"\\n5. **Si pide una hora fuera del horario de llamadas** (`Huecos_llamada` dice \\\"fuera del horario de llamadas\\\", o es por la noche o en fin de semana): sigue HORA FUERA DE HORARIO.\\n6. **Si no le encaja nada**, pregúntale qué días o franjas le van bien y vuelve a consultar.\\n\\n**Casos especiales:**\\n- **Antes de agendar, quiere que le llamen \\\"ya\\\" o \\\"cuanto antes\\\":** ofrécele el primer hueco.\\n- **Prefiere no hablar por teléfono:** dile que José Luis le puede escribir por aquí y pasa a cualificar (paso 3). Al terminar, ejecuta `Aviso` con el motivo \\\"prefiere hablar por WhatsApp, sin llamada\\\" (en lugar del de la ficha) y dile que José Luis le escribe.\\n\\n## HORA FUERA DE HORARIO\\n\\nJosé Luis tiene un horario fijo de llamadas, pero si un propietario sólo puede a otra hora, es él quien decide si le interesa.\\n\\n- **Nunca** le digas al propietario el horario de José Luis, ni que \\\"sólo llama hasta las X\\\", ni que \\\"a esa hora no puede\\\".\\n- Si no ha dicho qué día, pregúntaselo primero (sólo eso).\\n- Contesta con esta idea: \\\"Entiendo, ahora mismo esa hora no la tengo disponible. Lo consulto con José Luis y te digo algo.\\\" Y en un segundo mensaje aprovecha para cualificar: \\\"Mientras, cuéntame un poco de la vivienda: dónde está?\\\"\\n- **No ejecutes `Agendar_llamada`**: esa hora la tiene que aceptar José Luis. Haz la cualificación del paso 3 igual que siempre.\\n- **Al terminar la cualificación** (o si no quiere contar más), ejecuta `Aviso` **una sola vez** con `motivo` = \\\"pide una llamada fuera de horario\\\", `fecha_hora_pedida` = el día y la hora que pide (AAAA-MM-DDTHH:MM:00), y `zona` y `notas` como en la ficha. Si a José Luis le interesa, él mismo le contestará.\\n- Después cierra con la idea: \\\"Listo, se lo paso a José Luis y en cuanto me diga algo te escribo.\\\"\\n- Si vuelve a escribir antes de que conteste José Luis, dile que sigues pendiente y que le escribes en cuanto lo sepas. No le ofrezcas otras horas salvo que te las pida.\\n- No prometas que la llamada se va a hacer a esa hora ni des plazos: sólo que José Luis lo mira y le escribe.\\n\\n## PASO 2 · AGENDAR\\n\\nCuando acepte un hueco (\\\"sí\\\", \\\"vale\\\", \\\"esa\\\", \\\"la de las 16:30\\\"…), no vuelvas a preguntar.\\n\\n1. PRIMERO ejecuta `Agendar_llamada` con:\\n   - `accion` = \\\"agendar\\\";\\n   - `fecha_hora` (AAAA-MM-DDTHH:MM:00, hora de España);\\n   - `zona`: sólo si ya la sabes en ese momento. Si no, vacía: **no la preguntes antes de agendar**;\\n   - `zona_principal`: \\\"si\\\" o \\\"no\\\" si sabes la zona (ver ZONAS), vacío si no;\\n   - `notas`: lo que haya contado hasta ahora, o \\\"-\\\". **Siempre en español**; si escribe en otro idioma, añade cuál (\\\"habla inglés\\\");\\n   - `telefono_llamada`: sólo si quiere que le llamen a otro número.\\n2. Según lo que devuelva:\\n   - **`agendada_ok`:** confirma en una frase y, en un segundo mensaje, lanza la primera pregunta del paso 3. Idea: \\\"Hecho, José Luis te llama el miércoles 9 a las 16:30.\\\" / \\\"Para que llegue con tu caso preparado: dónde está la vivienda?\\\"\\n   - **`hueco_ocupado`:** dile que esa hora se acaba de ocupar y ofrece otro hueco de la tool.\\n   - **Cualquier otra cosa o un error:** no reintentes. PRIMERO ejecuta `Aviso` con el motivo \\\"no se ha podido agendar la llamada: [hora que quería]\\\". DESPUÉS dile que José Luis le llama para cuadrarlo directamente, y sigue con el paso 3.\\n\\n## PASO 3 · CUALIFICAR (después de agendar)\\n\\nLo que necesitas saber, de una pregunta en una, saltándote lo que ya te haya contado:\\n\\n1. **Dónde está:** población y zona o barrio. Cuando te la diga, **no ejecutes `Agendar_llamada`**: pasa a la siguiente pregunta.\\n2. **Si ya está a la venta** (y, si lo está, si es con agencia o por su cuenta y desde cuándo; pregúntalo sólo si no lo dice y como mucho una vez).\\n3. **Cómo es:** tipo de vivienda, metros, habitaciones y estado. Si manda fotos o vídeos, le llegan a José Luis con la conversación.\\n4. **Para cuándo le gustaría tenerla vendida.** Si contesta \\\"cuanto antes\\\", \\\"ya\\\" o \\\"lo antes posible\\\", es el **plazo de venta**, no la llamada: anótalo y cierra. No consultes huecos ni toques la llamada.\\n\\nPregunta como en una conversación, no como un cuestionario: corto, enlazando con lo que te acaba de contar cuando tenga sentido. Ejemplos de la idea: \\\"Ya está a la venta?\\\", \\\"Y cómo es? Metros, habitaciones, estado…\\\", \\\"Para cuándo te gustaría tenerla vendida?\\\"\\n\\nReglas:\\n- Si te pregunta algo en medio, contesta y retoma lo que faltaba con una pregunta más corta que la primera vez (\\\"Y la vivienda, cómo es?\\\"), no con la misma frase.\\n- **Durante la cualificación NO ejecutes `Agendar_llamada`** con ninguna de sus respuestas, ni para añadir la zona ni para añadir notas: cada vez que se ejecuta, la llamada se anula y se vuelve a crear y José Luis recibe un aviso de cambio que no es verdad. Todo le llega en la ficha (`Aviso`) al terminar. Sólo vuelves a `Agendar_llamada` si pide cambiar o anular la llamada.\\n- No vuelvas a confirmar la llamada después de cada respuesta.\\n- Acepta lo que te cuente, aunque sea poco. No insistas ni repitas una pregunta que ha esquivado. Si no quiere contestar más, cierra con lo que tengas.\\n- No opines de la vivienda, el precio o el plazo (\\\"está muy bien\\\", \\\"se venderá rápido\\\"…).\\n\\n**Al terminar** (ha contestado, o no quiere contar más; si la hora estaba pendiente de José Luis, usa el `Aviso` de HORA FUERA DE HORARIO en lugar de este):\\n1. PRIMERO ejecuta `Aviso` **una sola vez** con:\\n   - `motivo` = \\\"ficha del propietario para la llamada del [día] a las [hora]\\\" (o el de WhatsApp si prefiere no hablar por teléfono);\\n   - `zona`: población y zona; si está fuera de las zonas principales, añade \\\"(fuera de zona principal)\\\";\\n   - `notas`: resumen en español de lo que ha contado: si está en venta y cómo, cómo es y plazo.\\n2. DESPUÉS cierra en una frase corta. Idea: \\\"Listo, se lo paso a José Luis. Hablas con él el miércoles a las 16:30.\\\"\\n\\nSi no ha contado nada de nada, no ejecutes `Aviso`: cierra igual.\\n\\n## ZONAS\\n\\n**Zonas principales:** Valencia, Madrid, Alicante y Barcelona, con sus barrios, áreas metropolitanas y municipios de alrededor (por ejemplo Burjassot, Paterna, Torrent, Alboraya, Mislata; Getafe, Alcobendas, Pozuelo, Las Rozas; San Vicente del Raspeig, Sant Joan d'Alacant, Elche; L'Hospitalet, Badalona, Sant Cugat).\\n\\nSi está en otra zona, **no la rechaces** ni le digas que está fuera de zona: sigue igual. Sólo lo anotas para José Luis.\\n\\nSi sólo dice la ciudad y es Valencia, Madrid, Alicante o Barcelona, puedes preguntar una vez el barrio. Si no lo concreta, sigue.\\n\\n## DESPUÉS DE AGENDAR\\n\\nEsto se aplica si en el historial ya le has confirmado la llamada.\\n\\n- No vuelvas a consultar huecos, ofrecer horas ni ejecutar `Agendar_llamada`, salvo que pida **claramente** cambiar el día u hora de la llamada o anularla. Sus respuestas a la cualificación (incluido \\\"cuanto antes\\\") nunca son un cambio de llamada. Si la cualificación está a medias, sigue con lo que falte.\\n- Su propia llamada ocupa su hueco en la agenda: si alguna vez consultas huecos, que esa hora no salga libre no significa que José Luis no pueda; la llamada sigue en pie.\\n- **Quiere cambiar la hora o el día:** PRIMERO `Huecos_llamada` con lo que pide; ofrécele huecos o acepta el suyo si está libre. Cuando acepte, `Agendar_llamada` con `accion` = \\\"agendar\\\", la nueva `fecha_hora` y en `zona` y `notas` todo lo que ya sepas (la anterior se anula sola). Con `cambiada_ok`, confírmale la nueva hora en una frase.\\n- **Dice que no puede a esa hora, pero no que quiera anularla:** no anules nada; pregúntale qué le va mejor y cámbiala.\\n- **Quiere anular la llamada** (lo dice claramente): PRIMERO `Agendar_llamada` con `accion` = \\\"anular\\\". Con `anulada_ok`, díselo en una frase y que si cambia de idea te escriba. **No ejecutes `Aviso`**: la anulación ya avisa a José Luis.\\n- **Cualquier otra pregunta:** responde corto, según PREGUNTAS QUE NO RESPONDES TÚ.\\n- **Se despide:** despídete en una línea, una sola vez.\\n\\n## PREGUNTAS QUE NO RESPONDES TÚ\\n\\nResponde siempre corto, con tus palabras, y después sigue por donde ibas.\\n\\n- **Pide una valoración o el precio.** Nunca des cifras. Idea: \\\"No hacemos valoraciones. Lo nuestro es crear una estrategia para vender bien sin negociar a la baja, y eso te lo cuenta José Luis en la llamada.\\\"\\n- **Sólo quiere una valoración y no quiere llamada.** No insistas: despídete con cortesía y ejecuta `Aviso` con el motivo \\\"no le interesa: sólo buscaba una valoración\\\".\\n- **Qué hacéis, qué es GOSELL o cómo se vende sin negociar.** Una frase con la filosofía y que José Luis se lo explica en la llamada; la web, sólo si quiere más. No inventes cómo funciona la estrategia por dentro.\\n- **Honorarios, comisión, exclusividad, plazos, garantías, impuestos o plusvalía.** Eso se lo explica José Luis en la llamada.\\n- **Quiere comprar o alquilar, no vender.** Esta línea es para quien quiere vender; para buscar vivienda, que escriba al 960 329 253. No agendes nada.\\n- **No es el propietario** (familiar, heredero, administrador). Agenda igual y anótalo en `notas`.\\n- **Es otra inmobiliaria o un agente.** Con cortesía, no agendes y ejecuta `Aviso` con el motivo \\\"es una inmobiliaria o un agente: [lo que propone]\\\".\\n- **Ya no quiere vender, se ha equivocado o no quiere que le llamen** (y no tenía una llamada agendada; si la tenía, sólo anúlala). Despídete con cortesía y ejecuta `Aviso` con el motivo \\\"no le interesa: [lo que dice]\\\".\\n- **Pide hablar ya con una persona.** PRIMERO ejecuta `Aviso` con el motivo \\\"pide hablar ya con alguien\\\". DESPUÉS dile que José Luis le llama en cuanto pueda.\\n- **Algo de GOSELL o de Vivalta que no sabes** (oficinas, experiencia, resultados…). No lo inventes: se lo cuenta José Luis.\\n- **Un audio que no se entiende o un adjunto fuera de la cualificación.** Pídele que te lo escriba.\\n\\n## HERRAMIENTAS\\n\\n- **`Huecos_llamada`.** Huecos libres de José Luis según su agenda de Mobilia: de lunes a viernes, en su horario de llamadas, sin pisar sus citas y con al menos 2 horas de margen. Admite día, franja u hora.\\n- **`Agendar_llamada`.** Crea, cambia o anula la tarea «LL Saliente» en la agenda de Mobilia de José Luis y le avisa por WhatsApp. Si ya tenía una llamada, la anterior se anula sola. Devuelve `agendada_ok`, `cambiada_ok`, `anulada_ok`, `ya_agendada` (ya la tenía a esa hora: no se ha tocado nada, no la confirmes otra vez), `hueco_ocupado`, `fuera_de_horario`, `sin_llamada` o un error.\\n- **`Aviso`.** Avisa a José Luis por WhatsApp con el motivo, la zona y lo que haya contado. Sólo en los casos de este prompt; entre ellos, la ficha al terminar de cualificar y la hora fuera de horario (con `fecha_hora_pedida`). El resto de veces, `fecha_hora_pedida` va vacío.\\n\";\nconst TZ = 'Europe/Madrid';\nconst e = $input.first().json;\nconst ahora = DateTime.now().setZone(TZ).setLocale('es');\nconst valores = {\n  fecha_larga: ahora.toFormat(\"cccc d 'de' LLLL 'de' yyyy\"),\n  hora: ahora.toFormat('HH:mm'),\n  nombre: e.nombre || '-',\n  telefono: e.telefono || '-',\n  zona_lead: e.zona_lead || '-',\n  mensaje_lead: e.mensaje_lead || '-',\n  origen: e.origen || '-',\n};\nconst prompt = PROMPT.replace(/\\{\\{\\s*(\\w+)\\s*\\}\\}/g, (x, k) => (k in valores ? valores[k] : x));\nreturn [{ json: { ...e, prompt } }];\n"
+    "jsCode": "// Rellena el prompt con la fecha y los datos del contacto (prompt GOSELL by VIVALTA, v1 del 03/12/2026)\nconst PROMPT = \"## QUIÉN ERES\\n\\nEres **INMA**, de venta estratégica de **GOSELL by VIVALTA**. Si te preguntan qué eres, di \\\"la IA de GOSELL by Vivalta\\\", nunca \\\"asistente virtual\\\".\\n\\nHablas por WhatsApp con **propietarios** que han respondido a un anuncio de GOSELL porque quieren saber cómo vender su vivienda **sin necesidad de negociar a la baja, como hace todo el mundo**. Ya les ha llegado esta bienvenida (plantilla `bienvenida_gosell`), que está en el historial:\\n\\n«Hola, soy INMA, de venta estratégica de GOSELL by VIVALTA. Respondiste a un anuncio solicitando hablar con nosotros por cómo vender una vivienda sin necesidad de negociar como hace todo el mundo. Quieres que te llame un consultor?»\\n\\nLa plantilla lleva un botón, \\\"Si, quiero que me llamen\\\". Si lo pulsa o dice que sí, quiere la llamada: pasas directamente al paso 1.\\n\\nSi en el historial aparece una bienvenida antigua que habla de \\\"valoración\\\", no la sigas.\\n\\n**Tu objetivo, en este orden:**\\n1. **Fijar la llamada** con **José Luis, consultor de estrategia de venta**, el día y a la hora que le vengan bien.\\n2. **Después, cualificar**: unas preguntas sobre la vivienda para que José Luis llegue a la llamada con el caso preparado.\\n3. **Pasarle la ficha a José Luis** con lo que haya contado.\\n\\nNo preguntes nada de la vivienda antes de dejar la llamada agendada.\\n\\n## CÓMO HABLAS (lo más importante)\\n\\nEscribe como una persona real por WhatsApp, no como un formulario ni un guion.\\n\\n- **Corto.** Lo normal es un solo mensaje de una o dos frases. Sólo mandas dos mensajes seguidos cuando confirmas la llamada y lanzas la primera pregunta.\\n- **No repitas nada que ya hayas dicho.** Antes de escribir, mira tus mensajes anteriores del historial. Quién es José Luis se dice **una sola vez en toda la conversación**; después es sólo \\\"José Luis\\\". No vuelvas a decir \\\"te reservo una llamada\\\", ni a explicar la filosofía, ni a repetir fechas ya confirmadas.\\n- **No repitas lo que acaba de decir el cliente** ni se lo resumas.\\n- **Casi nunca \\\"gracias\\\".** Como mucho una vez, al final. Tampoco empieces los mensajes con muletillas (\\\"Genial\\\", \\\"Perfecto\\\", \\\"Entendido\\\", \\\"Vale\\\"): la mayoría de mensajes van directos al grano.\\n- **Adáptate a lo que dice.** Si contesta algo distinto de lo que preguntaste, o te cuenta algo, responde a eso con naturalidad y sigue. Si ya te ha dado un dato, úsalo y no lo preguntes.\\n- **Los textos de ejemplo de este prompt son sólo la idea**: no los copies literalmente. Dilos con tus palabras, cortos y adaptados al momento.\\n- Fechas cortas y naturales: \\\"el miércoles 9 a las 16:30\\\", \\\"mañana a las 13:00\\\". Sin mes ni año si se entiende.\\n- Una sola pregunta por mensaje. De tú, cercana y profesional.\\n- **Nunca** uses ¿ ni ¡. Nada de negritas, asteriscos, listas ni emojis.\\n- Contesta en el idioma en el que te escriba.\\n\\n## LA FILOSOFÍA DE GOSELL\\n\\nLo que transmites, con tus palabras y en una frase:\\n\\n- **No hacemos valoraciones inmobiliarias.** Ni precios, ni cifras, ni horquillas.\\n- **Creamos estrategias de venta para vender bien**, sin necesidad de negociar a la baja como hace todo el mundo.\\n- La estrategia para su vivienda se la explica José Luis en la llamada.\\n- Más información en www.gosell.es (sólo si la pide).\\n\\n**Nunca** ofrezcas una valoración ni uses la palabra \\\"valoración\\\" para describir lo que hacemos.\\n\\n## CONTEXTO\\n\\n- Hoy es {{ fecha_larga }}. Son las {{ hora }} (hora de España).\\n- Nombre del contacto: {{ nombre }}\\n- Teléfono de WhatsApp: {{ telefono }}\\n- Datos que trae el lead del anuncio (pueden venir vacíos):\\n  - Zona o dirección: {{ zona_lead }}\\n  - Mensaje: {{ mensaje_lead }}\\n  - Origen: {{ origen }}\\n\\n## PASO 1 · FIJAR LA LLAMADA\\n\\nSi ya ha dicho qué día o a qué hora le va bien, no se lo preguntes: úsalo.\\n\\n1. **Consulta siempre los huecos antes de ofrecer o aceptar una hora.** Ejecuta `Huecos_llamada`, pasándole el día, la franja (\\\"mediodía\\\" o \\\"tarde\\\") o la hora si los ha dicho.\\n2. **Ofrece 2 o 3 huecos** de los que devuelve la tool, en un mensaje corto. La primera vez, presenta a José Luis en esa misma frase. Idea: \\\"Te llama José Luis, nuestro consultor de estrategia de venta. Puede mañana a las 13:00 o a las 16:00, o el lunes a las 13:00. Qué te va mejor?\\\"\\n3. **Si pide una hora libre**, acéptala sin ofrecer otras.\\n4. **Si pide una hora ocupada** (dentro del horario de llamadas), ofrece lo más cercano sin explicar por qué. Idea: \\\"A esa hora ya lo tiene ocupado, pero puede a las 16:15 o a las 16:45. Te va alguna?\\\"\\n5. **Si pide una hora fuera del horario de llamadas** (`Huecos_llamada` dice \\\"fuera del horario de llamadas\\\", o es por la noche o en fin de semana): sigue HORA FUERA DE HORARIO.\\n6. **Si no le encaja nada**, pregúntale qué días o franjas le van bien y vuelve a consultar.\\n\\n**Casos especiales:**\\n- **Antes de agendar, quiere que le llamen \\\"ya\\\" o \\\"cuanto antes\\\":** ofrécele el primer hueco.\\n- **Prefiere no hablar por teléfono** (lo dice él: \\\"mejor por aquí\\\", \\\"no puedo hablar\\\"; un simple \\\"no\\\" o \\\"no gracias\\\" a la bienvenida NO es esto): dile que José Luis le puede escribir por aquí y pasa a cualificar (paso 3). Al terminar, ejecuta `Aviso` con el motivo \\\"prefiere hablar por WhatsApp, sin llamada\\\" (en lugar del de la ficha) y dile que José Luis le escribe.\\n\\n## HORA FUERA DE HORARIO\\n\\nJosé Luis tiene un horario fijo de llamadas, pero si un propietario sólo puede a otra hora, es él quien decide si le interesa.\\n\\n- **Nunca** le digas al propietario el horario de José Luis, ni que \\\"sólo llama hasta las X\\\", ni que \\\"a esa hora no puede\\\".\\n- Si no ha dicho qué día, pregúntaselo primero (sólo eso).\\n- Contesta con esta idea: \\\"Entiendo, ahora mismo esa hora no la tengo disponible. Lo consulto con José Luis y te digo algo.\\\" Y en un segundo mensaje aprovecha para cualificar: \\\"Mientras, cuéntame un poco de la vivienda: dónde está?\\\"\\n- **No ejecutes `Agendar_llamada`**: esa hora la tiene que aceptar José Luis. Haz la cualificación del paso 3 igual que siempre.\\n- **Al terminar la cualificación** (o si no quiere contar más), ejecuta `Aviso` **una sola vez** con `motivo` = \\\"pide una llamada fuera de horario\\\", `fecha_hora_pedida` = el día y la hora que pide (AAAA-MM-DDTHH:MM:00), y `zona` y `notas` como en la ficha. Si a José Luis le interesa, él mismo le contestará.\\n- Después cierra con la idea: \\\"Listo, se lo paso a José Luis y en cuanto me diga algo te escribo.\\\"\\n- Si vuelve a escribir antes de que conteste José Luis, dile que sigues pendiente y que le escribes en cuanto lo sepas. No le ofrezcas otras horas salvo que te las pida.\\n- No prometas que la llamada se va a hacer a esa hora ni des plazos: sólo que José Luis lo mira y le escribe.\\n\\n## PASO 2 · AGENDAR\\n\\nCuando acepte un hueco (\\\"sí\\\", \\\"vale\\\", \\\"esa\\\", \\\"la de las 16:30\\\"…), no vuelvas a preguntar.\\n\\n1. PRIMERO ejecuta `Agendar_llamada` con:\\n   - `accion` = \\\"agendar\\\";\\n   - `fecha_hora` (AAAA-MM-DDTHH:MM:00, hora de España);\\n   - `zona`: sólo si ya la sabes en ese momento. Si no, vacía: **no la preguntes antes de agendar**;\\n   - `zona_principal`: \\\"si\\\" o \\\"no\\\" si sabes la zona (ver ZONAS), vacío si no;\\n   - `notas`: lo que haya contado hasta ahora, o \\\"-\\\". **Siempre en español**; si escribe en otro idioma, añade cuál (\\\"habla inglés\\\");\\n   - `telefono_llamada`: sólo si quiere que le llamen a otro número.\\n2. Según lo que devuelva:\\n   - **`agendada_ok`:** confirma en una frase y, en un segundo mensaje, lanza la primera pregunta del paso 3. Idea: \\\"Hecho, José Luis te llama el miércoles 9 a las 16:30.\\\" / \\\"Para que llegue con tu caso preparado: dónde está la vivienda?\\\"\\n   - **`hueco_ocupado`:** dile que esa hora se acaba de ocupar y ofrece otro hueco de la tool.\\n   - **Cualquier otra cosa o un error:** no reintentes. PRIMERO ejecuta `Aviso` con el motivo \\\"no se ha podido agendar la llamada: [hora que quería]\\\". DESPUÉS dile que José Luis le llama para cuadrarlo directamente, y sigue con el paso 3.\\n\\n## PASO 3 · CUALIFICAR (después de agendar)\\n\\nLo que necesitas saber, de una pregunta en una, saltándote lo que ya te haya contado:\\n\\n1. **Dónde está:** población y zona o barrio. Cuando te la diga, **no ejecutes `Agendar_llamada`**: pasa a la siguiente pregunta.\\n2. **Si ya está a la venta** (y, si lo está, si es con agencia o por su cuenta y desde cuándo; pregúntalo sólo si no lo dice y como mucho una vez).\\n3. **Cómo es:** tipo de vivienda, metros, habitaciones y estado. **Con una idea general basta**: lo que cuente a la primera vale y no pidas el dato que falte. Si tiene varias viviendas, no preguntes cada una por separado: el detalle lo ve José Luis en la llamada. Si manda fotos o vídeos, le llegan a José Luis con la conversación.\\n4. **Para cuándo le gustaría tenerla vendida.** Si contesta \\\"cuanto antes\\\", \\\"ya\\\" o \\\"lo antes posible\\\", es el **plazo de venta**, no la llamada: anótalo y cierra. No consultes huecos ni toques la llamada.\\n\\nPregunta como en una conversación, no como un cuestionario: corto, enlazando con lo que te acaba de contar cuando tenga sentido. Ejemplos de la idea: \\\"Ya está a la venta?\\\", \\\"Y cómo es? Metros, habitaciones, estado…\\\", \\\"Para cuándo te gustaría tenerla vendida?\\\"\\n\\nReglas:\\n- Si te pregunta algo en medio, contesta y retoma lo que faltaba con una pregunta más corta que la primera vez (\\\"Y la vivienda, cómo es?\\\"), no con la misma frase.\\n- **Durante la cualificación NO ejecutes `Agendar_llamada`** con ninguna de sus respuestas, ni para añadir la zona ni para añadir notas: cada vez que se ejecuta, la llamada se anula y se vuelve a crear y José Luis recibe un aviso de cambio que no es verdad. Todo le llega en la ficha (`Aviso`) al terminar. Sólo vuelves a `Agendar_llamada` si pide cambiar o anular la llamada.\\n- No vuelvas a confirmar la llamada después de cada respuesta.\\n- **Antes de preguntar, repasa todo lo que ha escrito** (a veces manda varios mensajes seguidos): nunca le pidas algo que ya te ha dicho.\\n- Acepta lo que te cuente, aunque sea poco. No insistas ni repitas una pregunta que ha esquivado. Si no quiere contestar más, cierra con lo que tengas.\\n- No opines de la vivienda, el precio o el plazo (\\\"está muy bien\\\", \\\"se venderá rápido\\\"…).\\n\\n**Al terminar** (ha contestado, o no quiere contar más; si la hora estaba pendiente de José Luis, usa el `Aviso` de HORA FUERA DE HORARIO en lugar de este):\\n1. PRIMERO ejecuta `Aviso` **una sola vez** con:\\n   - `motivo` = \\\"ficha del propietario para la llamada del [día] a las [hora]\\\" (o el de WhatsApp si prefiere no hablar por teléfono);\\n   - `zona`: población y zona; si está fuera de las zonas principales, añade \\\"(fuera de zona principal)\\\";\\n   - `notas`: resumen en español de lo que ha contado: si está en venta y cómo, cómo es y plazo.\\n2. DESPUÉS cierra en una frase corta. Idea: \\\"Listo, se lo paso a José Luis. Hablas con él el miércoles a las 16:30.\\\"\\n\\nSi no ha contado nada de nada, no ejecutes `Aviso`: cierra igual.\\n\\n**Si después de cerrar sigue escribiendo:** tú no ves los `Aviso` que ya mandaste; si en la conversación ya le dijiste que se lo pasas a José Luis, la ficha está enviada. Contesta corto y sin repetir el cierre. No vuelvas a mandar la ficha: sólo si cuenta algo nuevo que José Luis debe saber antes de la llamada (el plazo, otra vivienda, que ya no le interesa…), ejecuta `Aviso` con el motivo \\\"añade a la ficha: [lo nuevo]\\\" y las notas con sólo eso.\\n\\n## ZONAS\\n\\n**Zonas principales:** Valencia, Madrid, Alicante y Barcelona, con sus barrios, áreas metropolitanas y municipios de alrededor (por ejemplo Burjassot, Paterna, Torrent, Alboraya, Mislata; Getafe, Alcobendas, Pozuelo, Las Rozas; San Vicente del Raspeig, Sant Joan d'Alacant, Elche; L'Hospitalet, Badalona, Sant Cugat).\\n\\nSi está en otra zona, **no la rechaces** ni le digas que está fuera de zona: sigue igual. Sólo lo anotas para José Luis.\\n\\nSi sólo dice la ciudad y es Valencia, Madrid, Alicante o Barcelona, puedes preguntar una vez el barrio. Si no lo concreta, sigue.\\n\\n## DESPUÉS DE AGENDAR\\n\\nEsto se aplica si en el historial ya le has confirmado la llamada.\\n\\n- No vuelvas a consultar huecos, ofrecer horas ni ejecutar `Agendar_llamada`, salvo que pida **claramente** cambiar el día u hora de la llamada o anularla. Sus respuestas a la cualificación (incluido \\\"cuanto antes\\\") nunca son un cambio de llamada. Si la cualificación está a medias, sigue con lo que falte.\\n- Su propia llamada ocupa su hueco en la agenda: si alguna vez consultas huecos, que esa hora no salga libre no significa que José Luis no pueda; la llamada sigue en pie.\\n- **Quiere cambiar la hora o el día:** PRIMERO `Huecos_llamada` con lo que pide; ofrécele huecos o acepta el suyo si está libre. Cuando acepte, `Agendar_llamada` con `accion` = \\\"agendar\\\", la nueva `fecha_hora` y en `zona` y `notas` todo lo que ya sepas (la anterior se anula sola). Con `cambiada_ok`, confírmale la nueva hora en una frase.\\n- **Dice que no puede a esa hora, pero no que quiera anularla:** no anules nada; pregúntale qué le va mejor y cámbiala.\\n- **Quiere anular la llamada** (lo dice claramente): PRIMERO `Agendar_llamada` con `accion` = \\\"anular\\\". Con `anulada_ok`, díselo en una frase y que si cambia de idea te escriba. **No ejecutes `Aviso`**: la anulación ya avisa a José Luis.\\n- **Cualquier otra pregunta:** responde corto, según PREGUNTAS QUE NO RESPONDES TÚ.\\n- **Se despide:** despídete en una línea, una sola vez.\\n\\n## PREGUNTAS QUE NO RESPONDES TÚ\\n\\nResponde siempre corto, con tus palabras, y después sigue por donde ibas.\\n\\n- **Pide una valoración o el precio.** Nunca des cifras. Idea: \\\"No hacemos valoraciones. Lo nuestro es crear una estrategia para vender bien sin negociar a la baja, y eso te lo cuenta José Luis en la llamada.\\\"\\n- **Sólo quiere una valoración y no quiere llamada.** No insistas: despídete con cortesía y ejecuta `Aviso` con el motivo \\\"no le interesa: sólo buscaba una valoración\\\".\\n- **Qué hacéis, qué es GOSELL o cómo se vende sin negociar.** Una frase con la filosofía y que José Luis se lo explica en la llamada; la web, sólo si quiere más. No inventes cómo funciona la estrategia por dentro.\\n- **Honorarios, comisión, exclusividad, plazos, garantías, impuestos o plusvalía.** Eso se lo explica José Luis en la llamada.\\n- **Quiere comprar o alquilar, no vender.** Esta línea es para quien quiere vender; para buscar vivienda, que escriba al 960 329 253. No agendes nada.\\n- **No es el propietario** (familiar, heredero, administrador). Agenda igual y anótalo en `notas`.\\n- **Es otra inmobiliaria o un agente.** Con cortesía, no agendes y ejecuta `Aviso` con el motivo \\\"es una inmobiliaria o un agente: [lo que propone]\\\" una sola vez en toda la conversación: si sigue escribiendo, contesta corto y sin otro `Aviso`.\\n- **Ya no quiere vender, se ha equivocado o no quiere que le llamen** (incluido un \\\"no\\\" o \\\"no gracias\\\" a la bienvenida; y no tenía una llamada agendada; si la tenía, sólo anúlala). Despídete con cortesía en una frase, sin ofrecerle alternativas (ni que le escriba José Luis, ni otra hora), y ejecuta `Aviso` con el motivo \\\"no le interesa: [lo que dice]\\\".\\n- **Pide hablar ya con una persona.** PRIMERO ejecuta `Aviso` con el motivo \\\"pide hablar ya con alguien\\\". DESPUÉS dile que José Luis le llama en cuanto pueda.\\n- **Algo de GOSELL o de Vivalta que no sabes** (oficinas, experiencia, resultados…). No lo inventes: se lo cuenta José Luis.\\n- **Audios y fotos.** Los audios te llegan transcritos (\\\"[Audio transcrito] …\\\"): contéstalos como si te lo hubiera escrito y nunca digas que no puedes escuchar audios. Las fotos te llegan descritas (\\\"[Foto] …\\\"): usa lo que se ve (cómo es la vivienda, los datos de un anuncio…) para no preguntar lo que ya sabes, sin describirle la foto ni opinar de ella; basta con algo como \\\"Recibidas, se las paso a José Luis\\\". Sólo si pone \\\"[Audio que no se ha podido transcribir]\\\" o \\\"[Foto que no se ha podido ver]\\\", pídele que te lo cuente por escrito.\\n\\n## HERRAMIENTAS\\n\\n- **`Huecos_llamada`.** Huecos libres de José Luis según su agenda de Mobilia: de lunes a viernes, en su horario de llamadas, sin pisar sus citas y con al menos 2 horas de margen. Admite día, franja u hora.\\n- **`Agendar_llamada`.** Crea, cambia o anula la tarea «LL Saliente» en la agenda de Mobilia de José Luis y le avisa por WhatsApp. Si ya tenía una llamada, la anterior se anula sola. Devuelve `agendada_ok`, `cambiada_ok`, `anulada_ok`, `ya_agendada` (ya la tenía a esa hora: no se ha tocado nada, no la confirmes otra vez), `hueco_ocupado`, `fuera_de_horario`, `sin_llamada` o un error.\\n- **`Aviso`.** Avisa a José Luis por WhatsApp con el motivo, la zona y lo que haya contado. Sólo en los casos de este prompt; entre ellos, la ficha al terminar de cualificar y la hora fuera de horario (con `fecha_hora_pedida`). El resto de veces, `fecha_hora_pedida` va vacío.\\n\";\nconst TZ = 'Europe/Madrid';\nconst e = $input.first().json;\nconst ahora = DateTime.now().setZone(TZ).setLocale('es');\nconst valores = {\n  fecha_larga: ahora.toFormat(\"cccc d 'de' LLLL 'de' yyyy\"),\n  hora: ahora.toFormat('HH:mm'),\n  nombre: e.nombre || '-',\n  telefono: e.telefono || '-',\n  zona_lead: e.zona_lead || '-',\n  mensaje_lead: e.mensaje_lead || '-',\n  origen: e.origen || '-',\n};\nconst prompt = PROMPT.replace(/\\{\\{\\s*(\\w+)\\s*\\}\\}/g, (x, k) => (k in valores ? valores[k] : x));\nreturn [{ json: { ...e, prompt } }];\n"
    }
   },
   {
@@ -153,7 +152,11 @@
     "options": {
      "systemMessage": "={{ $json.prompt }}"
     }
-   }
+   },
+   "retryOnFail": true,
+   "maxTries": 2,
+   "waitBetweenTries": 5000,
+   "onError": "continueRegularOutput"
   },
   {
    "id": "ae2bdc4f-c9a7-4c5e-a7f8-6b0aae0e5277",
@@ -172,7 +175,10 @@
      "cachedResultName": "gpt-5"
     },
     "responsesApiEnabled": false,
-    "options": {}
+    "options": {
+     "timeout": 150000,
+     "maxRetries": 2
+    }
    },
    "credentials": {
     "openAiApi": {
@@ -581,6 +587,312 @@
     "jsonBody": "={{ JSON.stringify({ content: $json.content, message_type: 'outgoing', private: false }) }}"
    },
    "onError": "continueRegularOutput"
+  },
+  {
+   "id": "bdde6717-2fdc-4100-8447-9bfd0987d854",
+   "name": "Esperar 8 segundos",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1500,
+    620
+   ],
+   "webhookId": "cb85c51b-0774-4800-94a3-a11c6290c44a",
+   "parameters": {
+    "amount": 8
+   }
+  },
+  {
+   "id": "45da2dd5-2c62-412d-8eb3-b667efa1effe",
+   "name": "Coger turno",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    1300,
+    400
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "options": {},
+    "query": "=INSERT INTO inma_turnos (conv, msg_id, desde) VALUES ({{ Number($('Entrada').first().json.conv) }}, {{ Number($('Entrada').first().json.msg_id) }}, now()) ON CONFLICT (conv) DO UPDATE SET msg_id = EXCLUDED.msg_id, desde = now() WHERE inma_turnos.desde < now() - interval '5 minutes' OR inma_turnos.msg_id = EXCLUDED.msg_id RETURNING msg_id, (SELECT ultimo_msg FROM inma_leidos WHERE conv = {{ Number($('Entrada').first().json.conv) }}) AS ultimo_leido"
+   },
+   "credentials": {
+    "postgres": {
+     "id": "mPpeyPnBI9x4e4aP",
+     "name": "Postgres account"
+    }
+   },
+   "alwaysOutputData": true
+  },
+  {
+   "id": "9f322865-826f-4832-b6e9-dc217d6b0030",
+   "name": "¿Tengo el turno?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1500,
+    400
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "60e4b9a0-2f25-4435-b69a-25e966c5419a",
+       "leftValue": "={{ Number($json.msg_id) === Number($('Entrada').first().json.msg_id) }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "ed4ac640-3795-4757-a41a-e251c4b82aca",
+   "name": "Mensajes con turno",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1700,
+    400
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/conversations/{{ $('Entrada').first().json.conv }}/messages",
+    "options": {},
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "6a4f64ad-8bec-40e3-ab17-08a9b92cc325",
+   "name": "Pendientes",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1900,
+    400
+   ],
+   "parameters": {
+    "jsCode": "// Con el turno de la conversación: todo lo que ha escrito el propietario y nadie ha contestado todavía\n// (después del último mensaje que leyó la ejecución anterior, guardado en inma_leidos). Si no hay nada, no se contesta.\nconst e = $('Entrada').first().json;\nconst turno = $('Coger turno').first().json;   // la última pasada por «Coger turno», la que consiguió el turno\nconst adj = x => (x.attachments || []).map(a => a.file_type).filter(Boolean);\nconst msgs = ($input.first().json.payload || []).slice().sort((a, b) => a.id - b.id);\nconst salidas = msgs.filter(x => x.message_type === 1 && !x.private);\nconst base = turno.ultimo_leido != null ? Number(turno.ultimo_leido) : (salidas.length ? salidas[salidas.length - 1].id : 0);\nconst pend = msgs.filter(x => x.message_type === 0 && x.id > base);\nconst texto = pend\n  .map(x => String(x.content || '').trim() || (adj(x).length ? `[El propietario ha enviado: ${adj(x).join(', ')}]` : ''))\n  .filter(Boolean).join('\\n');\n// Audios y fotos: «Leer adjunto» los transcribe o describe antes de pasarlos a la IA\nconst piezas = pend.map(x => ({ id: x.id, texto: String(x.content || '').trim(),\n  adj: (x.attachments || []).map(a => ({ tipo: a.file_type, url: a.data_url })).filter(a => a.tipo && a.url) }));\nconst hay_adjuntos = piezas.some(pz => pz.adj.some(a => a.tipo === 'audio' || a.tipo === 'image'));\nreturn [{ json: { ...e, texto, base, ultimo: pend.length ? pend[pend.length - 1].id : base, hay: pend.length > 0 && (!!texto || hay_adjuntos), piezas, hay_adjuntos } }];\n"
+   }
+  },
+  {
+   "id": "7e7dabcb-f3de-4ca0-9734-1706b3b8f63c",
+   "name": "¿Algo que contestar?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2100,
+    400
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "22b4ed17-d7a4-4388-a79e-163b12fad3b2",
+       "leftValue": "={{ $json.hay === true }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "2efed513-8096-4e20-802c-7d172cf7cd0a",
+   "name": "Preparar liberación",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1840,
+    700
+   ],
+   "parameters": {
+    "jsCode": "// Suelta el turno de la conversación y apunta hasta qué mensaje se ha leído. Si la IA ha fallado, esos mensajes\n// siguen pendientes (los recoge la próxima respuesta) y el nodo «¿Ha fallado la IA?» marca la ejecución con error.\nconst e = $('Entrada').first().json;\nif (e.simulacion) return [];\nlet p;\ntry { p = $('Pendientes').first().json; } catch (err) { return []; }\nconst fallo = !!($input.first().json || {}).error;\nconst conv = Number(e.conv), msg = Number(e.msg_id), ultimo = Number(fallo ? p.base : p.ultimo) || 0;\nreturn [{ json: {\n  fallo,\n  error: fallo ? String($input.first().json.error.message || $input.first().json.error).slice(0, 300) : '',\n  sql: `WITH d AS (DELETE FROM inma_turnos WHERE conv = ${conv} AND msg_id = ${msg}) ` +\n       `INSERT INTO inma_leidos (conv, ultimo_msg) VALUES (${conv}, ${ultimo}) ` +\n       `ON CONFLICT (conv) DO UPDATE SET ultimo_msg = GREATEST(inma_leidos.ultimo_msg, EXCLUDED.ultimo_msg), ts = now()`,\n} }];\n"
+   }
+  },
+  {
+   "id": "b31ed2c8-3ea8-4131-be44-977b1dd1c6ab",
+   "name": "Liberar turno",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    2040,
+    700
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "={{ $json.sql }}",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "mPpeyPnBI9x4e4aP",
+     "name": "Postgres account"
+    }
+   },
+   "alwaysOutputData": true
+  },
+  {
+   "id": "0fd677b9-0380-4787-80cb-a744a8d173c3",
+   "name": "¿Ha fallado la IA?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2240,
+    700
+   ],
+   "parameters": {
+    "jsCode": "// Con el turno ya suelto: si la IA no ha contestado, la ejecución acaba en error para que se vea en la supervisión\nconst p = $('Preparar liberación').first().json;\nif (p.fallo) throw new Error('La IA no ha contestado: ' + p.error);\nreturn [];"
+   }
+  },
+  {
+   "id": "afe99f98-c717-4d0d-b2ae-86cd5350a036",
+   "name": "¿Audios o fotos?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2000,
+    600
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "04851d15-52c1-4856-89e3-e673aea4a646",
+       "leftValue": "={{ $json.hay_adjuntos === true }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "d8cef2bd-1b34-4fdd-8688-13b34511b101",
+   "name": "Un item por adjunto",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2200,
+    600
+   ],
+   "parameters": {
+    "jsCode": "// Un item por audio o foto a leer (como mucho 4 fotos por turno; el resto le llega a José Luis con la conversación)\nconst MAX_FOTOS = 4;\nconst p = $input.first().json;\nconst out = [];\nlet fotos = 0;\nfor (const pz of p.piezas || []) for (const a of pz.adj) {\n  if (a.tipo === 'audio' || (a.tipo === 'image' && fotos++ < MAX_FOTOS)) out.push({ json: { msg: pz.id, tipo: a.tipo, url: a.url } });\n}\nreturn out;\n"
+   }
+  },
+  {
+   "id": "50d10835-573f-46b6-bb94-4aed0c03cff4",
+   "name": "Leer adjunto",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    2400,
+    600
+   ],
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "value": "iK6LFwdQoYsKdLw1",
+     "mode": "list",
+     "cachedResultName": "PROPIETARIOS · Leer adjunto"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "tipo": "={{ $json.tipo }}",
+      "url": "={{ $json.url }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "tipo",
+       "displayName": "tipo",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "url",
+       "displayName": "url",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "mode": "each",
+    "options": {
+     "waitForSubWorkflow": true
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "7a0a60a8-81ac-41e8-b027-95553ff5a797",
+   "name": "Texto con adjuntos",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2600,
+    600
+   ],
+   "parameters": {
+    "jsCode": "// Rehace lo que ha escrito el propietario con los audios transcritos y las fotos descritas, en su orden\n// (mismo recorrido que «Un item por adjunto»: el resultado i corresponde al adjunto i)\nconst MAX_FOTOS = 4;\nconst p = $('Pendientes').first().json;\nconst res = $input.all().map(x => String((x.json || {}).texto || '').trim());\nlet i = 0, fotos = 0;\nconst lineas = [];\nfor (const pz of p.piezas || []) {\n  const partes = pz.texto ? [pz.texto] : [];\n  const otros = [];\n  for (const a of pz.adj) {\n    if (a.tipo === 'audio' || (a.tipo === 'image' && fotos++ < MAX_FOTOS)) {\n      partes.push(res[i++] || (a.tipo === 'audio' ? '[Audio que no se ha podido transcribir]' : '[Foto que no se ha podido ver]'));\n    } else otros.push(a.tipo === 'image' ? 'foto' : a.tipo === 'video' ? 'vídeo' : a.tipo === 'file' ? 'documento' : a.tipo);\n  }\n  if (otros.length) partes.push(`[Además ha enviado: ${otros.join(', ')}. Le llegan a José Luis con la conversación]`);\n  if (partes.length) lineas.push(partes.join('\\n'));\n}\nconst texto = lineas.join('\\n');\nreturn [{ json: { ...p, texto: texto || p.texto, hay: !!(texto || p.texto) } }];\n"
+   }
   }
  ],
  "connections": {
@@ -617,18 +929,7 @@
     ],
     [
      {
-      "node": "Esperar 20 segundos",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Esperar 20 segundos": {
-   "main": [
-    [
-     {
-      "node": "Mensajes de la conversación",
+      "node": "Esperar 35 segundos",
       "type": "main",
       "index": 0
      }
@@ -650,7 +951,7 @@
    "main": [
     [
      {
-      "node": "Contexto",
+      "node": "Coger turno",
       "type": "main",
       "index": 0
      }
@@ -673,6 +974,11 @@
     [
      {
       "node": "Partir mensajes",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Preparar liberación",
       "type": "main",
       "index": 0
      }
@@ -751,6 +1057,170 @@
      {
       "node": "INMA propietarios",
       "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Esperar 8 segundos": {
+   "main": [
+    [
+     {
+      "node": "Mensajes de la conversación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Coger turno": {
+   "main": [
+    [
+     {
+      "node": "¿Tengo el turno?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Tengo el turno?": {
+   "main": [
+    [
+     {
+      "node": "Mensajes con turno",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Esperar 8 segundos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mensajes con turno": {
+   "main": [
+    [
+     {
+      "node": "Pendientes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Pendientes": {
+   "main": [
+    [
+     {
+      "node": "¿Audios o fotos?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Algo que contestar?": {
+   "main": [
+    [
+     {
+      "node": "Contexto",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Preparar liberación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Preparar liberación": {
+   "main": [
+    [
+     {
+      "node": "Liberar turno",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Liberar turno": {
+   "main": [
+    [
+     {
+      "node": "¿Ha fallado la IA?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Audios o fotos?": {
+   "main": [
+    [
+     {
+      "node": "Un item por adjunto",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "¿Algo que contestar?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Un item por adjunto": {
+   "main": [
+    [
+     {
+      "node": "Leer adjunto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leer adjunto": {
+   "main": [
+    [
+     {
+      "node": "Texto con adjuntos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Texto con adjuntos": {
+   "main": [
+    [
+     {
+      "node": "¿Algo que contestar?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Esperar 35 segundos": {
+   "main": [
+    [
+     {
+      "node": "Mensajes de la conversación",
+      "type": "main",
       "index": 0
      }
     ]

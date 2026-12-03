@@ -1,0 +1,299 @@
+{
+ "id": "iK6LFwdQoYsKdLw1",
+ "name": "PROPIETARIOS · Leer adjunto",
+ "nodes": [
+  {
+   "id": "136df0a3-5a8e-4d8e-8c3c-430b8e8ed72d",
+   "name": "Desde el agente",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    220,
+    0
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "tipo"
+      },
+      {
+       "name": "url"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "fb29b64e-d813-4be8-8071-2ebf5d45f90f",
+   "name": "Descargar",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    440,
+    0
+   ],
+   "parameters": {
+    "url": "={{ $json.url }}",
+    "options": {
+     "timeout": 30000,
+     "response": {
+      "response": {
+       "responseFormat": "file",
+       "outputPropertyName": "data"
+      }
+     }
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "740a3e59-2ec1-4cf7-8553-2b018250d6c2",
+   "name": "¿Audio?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    660,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "9de10ba9-37d3-424d-a9ec-69f1b88111bc",
+       "leftValue": "={{ $('Desde el agente').first().json.tipo === 'audio' }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "24509dba-7254-4ede-884c-97da9517828d",
+   "name": "Nombre del audio",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    -150
+   ],
+   "parameters": {
+    "jsCode": "// OpenAI reconoce el formato por la extensión: los audios de WhatsApp llegan como ogg/opus\nconst it = $input.first();\nif (it.binary && it.binary.data) {\n  const m = String(it.binary.data.mimeType || '');\n  if (/ogg|opus/.test(m) || !/\\.\\w+$/.test(it.binary.data.fileName || '')) { it.binary.data.fileName = 'audio.ogg'; it.binary.data.mimeType = 'audio/ogg'; }\n}\nreturn [it];"
+   }
+  },
+  {
+   "id": "9f8c705c-f89c-4f2c-adde-b9628f25d920",
+   "name": "Transcribir",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1100,
+    -150
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.openai.com/v1/audio/transcriptions",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "openAiApi",
+    "sendBody": true,
+    "contentType": "multipart-form-data",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "parameterType": "formBinaryData",
+       "name": "file",
+       "inputDataFieldName": "data"
+      },
+      {
+       "name": "model",
+       "value": "gpt-4o-transcribe"
+      }
+     ]
+    },
+    "options": {
+     "timeout": 90000
+    }
+   },
+   "credentials": {
+    "openAiApi": {
+     "id": "CH0GesHcZ0W7LZRi",
+     "name": "OpenAi account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "15e21403-f15e-4023-be93-a108ffe855fc",
+   "name": "Texto del audio",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    -150
+   ],
+   "parameters": {
+    "jsCode": "const r = $input.first().json || {};\nconst t = String(r.text || '').trim();\nreturn [{ json: { texto: t ? '[Audio transcrito] ' + t : '[Audio que no se ha podido transcribir]', error: r.error ? String(r.error.message || r.error).slice(0, 200) : '' } }];"
+   }
+  },
+  {
+   "id": "c62b215f-c84e-4a5d-b02e-9e13246f6cd0",
+   "name": "Imagen en base64",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    150
+   ],
+   "parameters": {
+    "jsCode": "const it = $input.first();\nif (!it.binary || !it.binary.data) return [{ json: { url: '' } }];\nconst buf = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst mime = /^image\\//.test(it.binary.data.mimeType || '') ? it.binary.data.mimeType : 'image/jpeg';\nreturn [{ json: { url: `data:${mime};base64,${buf.toString('base64')}` } }];"
+   }
+  },
+  {
+   "id": "3fc0a36d-73cb-44f8-bc1b-88978ef0b848",
+   "name": "Mirar la imagen",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1100,
+    150
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://api.openai.com/v1/chat/completions",
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "openAiApi",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', max_tokens: 220, messages: [{ role: 'user', content: [{ type: 'text', text: \"Un propietario que quiere vender su vivienda ha mandado esta imagen por WhatsApp a una inmobiliaria. Descríbela en español en 1 a 3 frases, sólo con lo útil para preparar la llamada: qué es (estancia, fachada, plano, captura de un anuncio, documento…) y lo que se vea de la vivienda (tipo, estancias, estado, reformas, vistas) o, si es una captura o un documento, los datos que aparezcan (precio, metros, habitaciones, ubicación). No opines ni valores. Si no tiene que ver con una vivienda, dilo en pocas palabras.\" }, { type: 'image_url', image_url: { url: $json.url } }] }] }) }}",
+    "options": {
+     "timeout": 90000
+    }
+   },
+   "credentials": {
+    "openAiApi": {
+     "id": "CH0GesHcZ0W7LZRi",
+     "name": "OpenAi account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "013a1cbc-cd62-4511-b790-5f81f0155443",
+   "name": "Texto de la imagen",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    150
+   ],
+   "parameters": {
+    "jsCode": "const r = $input.first().json || {};\nconst c = String((((r.choices || [])[0] || {}).message || {}).content || '').trim();\nreturn [{ json: { texto: c ? '[Foto] ' + c : '[Foto que no se ha podido ver]', error: r.error ? String(r.error.message || r.error).slice(0, 200) : '' } }];"
+   }
+  }
+ ],
+ "connections": {
+  "Desde el agente": {
+   "main": [
+    [
+     {
+      "node": "Descargar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Descargar": {
+   "main": [
+    [
+     {
+      "node": "¿Audio?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Audio?": {
+   "main": [
+    [
+     {
+      "node": "Nombre del audio",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Imagen en base64",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nombre del audio": {
+   "main": [
+    [
+     {
+      "node": "Transcribir",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Transcribir": {
+   "main": [
+    [
+     {
+      "node": "Texto del audio",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Imagen en base64": {
+   "main": [
+    [
+     {
+      "node": "Mirar la imagen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mirar la imagen": {
+   "main": [
+    [
+     {
+      "node": "Texto de la imagen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "callerPolicy": "workflowsFromSameOwner",
+  "timezone": "Europe/Madrid",
+  "availableInMCP": false
+ }
+}

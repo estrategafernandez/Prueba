@@ -15,6 +15,8 @@ Asistente INMA de la línea de propietarios (captación de viviendas para vender
 | `PROPIETARIOS · Agendar llamada` | `GfKquccAaPft05fD` | **Modificado**: guarda `ya_agendada` (ver abajo) |
 | `PROPIETARIOS · Huecos llamada` | `8m2sxB0bpH30T6JZ` | Sin cambios |
 | `PROPIETARIOS · Aviso` | `97aZLpCbrnTa4MZI` | **Modificado**: entrada `fecha_hora_pedida` (hora fuera de horario) |
+| `PROPIETARIOS · Leads del CRM` | `TuL5s9jbDuX78Uzm` | **Nuevo**: bienvenida automática a los leads nuevos del CRM |
+| `PROPIETARIOS · Leer adjunto` | `iK6LFwdQoYsKdLw1` | **Nuevo**: transcribe audios y describe fotos para el agente |
 
 El resto de escenarios de la instancia no se han tocado.
 
@@ -124,6 +126,93 @@ anterior. No queda nada de eso en n8n ni en Chatwoot.
 **Ojo al contestar a mano:** INMA no ve los mensajes que José Luis escribe desde el panel. Si él
 coge la conversación, conviene poner el atributo `bot` del contacto en `Off` para que INMA no
 conteste por encima.
+
+## Puesta en marcha real (03/12/2026, tarde)
+
+### Envío inicial a los leads «Sin contactar» del CRM
+
+- **Origen:** API del CRM (`crm.vivalta.serversvisionarius.com/api/v1/leads`). Eran 105 leads en «Sin contactar» del
+  pipeline (no se tocaron los 197 «Anteriores»), con 100 teléfonos distintos: 5 personas estaban repetidas y recibieron
+  un solo mensaje. Hay un número suizo.
+- **Envío:** uno cada 20 s, a través del webhook de `PROPIETARIOS · Entrada`. Con cada lead se manda también su
+  dirección, el tipo de vivienda, las habitaciones, los baños y el motivo. Así quedan en el contacto de Chatwoot
+  (`zona_lead` y `mensaje_lead`) e INMA no pregunta lo que ya sabe.
+- **Marcado en el CRM:** cuando la plantilla sale bien, el lead pasa a **Contactado** con una nota. Si falla, se
+  queda en «Sin contactar» con una nota del error, para llamarle.
+- **Resultado:**
+  - 96 enviados: casi todos entregados o leídos; 5 seguían «enviado» porque el móvil no ha confirmado la entrega.
+  - 4 fallidos por `131026` (el número no tiene WhatsApp).
+
+### `PROPIETARIOS · Leads del CRM` (nuevo, `TuL5s9jbDuX78Uzm`)
+
+Funciona así:
+
+- Cada 10 minutos, de 9:00 a 21:00 (hora de España), coge los leads nuevos del CRM que estén en «Sin contactar»,
+  como mucho 10 por pasada.
+- Les manda la bienvenida a través de Entrada y, 40 s después, mira en Chatwoot si ha salido.
+- Si ha salido, el lead pasa a **Contactado**. Si no, se le pone una nota "hay que llamarle".
+- Solo coge los leads creados después del envío inicial y que no tengan ya la nota de la bienvenida, así que nunca
+  reintenta ni escribe dos veces.
+
+Código: [`leads_crm_leads_nuevos.js`](leads_crm_leads_nuevos.js) y [`leads_crm_resultado.js`](leads_crm_resultado.js).
+
+### Turno por conversación (agente)
+
+**El fallo:** con propietarios reales que escriben varios mensajes seguidos salían preguntas repetidas y algún dato
+se perdía. La IA tarda entre 20 y 100 s; si mientras tanto entraba otro mensaje, había dos ejecuciones a la vez y
+ninguna sabía lo que había dicho la otra.
+
+**El arreglo:** un turno por conversación en Postgres, con dos tablas:
+
+- `inma_turnos`: quién está contestando.
+- `inma_leidos`: hasta qué mensaje se ha leído.
+
+**El recorrido de cada ejecución:**
+
+- `Agrupar mensajes`: si después de su mensaje ha entrado otro, se calla, porque lo contesta la ejecución del último.
+- `Coger turno`: si otra ejecución tiene el turno, espera 8 s y vuelve a mirar.
+- Un turno de más de 5 minutos se da por caducado.
+- `Pendientes`: con el turno, junta todo lo que el propietario ha escrito después del último mensaje leído.
+- `Preparar liberación` y `Liberar turno`: al terminar, suelta el turno y apunta lo leído.
+- Si la IA falla, lo pendiente se queda para la siguiente y la ejecución acaba en error, para que se vea.
+
+**Otros cambios en el agente:**
+
+- La espera inicial pasa de 20 a **35 s**.
+- La llamada a OpenAI tiene 150 s de tiempo máximo y un reintento.
+
+**Prueba:** se probó en una bandeja API temporal de Chatwoot, con mensajes cruzados y choque de turnos, y después se
+borró.
+
+Código: [`agente_agrupar_mensajes.js`](agente_agrupar_mensajes.js), [`agente_pendientes.js`](agente_pendientes.js) y
+[`agente_preparar_liberacion.js`](agente_preparar_liberacion.js).
+
+### Audios y fotos: `PROPIETARIOS · Leer adjunto` (nuevo, `iK6LFwdQoYsKdLw1`)
+
+Es un sub-workflow que recibe `{tipo, url}` de un adjunto de Chatwoot, lo descarga y usa la misma credencial de
+OpenAI que el agente:
+
+- **Audio:** lo transcribe con `gpt-4o-transcribe`.
+- **Imagen:** la describe con `gpt-4o-mini` (visión). En una captura de un anuncio o un documento, saca los datos:
+  precio, metros, habitaciones y ubicación.
+
+Cómo lo usa el agente:
+
+- `Pendientes` detecta audios y fotos, y `Leer adjunto` los lee uno a uno: todos los audios y como mucho 4 fotos por
+  turno.
+- `Texto con adjuntos` rehace el mensaje con `[Audio transcrito] …` y `[Foto] …`.
+- El prompt dice que trate los audios como texto (ya no dice "no puedo escuchar audios") y que use lo que se ve en
+  las fotos sin describirlas.
+- Los vídeos y los documentos siguen llegando a José Luis con la conversación.
+
+Probado con un audio y una foto reales y con un anuncio sintético.
+
+**Ajustes de prompt de esta tarde:**
+
+- Un "no gracias" a la bienvenida recibe una despedida sin alternativas.
+- En la cualificación basta con una idea general de la vivienda, y nunca se pide algo que ya ha dicho.
+- Después de cerrar, no se repite la ficha: como mucho, un aviso "añade a la ficha: …".
+- El aviso de "es una inmobiliaria" se manda una sola vez.
 
 ## Plantilla de Meta `bienvenida_gosell`
 
