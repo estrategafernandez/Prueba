@@ -14,7 +14,7 @@ Asistente INMA de la línea de propietarios (captación de viviendas para vender
 | `PROPIETARIOS · Entrada` | `M7ieh79SYC9B3HwK` | **Modificado**: manda la plantilla `bienvenida_gosell` |
 | `PROPIETARIOS · Agendar llamada` | `GfKquccAaPft05fD` | **Modificado**: guarda `ya_agendada` (ver abajo) |
 | `PROPIETARIOS · Huecos llamada` | `8m2sxB0bpH30T6JZ` | Sin cambios |
-| `PROPIETARIOS · Aviso` | `97aZLpCbrnTa4MZI` | Sin cambios |
+| `PROPIETARIOS · Aviso` | `97aZLpCbrnTa4MZI` | **Modificado**: entrada `fecha_hora_pedida` (hora fuera de horario) |
 
 El resto de escenarios de la instancia no se han tocado.
 
@@ -96,6 +96,34 @@ de prueba quedaron anuladas.
 memoria en `n8n_chat_histories_propietarios` (5 filas, con un workflow temporal que usaba la
 misma credencial de Postgres y se eliminó al momento; no se tocó «Elimina Memoria») y se le
 volvió a mandar la plantilla desde Entrada: conversación nueva con la memoria limpia.
+
+## Hora fuera de horario (petición de José Luis, 03/12/2026)
+
+En la prueba, un propietario pidió las 19:00 e INMA le contestó que José Luis "sólo llama hasta
+las 17:00". José Luis quiere mantener el horario fijo, pero sin decirlo, y decidir él:
+
+1. INMA nunca dice el horario de José Luis. Si la hora pedida está fuera de horario, responde
+   "Entiendo, ahora mismo esa hora no la tengo disponible. Lo consulto con José Luis y te digo
+   algo" y aprovecha para cualificar ("Mientras, cuéntame un poco de la vivienda…"). No agenda.
+2. Al terminar la cualificación manda un único `Aviso` con la hora pedida y la ficha. El aviso
+   dice: "Pide que le llames el miércoles 9 de diciembre a las 19:00, fuera de tu horario. Le he
+   dicho que lo consulto contigo: si te interesa, contéstale tú en la conversación".
+3. Si le interesa, José Luis contesta él al propietario. No hay nada automático en esa parte.
+
+Si la hora pedida está dentro del horario pero ocupada, INMA ofrece las más cercanas sin explicar
+por qué.
+
+Cambios: sección «HORA FUERA DE HORARIO» del prompt, entrada `fecha_hora_pedida` en la
+herramienta `Aviso` del agente y en el workflow `PROPIETARIOS · Aviso` (código en
+[`aviso_preparar_aviso.js`](aviso_preparar_aviso.js)).
+
+Se llegó a montar y probar un workflow que detectaba el "OK" de José Luis al aviso y agendaba
+solo, pero no hace falta: se desactivó y se borró, y `Agendar llamada` volvió a su versión
+anterior. No queda nada de eso en n8n ni en Chatwoot.
+
+**Ojo al contestar a mano:** INMA no ve los mensajes que José Luis escribe desde el panel. Si él
+coge la conversación, conviene poner el atributo `bot` del contacto en `Off` para que INMA no
+conteste por encima.
 
 ## Plantilla de Meta `bienvenida_gosell`
 
