@@ -364,14 +364,14 @@ ck('guardarCualificacion: Start -> ResolverReferencia -> Preparar',
 }
 
 // ===========================================================================
-console.log('\n== 7. El aviso al comercial (plantilla_aviso) ==');
+console.log('\n== 7. El aviso al comercial (aviso_equipo, de utilidad) ==');
 r = wa('aviso_preparar.js', inp([{ json: { accion: 'VISITA AGENDADA', destinatario: 'Carmen',
   referencia: 'BN-1547-V', cliente_nombre: 'Jaime', cliente_telefono: '600000001',
   cita: 'viernes 2 de octubre a las 17:00', resumen: 'Lleva seis meses buscando.\nNo necesita vender.',
   conversacion_id: 1, pasar_a_humano: false, etiqueta: '3-agendada_ia' } }]))[0].json;
 const [aCarmen, aPaco] = r.envios;
 const t = aCarmen.meta_body.template;
-ck('plantilla_aviso en ingles', t.name === 'plantilla_aviso' && t.language.code === 'en', t.name + '/' + t.language.code);
+ck('aviso_equipo en espanol (la de UTILIDAD; plantilla_aviso era de marketing)', t.name === 'aviso_equipo' && t.language.code === 'es', t.name + '/' + t.language.code);
 ck('SOLO WhatsApp, a Carmen y a Paco (sin correo)', r.envios.length === 2 && aCarmen.meta_body.to === '34654907386'
    && aPaco.meta_body.to === '34662052387' && aPaco.meta_body.template.components[0].parameters[0].text === 'Paco'
    && !('email_para' in r) && !('enviar_correo' in r), JSON.stringify(r.destinos));

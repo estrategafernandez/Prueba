@@ -4,7 +4,7 @@
 // llamada recibida, recado, lead de alquiler que tiene que coger una persona,
 // o cualquier cosa que Sara no pueda resolver.
 //
-// SOLO por WhatsApp (sin correo), con la plantilla_aviso, directo a Meta (no por
+// SOLO por WhatsApp (sin correo), con la plantilla aviso_equipo (de UTILIDAD), directo a Meta (no por
 // Chatwoot, para no abrir una conversacion de cliente con el comercial), a la
 // comercial que toca Y a Paco (DIRECCION):
 //   {{1}} el nombre de quien lo recibe

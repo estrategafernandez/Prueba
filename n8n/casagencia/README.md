@@ -217,18 +217,24 @@ cuenta 1, inbox 1 *WhatsApp*.
 |---|---|---|---|
 | `bienvenida_compra` | `es` | nombre del cliente | enlace del anuncio |
 | `bienvenida_alquiler` | **`en`** | nombre del cliente | enlace del anuncio |
-| `plantilla_aviso` | **`en`** | quien lo recibe | origen (📞/💬) + qué + resumen corto + qué hacer + enlace al chat |
+| `aviso_equipo` (*Utilidad*) | `es` | quien lo recibe | origen (📞/💬) + qué + resumen corto + qué hacer + enlace al chat |
+| `plantilla_abierta` | **`en`** | nombre del cliente | texto libre |
 
-> Dos de las tres están dadas de alta en **inglés** aunque el texto sea en
-> español. Meta rechaza el envío si el código de idioma no es exactamente el
-> registrado, así que en `wa/config.js` van con `en`. Las tres son de categoría
-> *Marketing*: Meta puede frenar su entrega. Para los avisos internos sería
-> mejor *Utilidad*.
+> `bienvenida_alquiler` y `plantilla_abierta` están dadas de alta en **inglés**
+> aunque el texto sea en español. Meta rechaza el envío si el código de idioma no
+> es exactamente el registrado, así que en `wa/config.js` van con `en`.
+>
+> Las de los clientes son de categoría *Marketing*. Los avisos al equipo iban con
+> `plantilla_aviso`, también de *Marketing*, y a finales de noviembre Meta dejó de
+> entregárselos (limita los mensajes de marketing que recibe cada persona). Desde
+> el 3-12-2026 van con **`aviso_equipo`, de categoría *Utilidad***: el mismo
+> formato con una línea fija, "Tienes un aviso nuevo del asistente de
+> Casagencia:".
 
 ### Avisos al equipo: SOLO por WhatsApp (desde el 2-10-2026)
 
 Todos los avisos, del asistente de WhatsApp **y del telefónico**, salen por
-`[WA][SUB] AvisoEquipo`, con la `plantilla_aviso`, **a la comercial que toca y
+`[WA][SUB] AvisoEquipo`, con la plantilla `aviso_equipo` (*Utilidad*), **a la comercial que toca y
 a Paco** (`DIRECCION` en `wa/config.js`). Ya no se manda ningún correo.
 
 - Empiezan diciendo de dónde vienen: **📞 ASISTENTE TELEFÓNICO** o **💬 ASISTENTE

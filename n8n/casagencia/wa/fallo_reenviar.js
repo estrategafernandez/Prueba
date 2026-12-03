@@ -13,7 +13,7 @@ return $input.all().map((i) => {
     // La plantilla abierta lleva un texto libre en el {{2}} que la ficha NO
     // guarda: no se puede repetir. En su lugar va la bienvenida que le toque
     // (compra o alquiler), que EnviarPlantilla rellena con la cartera.
-    plantilla: [PLANTILLAS.abierta.nombre, PLANTILLAS.aviso.nombre].includes(j.plantilla)
+    plantilla: [PLANTILLAS.abierta.nombre, PLANTILLAS.aviso.nombre, 'plantilla_aviso'].includes(j.plantilla)
       ? '' : (j.plantilla || ''),
     param1: paramPlantilla(nombre.split(/\s+/)[0] || '\u{1F44B}', 60),
     // {{2}} lo rellena EnviarPlantilla con el enlace de la cartera si va vacio

@@ -25,14 +25,17 @@ const META_API        = 'https://graph.facebook.com/v22.0';
 const META_PHONE_ID   = '1254647111075735';
 const META_WABA_ID    = '1791979752043585';
 
-// Plantillas aprobadas. OJO con el idioma: bienvenida_alquiler y plantilla_aviso
+// Plantillas aprobadas. OJO con el idioma: bienvenida_alquiler y plantilla_abierta
 // estan dadas de alta en INGLES ('en') aunque el texto sea en espanol. Meta
 // rechaza el envio si el codigo de idioma no es exactamente el registrado.
+// Los avisos al equipo van con aviso_equipo, de categoria UTILIDAD (3-12-2026):
+// la antigua plantilla_aviso era de MARKETING y Meta dejo de entregarla al equipo
+// (limita los mensajes de marketing que recibe cada persona).
 // Todas usan parametros por posicion: {{1}}, {{2}} y, en alquiler, {{3}}.
 const PLANTILLAS = {
   compra:   { nombre: 'bienvenida_compra',   idioma: 'es' },  // {{1}} nombre, {{2}} enlace del inmueble
   alquiler: { nombre: 'bienvenida_alquiler', idioma: 'en' },  // {{1}} nombre, {{2}} enlace, {{3}} que clase de alquiler
-  aviso:    { nombre: 'plantilla_aviso',     idioma: 'en' },  // {{1}} comercial, {{2}} el aviso (una linea)
+  aviso:    { nombre: 'aviso_equipo',        idioma: 'es' },  // {{1}} comercial, {{2}} el aviso (una linea). UTILIDAD
   abierta:  { nombre: 'plantilla_abierta',   idioma: 'en' },  // {{1}} nombre, {{2}} texto libre (una linea)
 };
 
@@ -61,6 +64,9 @@ const TEXTO_PLANTILLA = {
     'Hola *{{1}}*, soy Sara de Casagencia.\nHemos recibido tu solicitud de información por este inmueble de compra: {{2}}\n*Quieres visitar la vivienda?*',
   bienvenida_alquiler:
     'Hola *{{1}}*, soy Sara de Casagencia.\nHemos recibido tu solicitud de información por este inmueble de *alquiler {{3}}*: {{2}}\n*Quieres visitar la vivienda?*',
+  aviso_equipo:
+    'Hola *{{1}}*,\nTienes un aviso nuevo del asistente de Casagencia:\n*{{2}}*\nUn saludo. Tenga un buen día.',
+  // La de antes (MARKETING), para leer los envios antiguos
   plantilla_aviso:
     'Hola *{{1}}*,\n*{{2}}*\nUn saludo. Tenga un buen día.',
   plantilla_abierta:
