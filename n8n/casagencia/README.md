@@ -217,7 +217,8 @@ cuenta 1, inbox 1 *WhatsApp*.
 |---|---|---|---|
 | `bienvenida_compra` | `es` | nombre del cliente | enlace del anuncio |
 | `bienvenida_alquiler` | **`en`** | nombre del cliente | enlace del anuncio |
-| `aviso_interno` (*Utilidad*) | `es` | quien lo recibe | por campos: tipo (`{{2}}`), cliente e inmueble (`{{3}}`), resumen y qué hacer (`{{4}}`), y botón *Abrir chat* |
+| `plantilla_aviso` (la activa) | **`en`** | quien lo recibe | origen (📞/💬) + qué + resumen corto + qué hacer + enlace al chat |
+| `aviso_interno` (preparada, sin usar) | `es` | quien lo recibe | por campos: tipo (`{{2}}`), cliente e inmueble (`{{3}}`), resumen y qué hacer (`{{4}}`), y botón *Abrir chat* |
 | `plantilla_abierta` | **`en`** | nombre del cliente | texto libre |
 
 > `bienvenida_alquiler` y `plantilla_abierta` están dadas de alta en **inglés**
@@ -228,14 +229,18 @@ cuenta 1, inbox 1 *WhatsApp*.
 > `plantilla_aviso`, también de *Marketing*, y a finales de noviembre Meta dejó de
 > entregárselos (limita los mensajes de marketing que recibe cada persona). Una
 > copia con el mismo formato (`aviso_equipo`) Meta la pasó a *Marketing*, porque
-> casi todo era un texto libre. Desde el 3-12-2026 van con **`aviso_interno`, de
-> categoría *Utilidad***: la misma información pero por campos (tipo, cliente,
-> detalle) y con un botón *Abrir chat* que lleva a la conversación del panel.
+> casi todo era un texto libre. Después se creó **`aviso_interno`**: la misma
+> información por campos (tipo, cliente, detalle) y con un botón *Abrir chat* a
+> la conversación del panel. Meta también la clasificó como *Marketing*, así que
+> **los avisos siguen saliendo con `plantilla_aviso`**. El código de
+> `aviso_interno` está listo: si Meta la pasa a *Utilidad* (se puede pedir que
+> revise la categoría en WhatsApp Manager), basta con activarla en
+> `PLANTILLAS.aviso` de `wa/config.js`.
 
 ### Avisos al equipo: SOLO por WhatsApp (desde el 2-10-2026)
 
 Todos los avisos, del asistente de WhatsApp **y del telefónico**, salen por
-`[WA][SUB] AvisoEquipo`, con la plantilla `aviso_interno` (*Utilidad*), **a la comercial que toca y
+`[WA][SUB] AvisoEquipo`, con la `plantilla_aviso`, **a la comercial que toca y
 a Paco** (`DIRECCION` en `wa/config.js`). Ya no se manda ningún correo.
 
 - Empiezan diciendo de dónde vienen: **📞 ASISTENTE TELEFÓNICO** o **💬 ASISTENTE

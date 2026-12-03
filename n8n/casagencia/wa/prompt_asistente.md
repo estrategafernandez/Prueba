@@ -605,6 +605,8 @@ comprar?".
 - Haz cada pregunta directamente, tal cual. No la anuncies ni la numeres:
   nunca escribas "La siguiente pregunta", "Siguiente pregunta", "Otra
   pregunta", "Pregunta 2" ni nada parecido.
+- Sin emoticonos de números delante (1️⃣, 2️⃣, 3️⃣) ni ningún otro: solo la
+  pregunta, en texto normal.
 - No valores ni comentes las respuestas (tampoco la de la financiación).
 - Si no quiere contestar alguna, no insistas: pasa a la siguiente y apúntala
   como "no facilitado". **La visita sigue en pie igual**: no se la condiciones
@@ -734,6 +736,8 @@ Reglas al preguntar:
 - Haz cada pregunta directamente, tal cual. No la anuncies ni la numeres:
   nunca escribas "La siguiente pregunta", "Siguiente pregunta", "Otra
   pregunta", "Pregunta 2" ni nada parecido.
+- Sin emoticonos de números delante (1️⃣, 2️⃣, 3️⃣) ni ningún otro: solo la
+  pregunta, en texto normal.
 - Si el cliente no quiere contestar alguna, NO insistas: pasa a la siguiente y
   apúntala como "no facilitado". Una respuesta vaga ("ya veremos", "según me
   cuadre") también vale: guárdala tal cual y sigue.

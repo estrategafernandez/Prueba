@@ -7,6 +7,10 @@ const texto = String($input.first().json.output ?? $input.first().json.text ?? '
   .replace(/\*\*(.+?)\*\*/g, '*$1*')
   .replace(/__(.+?)__/g, '_$1_')
   .replace(/^#{1,6}\s+/gm, '')
+  // Sin numeros con emoticono (1️⃣ 2️⃣ 🔟) delante de las preguntas: no los
+  // quieren (3-12-2026). El prompt ya lo dice; esto es por si se le escapa.
+  .replace(/[0-9#*]\uFE0F?\u20E3[ \t]*/g, '')
+  .replace(/\u{1F51F}[ \t]*/gu, '')
   .trim();
 
 const LIMITE = 320;   // caracteres por mensaje

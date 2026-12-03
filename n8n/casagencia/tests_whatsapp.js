@@ -364,37 +364,60 @@ ck('guardarCualificacion: Start -> ResolverReferencia -> Preparar',
 }
 
 // ===========================================================================
-console.log('\n== 7. El aviso al comercial (aviso_interno, de utilidad, por campos) ==');
-r = wa('aviso_preparar.js', inp([{ json: { accion: 'VISITA AGENDADA', destinatario: 'Carmen',
+console.log('\n== 6b. Sin numeros con emoticono en las preguntas ==');
+{
+  const partes = wa('asistente_dividir.js', inp([{ json: { output: 'German, cuéntame: 1️⃣ ¿Para cuántas personas sería la vivienda?\n\n2️⃣ ¿Conviven con alguna mascota? 🔟 3⃣ fin' } }])).map(x => x.json.mensaje);
+  ck('quita 1️⃣ 2️⃣ 🔟 (y los que vienen sin el selector)', partes.join(' | ') === 'German, cuéntame: ¿Para cuántas personas sería la vivienda? | ¿Conviven con alguna mascota? fin', partes.join(' | '));
+  const normal = wa('asistente_dividir.js', inp([{ json: { output: 'Son 2 habitaciones y 1 baño, 85 m² 😊' } }]))[0].json.mensaje;
+  ck('los numeros normales y los demas emojis se quedan', normal === 'Son 2 habitaciones y 1 baño, 85 m² 😊', normal);
+}
+
+console.log('\n== 7. El aviso al comercial (plantilla_aviso; aviso_interno preparada) ==');
+const ENTRADA_AVISO = { accion: 'VISITA AGENDADA', destinatario: 'Carmen',
   referencia: 'BN-1547-V', cliente_nombre: 'Jaime', cliente_telefono: '600000001',
   cita: 'viernes 2 de octubre a las 17:00', resumen: 'Lleva seis meses buscando.\nNo necesita vender.',
-  conversacion_id: 1, pasar_a_humano: false, etiqueta: '3-agendada_ia' } }]))[0].json;
+  conversacion_id: 1, pasar_a_humano: false, etiqueta: '3-agendada_ia' };
+r = wa('aviso_preparar.js', inp([{ json: ENTRADA_AVISO }]))[0].json;
 const [aCarmen, aPaco] = r.envios;
 const t = aCarmen.meta_body.template;
-ck('aviso_interno en espanol (la de UTILIDAD; plantilla_aviso era de marketing)', t.name === 'aviso_interno' && t.language.code === 'es', t.name + '/' + t.language.code);
+ck('la activa: plantilla_aviso en ingles (aviso_interno es de MARKETING para Meta)', t.name === 'plantilla_aviso' && t.language.code === 'en', t.name + '/' + t.language.code);
 ck('SOLO WhatsApp, a Carmen y a Paco (sin correo)', r.envios.length === 2 && aCarmen.meta_body.to === '34654907386'
    && aPaco.meta_body.to === '34662052387' && aPaco.meta_body.template.components[0].parameters[0].text === 'Paco'
    && !('email_para' in r) && !('enviar_correo' in r), JSON.stringify(r.destinos));
 ck('{{1}} = el nombre de la comercial', t.components[0].parameters[0].text === 'Carmen');
-const [, p2, p3, p4] = t.components[0].parameters.map(p => p.text);
-ck('cuatro campos, ninguno con saltos de linea (Meta los rechaza)', t.components[0].parameters.length === 4
-   && [p2, p3, p4].every(x => x && !/[\n\t]/.test(x) && !/ {5,}/.test(x)), JSON.stringify([p2, p3, p4]).slice(0, 120));
-ck('{{2}} tipo: viene del asistente de WhatsApp, que es y la cita',
-   p2 === '💬 ASISTENTE WHATSAPP · VISITA AGENDADA · viernes 2 de octubre a las 17:00', p2);
-ck('{{3}} el cliente y el inmueble', p3 === 'Jaime +34600000001 · Inmueble BN-1547-V', p3);
-ck('{{4}} el resumen y lo que tiene que hacer', /seis meses/.test(p4) && /Confírmale la visita$/.test(p4), p4);
-const boton = t.components[1];
-ck('boton "Abrir chat" a la conversacion', boton.type === 'button' && boton.sub_type === 'url' && boton.index === '0'
-   && boton.parameters[0].text === 'conversations/1', JSON.stringify(boton));
-ck('Carmen y Paco reciben lo mismo', JSON.stringify(aPaco.meta_body.template.components[0].parameters.slice(1))
-   === JSON.stringify(t.components[0].parameters.slice(1)) && JSON.stringify(aPaco.meta_body.template.components[1]) === JSON.stringify(boton));
-ck('el aviso en una linea (lo que se apunta) sigue llevando todo, con el enlace al chat',
-   ['2 de octubre', 'Jaime', '+34600000001', 'seis meses', 'Confírmale la visita',
-    'panel-casa-agencia.serversvisionarius.com/app/accounts/1/conversations/1'].every(x => r.aviso.includes(x)), r.aviso);
+const p2 = t.components[0].parameters[1].text;
+ck('{{2}} en UNA linea (Meta rechaza saltos de linea)', !/[\n\t]/.test(p2) && !/ {5,}/.test(p2), p2.slice(0, 80));
+ck('{{2}} empieza diciendo que viene del asistente de WhatsApp', p2.startsWith('💬 ASISTENTE WHATSAPP · VISITA AGENDADA'), p2.slice(0, 50));
+ck('{{2}} dice que tiene que hacer', /Confírmale la visita/.test(p2));
+ck('{{2}} lleva la cita, el cliente y el resumen',
+   ['2 de octubre', 'Jaime', '+34600000001', 'seis meses'].every(x => p2.includes(x)), p2);
+ck('{{2}} lleva el enlace al chat',
+   p2.includes('panel-casa-agencia.serversvisionarius.com/app/accounts/1/conversations/1'));
+ck('Carmen y Paco reciben el mismo texto', aPaco.meta_body.template.components[0].parameters[1].text === p2);
 {
-  const m = wa('aviso_preparar.js', inp([{ json: { accion: 'AVISO', resumen: 'Queja por la firma' } }]))[0].json.envios[0].meta_body.template;
-  ck('sin cliente ni conversacion: ningun campo vacio y el boton va al panel',
-     m.components[0].parameters.every(p => String(p.text).trim()) && m.components[0].parameters[2].text === 'sin datos del cliente'
+  // aviso_interno (por campos y con boton): lista para cuando Meta la de por utilidad
+  const CFG_INT = CFG.replace("aviso:    { nombre: 'plantilla_aviso',     idioma: 'en' },",
+                              "aviso: { nombre: 'aviso_interno', idioma: 'es', por_campos: true },");
+  ck('(la configuracion de prueba de aviso_interno se aplica)', CFG_INT !== CFG);
+  const waInt = (f, $input, $) => correr(CFG_INT + '\n' + fs.readFileSync(B + 'wa/' + f, 'utf8'), $input, $);
+  const ri = waInt('aviso_preparar.js', inp([{ json: ENTRADA_AVISO }]))[0].json;
+  const ti = ri.envios[0].meta_body.template;
+  const [, q2, q3, q4] = ti.components[0].parameters.map(x => x.text);
+  ck('aviso_interno: en espanol, cuatro campos sin saltos de linea', ti.name === 'aviso_interno' && ti.language.code === 'es'
+     && ti.components[0].parameters.length === 4 && [q2, q3, q4].every(x => x && !/[\n\t]/.test(x) && !/ {5,}/.test(x)),
+     JSON.stringify([q2, q3, q4]).slice(0, 120));
+  ck('aviso_interno {{2}} tipo: de donde viene, que es y la cita',
+     q2 === '💬 ASISTENTE WHATSAPP · VISITA AGENDADA · viernes 2 de octubre a las 17:00', q2);
+  ck('aviso_interno {{3}} el cliente y el inmueble', q3 === 'Jaime +34600000001 · Inmueble BN-1547-V', q3);
+  ck('aviso_interno {{4}} el resumen y lo que tiene que hacer', /seis meses/.test(q4) && /Confírmale la visita$/.test(q4), q4);
+  const boton = ti.components[1];
+  ck('aviso_interno: boton "Abrir chat" a la conversacion', boton.type === 'button' && boton.sub_type === 'url'
+     && boton.index === '0' && boton.parameters[0].text === 'conversations/1', JSON.stringify(boton));
+  ck('aviso_interno: Carmen y Paco reciben lo mismo', JSON.stringify(ri.envios[1].meta_body.template.components[0].parameters.slice(1))
+     === JSON.stringify(ti.components[0].parameters.slice(1)));
+  const m = waInt('aviso_preparar.js', inp([{ json: { accion: 'AVISO', resumen: 'Queja por la firma' } }]))[0].json.envios[0].meta_body.template;
+  ck('aviso_interno sin cliente ni conversacion: ningun campo vacio y el boton va al panel',
+     m.components[0].parameters.every(x => String(x.text).trim()) && m.components[0].parameters[2].text === 'sin datos del cliente'
      && m.components[1].parameters[0].text === 'dashboard', JSON.stringify(m.components));
 }
 ck('pone 3-agendada_ia', r.etiquetas === '3-agendada_ia', r.etiquetas);
