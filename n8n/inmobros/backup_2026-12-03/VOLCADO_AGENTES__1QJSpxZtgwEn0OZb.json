@@ -1,0 +1,311 @@
+{
+ "id": "1QJSpxZtgwEn0OZb",
+ "name": "VOLCADO_AGENTES",
+ "active": false,
+ "nodes": [
+  {
+   "id": "f3e18f3f-7684-4ab0-8cb4-5a43b736c0f9",
+   "name": "AgenteDelInmueble",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    144,
+    0
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/usuarios/?id={{ $json.keyagente }}",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "d902a213-f00f-449d-a259-c2e6b2121786",
+   "name": "When clicking ‘Execute workflow’",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    -720,
+    0
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "d15e423f-de3c-4ac7-ab3b-44dc3ae0e84c",
+   "name": "ExtraerIDagenteunicos",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    -432,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT DISTINCT (datos->>'keyagente')::INTEGER AS keyagente\nFROM cache_inmuebles\nWHERE datos->>'keyagente' IS NOT NULL\n  AND datos->>'keyagente' != '0'\nORDER BY keyagente;",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "822c3a52-a24d-4c36-8fac-de87fdeb5cae",
+   "name": "Loop Over Items",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    -144,
+    0
+   ],
+   "parameters": {
+    "options": {}
+   }
+  },
+  {
+   "id": "4cea3202-c9c3-4c5c-9ee4-a1624cb46ab8",
+   "name": "PrepararAgente",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    384,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const a = $input.first().json;\n\nif (!a.id) {\n  return [{ json: { _skip: true } }];\n}\n\nreturn [{\n  json: {\n    keyagente:    a.id,\n    nombre:       a.nombre      ?? null,\n    apellidos:    a.apellidos   ?? null,\n    email:        a.email       ?? null,\n    telefono:     a.telefono1   ?? null,\n    activo:       a.desactivar === 0,\n    sincronizado: new Date().toISOString()\n  }\n}];"
+   }
+  },
+  {
+   "id": "c924ea32-7365-4388-9194-7a113eb54fc9",
+   "name": "InsertarActualizarAgentes",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    608,
+    0
+   ],
+   "parameters": {
+    "operation": "upsert",
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "cache_agentes",
+     "mode": "list",
+     "cachedResultName": "cache_agentes"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "activo": "={{ $json.activo }}",
+      "keyagente": "={{ $json.keyagente }}",
+      "nombre": "={{ $json.nombre }}",
+      "apellidos": "={{ $json.apellidos }}",
+      "email": "={{ $json.email }}",
+      "telefono": "={{ $json.telefono }}",
+      "sincronizado": "={{ $json.sincronizado }}"
+     },
+     "matchingColumns": [
+      "keyagente"
+     ],
+     "schema": [
+      {
+       "id": "keyagente",
+       "displayName": "keyagente",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "removed": false
+      },
+      {
+       "id": "nombre",
+       "displayName": "nombre",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": false
+      },
+      {
+       "id": "apellidos",
+       "displayName": "apellidos",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": false
+      },
+      {
+       "id": "email",
+       "displayName": "email",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": false
+      },
+      {
+       "id": "telefono",
+       "displayName": "telefono",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": false
+      },
+      {
+       "id": "activo",
+       "displayName": "activo",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "boolean",
+       "canBeUsedToMatch": false
+      },
+      {
+       "id": "sincronizado",
+       "displayName": "sincronizado",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "dateTime",
+       "canBeUsedToMatch": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "c65e1f2b-579a-4be2-8fe4-7b200ce9d282",
+   "name": "Wait",
+   "webhookId": "7f5a68ef-87a9-4875-8c3c-856b0b546f87",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    816,
+    0
+   ],
+   "parameters": {
+    "amount": 3
+   }
+  }
+ ],
+ "connections": {
+  "AgenteDelInmueble": {
+   "main": [
+    [
+     {
+      "node": "PrepararAgente",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "When clicking ‘Execute workflow’": {
+   "main": [
+    [
+     {
+      "node": "ExtraerIDagenteunicos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ExtraerIDagenteunicos": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loop Over Items": {
+   "main": [
+    [],
+    [
+     {
+      "node": "AgenteDelInmueble",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "PrepararAgente": {
+   "main": [
+    [
+     {
+      "node": "InsertarActualizarAgentes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "InsertarActualizarAgentes": {
+   "main": [
+    [
+     {
+      "node": "Wait",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wait": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T11:46:57.319Z"
+}

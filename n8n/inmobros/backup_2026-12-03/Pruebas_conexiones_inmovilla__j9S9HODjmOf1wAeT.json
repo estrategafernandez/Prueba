@@ -1,0 +1,821 @@
+{
+ "id": "j9S9HODjmOf1wAeT",
+ "name": "Pruebas conexiones inmovilla",
+ "active": false,
+ "nodes": [
+  {
+   "id": "d15aa220-d788-41d0-8399-772b6d1686ed",
+   "name": "HTTP Request",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://procesos.inmovilla.com/api/v1/propiedades/?listado",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Content-Type",
+       "value": "application/x-www-form-urlencoded"
+      },
+      {
+       "name": "Cookie",
+       "value": "PHPSESSID=5619522e7041dff03df5ef0f0bc9ae9a"
+      }
+     ]
+    },
+    "sendBody": true,
+    "contentType": "form-urlencoded",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "tipo",
+       "value": "buscador"
+      },
+      {
+       "name": "subtipo",
+       "value": "click.buscadorAntiguo-demandas"
+      },
+      {
+       "name": "soyjajax",
+       "value": "1"
+      },
+      {
+       "name": "mid",
+       "value": "1152.212036.2026224-23_14_31.2026"
+      },
+      {
+       "name": "id_pestanya",
+       "value": "212036_1774387470"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "f54d86df-f3ae-426f-813f-5f5fb5b1c1ef",
+   "name": "When clicking ‘Execute workflow’",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    -384,
+    864
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "8300bc48-7b04-4405-a57a-8fdfd8f1e35a",
+   "name": "LEADS",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    16,
+    832
+   ],
+   "parameters": {
+    "url": "https://procesos.inmovilla.com/api/v1/propiedades/?leads",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "dateStart",
+       "value": "2026-06-01 09:00:00"
+      },
+      {
+       "name": "dateEnd",
+       "value": "2026-06-16 23:59:00"
+      },
+      {
+       "name": "page",
+       "value": "1"
+      }
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "cb9a9c70-6182-47d3-9e99-e03a9d8685da",
+   "name": "CLIENTE",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    16,
+    1072
+   ],
+   "parameters": {
+    "url": "https://procesos.inmovilla.com/api/v1/clientes/buscar/?telefono=686643673",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "5e3817e2-cae2-4312-aafc-44411b1e362a",
+   "name": "CLIENTE1",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    0,
+    208
+   ],
+   "parameters": {
+    "url": "https://procesos.inmovilla.com/api/v1/clientes/?cod_cli=55647972",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "dateStart",
+       "value": "2025-01-01 00:00:00"
+      },
+      {
+       "name": "dateEnd",
+       "value": "2026-03-24 23:59:00"
+      },
+      {
+       "name": "page",
+       "value": "109"
+      }
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "c0ca0577-19f2-4ff4-a352-430392fa4346",
+   "name": "LISTADO_PROPIEDADES",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    16,
+    608
+   ],
+   "parameters": {
+    "url": "https://procesos.inmovilla.com/api/v1/propiedades/?listado",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "c88ca163-e543-45c7-aa90-81b97fb24959",
+   "name": "CONSULTA_UNA_PROPIEDAD",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    304,
+    832
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/propiedades/?cod_ofer=28622199\n",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "da8349b5-d3fd-4cb9-9d05-8ef69c02dcb5",
+   "name": "LEADS1",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    -304,
+    608
+   ],
+   "parameters": {
+    "url": "https://procesos.inmovilla.com/api/v1/seguimiento/11152/",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "7e5b5a40-41f8-46bd-8590-c0a6b81104ef",
+   "name": "Loop Over Items",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    960,
+    560
+   ],
+   "parameters": {
+    "options": {}
+   }
+  },
+  {
+   "id": "157c5d5a-3cea-4f3c-a06d-9ebe433e1d9b",
+   "name": "Insert row",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "position": [
+    1280,
+    576
+   ],
+   "parameters": {
+    "dataTableId": {
+     "__rl": true,
+     "value": "Jbfz3isFeSW5CJpG",
+     "mode": "list",
+     "cachedResultName": "REMAX",
+     "cachedResultUrl": "/projects/yqnm5uRZtBLuPzaN/datatables/Jbfz3isFeSW5CJpG"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Nombre": "="
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "Nombre",
+       "displayName": "Nombre",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "Telefono",
+       "displayName": "Telefono",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "Referencia",
+       "displayName": "Referencia",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "Hora_entrada",
+       "displayName": "Hora_entrada",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      },
+      {
+       "id": "Descripcion_idealista",
+       "displayName": "Descripcion_idealista",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "readOnly": false,
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "0a144eae-df27-47cf-af6d-ea96ed585dea",
+   "name": "EXTRA PROPIEDAD",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    624,
+    864
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/propiedades/?extrainfo&cod_ofer=28622199",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "edd07f3d-f307-4ee5-a5af-de362b97ebf0",
+   "name": "COGERZONA",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    -560,
+    -560
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/enums/?zonas={{ $json.key_loca }}",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "f9217f2b-daf9-4b5a-9179-19e4b95c8519",
+   "name": "DatosEstáticosInmuebles",
+   "disabled": true,
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    -320,
+    -560
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/enums/?tipos",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "407f9398-5b14-4c88-bd99-944f97bf48ec",
+   "name": "CatalogoInmueblesVblesEstáticas",
+   "disabled": true,
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    -48,
+    -560
+   ],
+   "parameters": {
+    "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.myNewField = 1;\n}\n\nreturn $input.all();"
+   }
+  },
+  {
+   "id": "4d55ca7a-def9-4b8c-8f27-0e0309aec3e6",
+   "name": "AgenteDelInmueble",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    240,
+    -544
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/usuarios/?id=181115",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "0ddc23f0-02c8-4c0d-9036-a507da55e00b",
+   "name": "LISTADO TODOS",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    16,
+    -368
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/propiedades/?listado",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "83417c6a-4383-42ab-9661-34024c956faa",
+   "name": "Limit",
+   "type": "n8n-nodes-base.limit",
+   "typeVersion": 1,
+   "position": [
+    208,
+    -368
+   ],
+   "parameters": {
+    "maxItems": 100
+   }
+  },
+  {
+   "id": "0631eb7b-710c-49ff-837c-3364361220dc",
+   "name": "COGERCIUDADES",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    -832,
+    -560
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/enums/?ciudades=724",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "2ce249b3-c4dc-42dd-89bd-c9f61a119da8",
+   "name": "Remove Duplicates",
+   "type": "n8n-nodes-base.removeDuplicates",
+   "typeVersion": 2,
+   "position": [
+    656,
+    -352
+   ],
+   "parameters": {
+    "compare": "selectedFields",
+    "fieldsToCompare": "key_loca",
+    "options": {}
+   }
+  },
+  {
+   "id": "d024e6ee-e1b2-43b3-b736-1fb9358eee94",
+   "name": "CONSULTA_UNA_PROPIEDAD1",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    432,
+    -352
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/propiedades/?cod_ofer={{ $json.cod_ofer }}\n",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "6c8782b1-5de9-470d-b972-28feef71aac8",
+   "name": "Filter",
+   "type": "n8n-nodes-base.filter",
+   "typeVersion": 2.3,
+   "position": [
+    880,
+    48
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "8dc2575a-97f1-44e4-9abd-6a879ee63b9a",
+       "leftValue": "={{ $json.key_zona }}",
+       "rightValue": "={{ $('LISTADO TODOS').item.json.key_zona }}",
+       "operator": {
+        "type": "number",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "230c485f-b32f-499f-8ff2-becb02965f18",
+   "name": "Split Out",
+   "type": "n8n-nodes-base.splitOut",
+   "typeVersion": 1,
+   "position": [
+    656,
+    48
+   ],
+   "parameters": {
+    "fieldToSplitOut": "[\"106199\"]",
+    "options": {}
+   }
+  },
+  {
+   "id": "b2565763-6daa-4fc7-a471-ad73b4baf84d",
+   "name": "MontarCaracteristicasInmueble",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1104,
+    48
+   ],
+   "parameters": {
+    "jsCode": "/**\n * Catálogos Inmovilla (Apinmo) — mapas código → nombre.\n * Datos de referencia estáticos. Pégalo al principio de tu Code node traductor.\n * Generado a partir de los endpoints de \"tipos\" de Inmovilla.\n */\n\n// Mapa campo del inmueble → catálogo que lo resuelve.\n// (Nota: cocina_inde y electro NO son booleanos, son códigos de catálogo.)\nconst CAMPO_CATALOGO = {\n  key_tipo: 'key_tipo', keycalefa: 'keycalefa', keysuelo: 'keysuelo',\n  keyvista: 'keyvista', keyori: 'keyori', conservacion: 'conservacion',\n  keycarpin: 'keycarpin', keycarpinext: 'keycarpinext', keyagua: 'keyagua',\n  keyelectricidad: 'keyelectricidad', keyfachada: 'keyfachada', keytecho: 'keytecho',\n  keycalle: 'keycalle', cocina_inde: 'cocina_inde', electro: 'electro',\n  keyacci: 'keyacci', estadoficha: 'estadoficha', tgascom: 'tgascom',\n  eninternet: 'eninternet', destacado: 'destacado',\n};\n\nconst CATALOGOS = {\n  key_tipo: {\n    199: \"Adosado\",\n    299: \"Bungalow\",\n    399: \"Casa\",\n    499: \"Chalet\",\n    599: \"Cortijo\",\n    699: \"Hacienda\",\n    799: \"Inmueble singular\",\n    899: \"Masía\",\n    999: \"Pareado\",\n    1099: \"Torre\",\n    1199: \"Despacho\",\n    1299: \"Local comercial\",\n    1399: \"Oficina\",\n    1499: \"Albergue\",\n    1599: \"Almacén\",\n    1699: \"Edificio\",\n    1799: \"Fábrica\",\n    1899: \"Hostal\",\n    1999: \"Hotel\",\n    2099: \"Nave industrial\",\n    2199: \"Amarre\",\n    2299: \"Bodega\",\n    2399: \"Garaje\",\n    2499: \"Lagar\",\n    2599: \"Parking\",\n    2699: \"Trastero\",\n    2799: \"Apartamento\",\n    2899: \"Ático\",\n    2999: \"Dúplex\",\n    3099: \"Estudio\",\n    3199: \"Habitación\",\n    3299: \"Loft\",\n    3399: \"Piso\",\n    3499: \"Planta baja\",\n    3599: \"Tríplex\",\n    3699: \"Finca rústica\",\n    3799: \"Monte\",\n    3899: \"Solar\",\n    3999: \"Terreno industrial\",\n    4099: \"Terreno rural\",\n    4199: \"Terreno urbano\",\n    4399: \"Ático Dúplex\",\n    4499: \"Negocio\",\n    4599: \"Casa de campo\",\n    4699: \"Buhardilla\",\n    4799: \"Semiatico\",\n    4899: \"Entresuelo\",\n    4999: \"Villa\",\n    5099: \"Parcela\",\n    5199: \"Quad\",\n    5299: \"Sótano\",\n    5399: \"Kiosko\",\n    5499: \"Bungalow Planta Alta\",\n    5699: \"Castillo\",\n    5799: \"Casa Cueva\",\n    5999: \"Casa de madera\",\n    6099: \"Caserío\",\n    6199: \"Casa Solar\",\n    6299: \"Casa de Pueblo\",\n    6399: \"Casita Agrícola\",\n    6499: \"Villa de Lujo\",\n    6599: \"Casa Terrera\",\n    6699: \"Pazo\",\n    6799: \"Camping\",\n    6899: \"Casa de piedra\",\n    7099: \"Cabaña\",\n    7199: \"Cuadra\",\n    7299: \"Pajar\",\n    7399: \"Invernadero\",\n    7499: \"Bungalow Planta Baja\",\n    7599: \"Casa con terreno\",\n    7699: \"Barraca\",\n    7799: \"Bar\",\n    7899: \"Restaurante\",\n    7999: \"Cafeteria\",\n    8299: \"Discoteca\",\n    8699: \"Olivar\",\n    8799: \"Tierra Calma\",\n    8899: \"Huerta\",\n    8999: \"Viñedo\",\n    9099: \"Terreno urbanizable\",\n    9199: \"Parking de moto\",\n    9499: \"Vivienda sobre almacén\",\n    9599: \"Complejo Turístico\",\n    9699: \"Piso Único\",\n    9799: \"Nicho\",\n    9899: \"Pub\",\n    9999: \"Molino\",\n    10099: \"Merendero\",\n    10199: \"Gasolinera\",\n    10299: \"Entreplanta\",\n    10399: \"Campo de Golf\",\n    10499: \"Vivienda sobre Local\",\n    10799: \"Semisótano\",\n    10999: \"Terreno Rústico\",\n    11099: \"Finca Agrícola\",\n    11199: \"Finca Ganadera\",\n    11299: \"Finca Cinegética\",\n    11399: \"Finca de Recreo\",\n    11499: \"Almazara\",\n    11599: \"Hotel Rural\",\n    11699: \"Casa Rural\",\n    11799: \"Nave logística\",\n    11899: \"Finca con Huerto\",\n    11999: \"Centro Comercial\",\n    20099: \"Mansion\",\n    20199: \"Finca Mediterranea\",\n    20299: \"Alquería\",\n    20399: \"Coto de Caza\",\n    20499: \"Riad\",\n    20599: \"Finca Urbana\",\n    20699: \"Residencia\",\n    20899: \"Solar Plurifamiliar\",\n    20999: \"Sobreático\",\n    21199: \"Casa Tipo Dúplex\",\n    21299: \"Caserón\",\n    21399: \"Palacio\"\n  },\n  keyacci: {\n    1: \"Vender\",\n    2: \"Alquilar\",\n    3: \"Traspasar\",\n    4: \"Vender o Alquilar\",\n    5: \"Traspasar y Vender\",\n    6: \"Traspasar y Alquilar\",\n    7: \"Traspasar, Vender o Alquilar\",\n    9: \"Alquiler Vacacional\",\n    10: \"Permuta\",\n    11: \"Nuda propiedad\",\n    13: \"1. Venta\",\n    14: \"Vender en Rentabilidad (con Inquilino)\",\n    15: \"Alquiler con Opcion a Compra\",\n    16: \"2. Alquiler\",\n    17: \"3. Combinada\",\n    18: \"4. Traspaso\",\n    19: \"Ocupado ilegalmente\",\n    20: \"Alquiler de Temporada\"\n  },\n  keycalefa: {\n    0: \"No tiene\",\n    1: \"No tiene calefacción\",\n    2: \"Otra calefacción\",\n    3: \"Carbón y leña\",\n    4: \"Gas propano\",\n    5: \"Eléctrica\",\n    6: \"Eléctrica acumuladores\",\n    7: \"Bomba de calor\",\n    8: \"Individual Gasoleo\",\n    9: \"Central\",\n    10: \"Central con contador\",\n    11: \"Gas natural\",\n    12: \"Suelo Radiante\",\n    13: \"Pellets\",\n    14: \"Chimenea\",\n    15: \"Acumuladores\",\n    16: \"Radiadores calor azul\",\n    17: \"Aerotermia\",\n    18: \"Geotermia\",\n    19: \"Radiadores\",\n    20: \"Biomasa\",\n    21: \"Central con contador individual\",\n    22: \"Pre-instalación Gas Natural\",\n    23: \"Por conducto con máquina instalada\",\n    24: \"Preinstalación por conducto\",\n    25: \"Split en pared\",\n    26: \"Eléctrica bajo consumo\",\n    27: \"Gasoil\",\n    28: \"Placas Solares\",\n    29: \"Preinstalación Gasoil\"\n  },\n  keycarpin: {\n    0: \"No tiene\",\n    1: \"Aluminio\",\n    2: \"Madera\",\n    3: \"PVC\",\n    4: \"Pino\",\n    5: \"Haya\",\n    6: \"Roble\",\n    7: \"Bubinga\",\n    8: \"Sapeli\",\n    9: \"Cristal\",\n    10: \"Cedro\",\n    11: \"Macizas\",\n    12: \"Lacado blanco\",\n    13: \"Cerezo\",\n    14: \"Nogal\",\n    15: \"Norte\",\n    16: \"Wengué\",\n    17: \"Vitacola\",\n    18: \"Embero\",\n    19: \"Metálica\"\n  },\n  keycarpinext: {\n    0: \"No tiene\",\n    1: \"Aluminio\",\n    2: \"Aluminio Lacado\",\n    3: \"PVC\",\n    4: \"Madera\",\n    5: \"Hierro\",\n    6: \"Climalit\",\n    7: \"Doble Cristal\",\n    8: \"Insonorizadas\",\n    9: \"Aluminio / Climalit\",\n    10: \"Madera / Climalit\",\n    11: \"PVC / Climalit\",\n    12: \"Aluminio-Madera\",\n    13: \"Doble Ventana\",\n    14: \"Aluminio Rotura Puente Térmico\",\n    15: \"PVC Rotura Puente Térmico\"\n  },\n  destacado: {\n    1: \"Destacado\",\n    2: \"Destacado Estrella\"\n  },\n  estadoficha: {\n    1: \"Libre\",\n    2: \"Alquilada\",\n    3: \"Vendida\",\n    4: \"Señalizada\",\n    5: \"No Libre\",\n    6: \"Traspaso\",\n    7: \"Reservado\",\n    8: \"En Trámites\",\n    9: \"Sólo Seguimiento\",\n    10: \"Alquilada por Otros\",\n    11: \"Vendida por Otros\",\n    12: \"Solo Publicar\",\n    13: \"Alquilada MLS\",\n    14: \"Vendida MLS\",\n    15: \"Okupada\",\n    16: \"Alquiler Social\",\n    17: \"Tapiada\",\n    18: \"Ofertada\",\n    19: \"Contrato Arras\",\n    20: \"Fin de Encargo\",\n    21: \"Vendida Particular\",\n    22: \"Alquilada Particular\",\n    23: \"Descartada\",\n    32: \"Es inmobiliaria\",\n    34: \"Sin Revisar\",\n    35: \"Fuera de Mercado\",\n    36: \"Descartado\",\n    37: \"Ya No Venden\",\n    38: \"Ya No Alquilan\",\n    40: \"Reservada MLS\",\n    41: \"Ofertada MLS\",\n    42: \"Pendiente de Firma\",\n    43: \"Fuera de Mercado\"\n  },\n  keyelectricidad: {\n    0: \"No tiene\",\n    1: \"380V\",\n    2: \"Nueva\",\n    3: \"Reformada\",\n    4: \"220V\",\n    5: \"Obsoleta\",\n    6: \"Placas solares-220V\"\n  },\n  eninternet: {\n    0: \"No Publicar\",\n    1: \"Publicar web y portales\",\n    2: \"Publicar en Web\",\n    3: \"Publicar en portales\"\n  },\n  conservacion: {\n    0: \"Ninguno\",\n    5: \"Para reformar\",\n    10: \"De origen\",\n    15: \"Reformar Parcialmente\",\n    20: \"Entrar a vivir\",\n    30: \"Buen estado\",\n    40: \"Semireformado\",\n    50: \"Reformado\",\n    60: \"Seminuevo\",\n    70: \"Nuevo\",\n    80: \"Obra Nueva\",\n    90: \"En construcción\",\n    100: \"En proyecto\"\n  },\n  keyfachada: {\n    0: \"Sin Garaje\",\n    1: \"Garaje Opcional\",\n    2: \"Garaje Incluido\",\n    3: \"Ladrillo\",\n    4: \"Piedra\",\n    5: \"Prefabricado Hormigon\",\n    6: \"Cotegran\",\n    7: \"Chapa en parte alta\",\n    8: \"Cristal\",\n    9: \"Monocapa\",\n    10: \"Poliespan\",\n    11: \"Bloque\",\n    12: \"Mármol\",\n    13: \"Ventilada Metálica\",\n    14: \"Revoque\",\n    15: \"Plaqueta\",\n    16: \"Regia\",\n    17: \"Estructura de Hormigón\",\n    18: \"Estructura de Madera\",\n    19: \"Estructura Mixta\",\n    20: \"Enfoscada\",\n    21: \"Pintada\",\n    22: \"Rehabilitada\",\n    23: \"Ventilada\",\n    24: \"Aislamiento SATE\"\n  },\n  keyori: {\n    0: \"No tiene\",\n    1: \"Norte\",\n    2: \"Sur\",\n    3: \"Este\",\n    4: \"Oeste\",\n    5: \"Noroeste\",\n    6: \"Suroeste\",\n    7: \"Este Oeste\",\n    8: \"Sureste\",\n    9: \"Norte Sur\",\n    10: \"Noreste\"\n  },\n  keysuelo: {\n    0: \"No tiene\",\n    1: \"Mármol\",\n    2: \"Tarima Flotante\",\n    3: \"Parquet\",\n    4: \"Granito\",\n    5: \"Cerámico\",\n    6: \"Porcelana\",\n    7: \"Gres\",\n    8: \"Terrazo\",\n    9: \"Madera\",\n    10: \"Acrilico\",\n    11: \"Arcilla\",\n    12: \"Hidráulico\",\n    13: \"Bambú\",\n    14: \"Cemento\",\n    15: \"Sintasol\",\n    16: \"Hormigón\",\n    17: \"Técnico\",\n    18: \"Gres y tarima flotante\",\n    19: \"Gres y parquet\",\n    20: \"Cristal y monocapa\",\n    21: \"Mosaico\",\n    22: \"Tarima\",\n    23: \"Gres porcelánico\",\n    24: \"Rústico\",\n    25: \"Moqueta\",\n    26: \"Baldosa\",\n    27: \"Plaqueta\",\n    28: \"Vinilo\",\n    29: \"Piedra\",\n    30: \"Laminado\",\n    31: \"Corcho\",\n    32: \"Linoleo\",\n    33: \"Zirconio\",\n    34: \"Microcemento\",\n    35: \"Cemento Pulido\"\n  },\n  keytecho: {\n    0: \"No tiene\",\n    1: \"En bruto\",\n    2: \"Ceramico\",\n    3: \"Escayola\",\n    4: \"Desmontable\",\n    5: \"Artwinds\",\n    6: \"Uralita\",\n    7: \"Aislado\",\n    8: \"Sandwich\",\n    9: \"Armstrong\",\n    10: \"Poliespan\",\n    11: \"Alumisol\"\n  },\n  tgascom: {\n    0: \"No tiene\",\n    1: \"Mensual\",\n    2: \"Bimestral\",\n    3: \"Trimestral\",\n    4: \"Cuatrimestral\",\n    6: \"Semestral\",\n    12: \"Anual\",\n    24: \"Bienal\"\n  },\n  keyagua: {\n    0: \"No tiene\",\n    1: \"No Tiene\",\n    2: \"Central\",\n    3: \"Termo Eléctrico\",\n    4: \"Calentador Butano\",\n    5: \"Gas Natural\",\n    6: \"Gas Propano\",\n    7: \"Gasoil\",\n    8: \"Gas Ciudad\",\n    9: \"Placas Solares\",\n    10: \"Biomasa\",\n    11: \"Aerotermia\",\n    12: \"Geotermia\",\n    13: \"Central con contador individual\",\n    14: \"Pellets\",\n    15: \"Bomba de calor\"\n  },\n  keycalle: {\n    0: \"No tiene\",\n    1: \"Alameda\",\n    2: \"Autopista\",\n    3: \"Autovía\",\n    4: \"Avenida\",\n    5: \"Bulevar\",\n    6: \"Calle\",\n    7: \"Carrer\",\n    8: \"Camino\",\n    9: \"Carretera\",\n    10: \"Glorieta\",\n    11: \"Paseo\",\n    12: \"Plaza\",\n    13: \"Pasaje\",\n    14: \"Rambla\",\n    15: \"Ronda\",\n    16: \"Sector\",\n    17: \"Travesía\",\n    18: \"Partida\",\n    19: \"Urbanización\",\n    20: \"Poligono\",\n    21: \"Canton\",\n    22: \"Callizo\",\n    23: \"Lugar\",\n    24: \"Vía\",\n    25: \"Barrio\",\n    26: \"Bajada\",\n    27: \"Vereda\",\n    28: \"Grupo\",\n    29: \"Ribera\",\n    30: \"Particular\",\n    31: \"Subida\",\n    32: \"Rúa\",\n    33: \"Praza\",\n    34: \"Camiño\",\n    35: \"Callejón\",\n    36: \"Avinguda\",\n    37: \"Gran Vía\",\n    38: \"Prolongación\",\n    39: \"Cuesta\",\n    40: \"Carril\",\n    41: \"Paraje\",\n    42: \"Passeig\",\n    43: \"Plaça\",\n    44: \"Senda\",\n    45: \"Explanada\",\n    46: \"Aptos.\",\n    47: \"Diseminado\",\n    48: \"Parque\",\n    49: \"Camí\",\n    50: \"Costanilla\"\n  },\n  cocina_inde: {\n    0: \"No tiene\",\n    1: \"Independiente\",\n    2: \"Exterior\",\n    3: \"Americana\",\n    4: \"Salón Cocina\",\n    5: \"Francesa\",\n    6: \"Cocina Office\",\n    7: \"Con isla\"\n  },\n  electro: {\n    0: \"No tiene\",\n    1: \"Equipada\",\n    2: \"Vacía\",\n    3: \"Sólo muebles\"\n  },\n  keyvista: {\n    0: \"No tiene\",\n    1: \"Al Mar\",\n    2: \"Montaña\",\n    3: \"A la Playa\",\n    5: \"Al Parque\",\n    6: \"Exterior\",\n    7: \"Patio\",\n    8: \"Avenida\",\n    9: \"Jardín\",\n    10: \"A la calle\",\n    11: \"Al Puerto\",\n    12: \"Centro Comercial\",\n    13: \"A la piscina\",\n    14: \"Colegio\",\n    15: \"Plaza\",\n    16: \"Al golf\",\n    17: \"Interior\",\n    18: \"Despejadas\",\n    19: \"Panorámicas\",\n    20: \"Valle\",\n    21: \"Valle y Montañas\",\n    22: \"A calle peatonal\",\n    23: \"Huerto de Palmeras\",\n    24: \"Al mar y montaña\",\n    25: \"A la bahía\",\n    26: \"Al Río\",\n    27: \"A Viñedos\",\n    28: \"Al Paisaje\",\n    29: \"Al Lago\",\n    30: \"Al Lago y Montañas\"\n  }\n};\n\nfunction resolverCodigo(catalogo, valor) {\n  if (valor === undefined || valor === null || valor === '') return null;\n  const dic = CATALOGOS[catalogo];\n  if (!dic) return `#${valor} (catálogo desconocido)`;\n  const n = Number(valor);\n  const key = Number.isFinite(n) ? n : valor;\n  return dic[key] ?? `#${valor} (código sin traducir)`;\n}\n\nfunction resolverCatalogos(raw) {\n  const out = {};\n  for (const [campo, catalogo] of Object.entries(CAMPO_CATALOGO)) {\n    if (raw[campo] !== undefined) out[campo] = resolverCodigo(catalogo, raw[campo]);\n  }\n  return out;\n}\n\n// ═══════════════════════════════════════════════════════════════════════════\n// n8n · Code node \"MontarCaracteristicasInmueble\"\n// Modo: \"Run Once for All Items\"\n// Entradas:\n//   - Propiedad → nodo CONSULTA_UNA_PROPIEDAD\n//   - Zona      → nodo Filter (la fila del catálogo de zonas ya filtrada)\n// Salida: inmueble (público) + texto_para_agente + _internos\n// (Los catálogos, CAMPO_CATALOGO, resolverCodigo y resolverCatalogos vienen\n//  del bloque de arriba.)\n// ═══════════════════════════════════════════════════════════════════════════\n\n// Flags booleanos: se listan solo los que valen 1.\n// OJO: cocina_inde y electro NO están aquí; son códigos de catálogo.\nconst FLAGS = {\n  ascensor: 'Ascensor', terraza: 'Terraza', balcon: 'Balcón', patio: 'Patio',\n  solarium: 'Solárium', mirador: 'Mirador', galeria: 'Galería', jardin: 'Jardín',\n  trastero: 'Trastero', despensa: 'Despensa', lavanderia: 'Lavandería / lavadero',\n  arma_empo: 'Armarios empotrados', muebles: 'Amueblado', calefaccion: 'Calefacción',\n  bombafriocalor: 'Bomba de frío/calor', chimenea: 'Chimenea',\n  preinstaacc: 'Preinstalación de aire acondicionado',\n  preinsthmusi: 'Preinstalación de hilo musical', puerta_blin: 'Puerta blindada',\n  video_port: 'Videoportero', alarma: 'Alarma', alarmarobo: 'Alarma antirrobo',\n  alarmaincendio: 'Alarma de incendios', cajafuerte: 'Caja fuerte',\n  satelite: 'Antena parabólica', tv: 'TV', linea_tlf: 'Línea telefónica',\n  luz: 'Luz', agua: 'Agua', gasciudad: 'Gas ciudad', descalcificador: 'Descalcificador',\n  jacuzzi: 'Jacuzzi', barbacoa: 'Barbacoa', pergola: 'Pérgola',\n  vallado: 'Parcela vallada', arboles: 'Arbolado', piscina_com: 'Piscina comunitaria',\n  piscina_prop: 'Piscina propia', montacargas: 'Montacargas', salida_humos: 'Salida de humos',\n  urbanizacion: 'En urbanización', vigilancia_24: 'Vigilancia 24h',\n  adaptadominus: 'Adaptado a movilidad reducida', banyo_suite: 'Baño en suite',\n  luminoso: 'Luminoso', diafano: 'Diáfano', esquina: 'En esquina',\n  ojobuey: 'Ojo de buey / claraboya', primera_line: 'Primera línea',\n  vistasalmar: 'Vistas al mar', vistasdespejadas: 'Vistas despejadas',\n  cedula_habitabilidad: 'Cédula de habitabilidad',\n  certificado_aptitud: 'Certificado de aptitud del edificio',\n};\n\nconst ENTORNO = {\n  centrico: 'Céntrico', 'zona de paso': 'Zona de paso', metro: 'Metro', tren: 'Tren',\n  tranvia: 'Tranvía', autobuses: 'Autobuses', centros_comerciales: 'Centros comerciales',\n  supermercados: 'Supermercados', colegios: 'Colegios', 'Cerca de Universidad': 'Universidad',\n  hospitales: 'Hospitales', centrosalud: 'Centro de salud', parques: 'Parques',\n  zonasinfantiles: 'Zonas infantiles', montana: 'Montaña', costa: 'Costa', golf: 'Golf',\n};\n\n// Utilidades\nconst esVerdadero = (v) => v === 1 || v === '1' || v === true;\nconst num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };\nconst eur = (v) => { const n = num(v); return n > 0 ? new Intl.NumberFormat('es-ES').format(n) + ' €' : null; };\nconst limpiarTexto = (t) => (t || '')\n  .replace(/~+/g, '\\n\\n').replace(/\\r/g, '')\n  .replace(/[ \\t]+\\n/g, '\\n').replace(/\\n{3,}/g, '\\n\\n').trim();\nconst listaFlags = (raw, dic) => Object.entries(dic)\n  .filter(([k]) => esVerdadero(raw[k])).map(([, l]) => l);\n\n// Limpia valores de catálogo \"vacíos\" para no meter ruido en la salida pública.\nconst VACIOS = new Set(['No tiene', 'No Tiene', 'Ninguno']);\nconst limpioCat = (v) => (v && !String(v).startsWith('#') && !VACIOS.has(v)) ? v : null;\n\nfunction mapearInmueble(r, zonaNombre) {\n  const cat = resolverCatalogos(r); // traduce todos los keyXXXX de golpe\n\n  const precioVenta = num(r.precioinmo) || num(r.outlet) || num(r.precio);\n  const esAlquiler = num(r.precioalq) > 0;\n\n  const caracteristicas = listaFlags(r, FLAGS);\n  const nParking = num(r.nplazasparking) || num(r.plaza_gara) || num(r.parking);\n  if (nParking > 0) caracteristicas.push(`${nParking} plaza(s) de garaje`);\n  const cercanias = listaFlags(r, ENTORNO);\n\n  const equipamiento = {\n    calefaccion: limpioCat(cat.keycalefa),\n    agua_caliente: limpioCat(cat.keyagua),\n    cocina: limpioCat(cat.cocina_inde),\n    electrodomesticos: limpioCat(cat.electro),\n    suelo: limpioCat(cat.keysuelo),\n    orientacion: limpioCat(cat.keyori),\n    vistas: limpioCat(cat.keyvista),\n    carpinteria_interior: limpioCat(cat.keycarpin),\n    carpinteria_exterior: limpioCat(cat.keycarpinext),\n    fachada: limpioCat(cat.keyfachada),\n    techo: limpioCat(cat.keytecho),\n    instalacion_electrica: limpioCat(cat.keyelectricidad),\n  };\n\n  const inmueble = {\n    referencia: r.ref || null,\n    operacion: esAlquiler ? 'Alquiler' : 'Venta',\n    precio: esAlquiler ? eur(r.precioalq) : eur(precioVenta),\n    titulo: r.tituloes || null,\n    tipo: limpioCat(cat.key_tipo),\n\n    ubicacion: {\n      zona: zonaNombre || null,\n      cp: r.cp || null,\n      coordenadas: (r.latitud && r.longitud)\n        ? { lat: num(r.latitud), lng: num(r.longitud) } : null,\n    },\n\n    superficies: {\n      construida_m2: num(r.m_cons) || null,\n      utiles_m2: num(r.m_utiles) || null,\n      parcela_m2: num(r.m_parcela) || null,\n      terraza_m2: num(r.m_terraza) || null,\n    },\n\n    distribucion: {\n      dormitorios_dobles: num(r.habdobles) || null,\n      habitaciones_campo: num(r.habitaciones) || null, // suele venir a 0 → usar descripción\n      banos: num(r.banyos) || null,\n      aseos: num(r.aseos) || null,\n      planta: r.planta ?? null,\n    },\n\n    estado: {\n      antiguedad_anyo: num(r.antiguedad) || null,\n      conservacion: limpioCat(cat.conservacion),\n    },\n\n    equipamiento,\n\n    energia: {\n      consumo_letra: r.energialetra || null,\n      consumo_valor: num(r.energiavalor) || null,\n      emisiones_letra: r.emisionesletra || null,\n      emisiones_valor: num(r.emisionesvalor) || null,\n    },\n\n    caracteristicas,\n    cercanias,\n\n    multimedia: { num_fotos: num(r.numfotos) || 0, tour_virtual: num(r.tour) > 0 },\n\n    descripcion: limpiarTexto(r.descripciones),\n    descripcion_en: limpiarTexto(r.descripcioningles),\n  };\n\n  const _internos = {\n    direccion_exacta:\n      [limpioCat(cat.keycalle), r.calle, r.numero, r.puerta].filter(Boolean).join(' ').trim() || null,\n    escalera: r.escalera || null,\n    planta: r.planta ?? null,\n    estado_ficha: limpioCat(cat.estadoficha),\n    accion: limpioCat(cat.keyacci),\n    comision_importe: num(r.comision) || null,\n    comision_pct: r.porcen || null,\n    precio_neto_propietario: num(r.precio) || null,\n    ref_catastral: (r.catastro && r.catastro[0] && r.catastro[0].rcatastral) || null,\n    ref_colaborador: r.referenciacol || null,\n    id_oferta: r.cod_ofer || null,\n    calidad_ficha_pct: r.porcentaje_calidad || null,\n    captado_por: r.captadopor || null,\n    contacto: r.contactadopor || null,\n    veces_visto: num(r.numvistos) || null,\n  };\n\n  return { inmueble, _internos };\n}\n\nfunction generarTexto(i) {\n  const L = [];\n  L.push(`FICHA DEL INMUEBLE (ref. ${i.referencia || 's/ref'})`);\n  if (i.tipo) L.push(`Tipo: ${i.tipo}`);\n  L.push(`Operación: ${i.operacion}`);\n  if (i.precio) L.push(`Precio: ${i.precio}`);\n  const loc = [i.ubicacion.zona, i.ubicacion.cp].filter(Boolean).join(' · ');\n  if (loc) L.push(`Ubicación: ${loc}`);\n  if (i.superficies.construida_m2) L.push(`Superficie construida: ${i.superficies.construida_m2} m²`);\n\n  const dist = [];\n  if (i.distribucion.dormitorios_dobles) dist.push(`${i.distribucion.dormitorios_dobles} dormitorios`);\n  if (i.distribucion.banos) dist.push(`${i.distribucion.banos} baños`);\n  if (i.distribucion.aseos) dist.push(`${i.distribucion.aseos} aseos`);\n  if (i.distribucion.planta) dist.push(`planta ${i.distribucion.planta}`);\n  if (dist.length) L.push(`Distribución: ${dist.join(', ')}`);\n\n  if (i.estado.conservacion) L.push(`Estado: ${i.estado.conservacion}`);\n  if (i.estado.antiguedad_anyo) L.push(`Año de construcción: ${i.estado.antiguedad_anyo}`);\n\n  const eq = i.equipamiento;\n  const eqL = [];\n  if (eq.calefaccion) eqL.push(`calefacción ${eq.calefaccion}`);\n  if (eq.agua_caliente) eqL.push(`agua caliente ${eq.agua_caliente}`);\n  if (eq.cocina) eqL.push(`cocina ${eq.cocina}`);\n  if (eq.electrodomesticos) eqL.push(`electrodomésticos ${eq.electrodomesticos}`);\n  if (eq.suelo) eqL.push(`suelo de ${eq.suelo}`);\n  if (eq.orientacion) eqL.push(`orientación ${eq.orientacion}`);\n  if (eq.vistas) eqL.push(`vistas ${eq.vistas}`);\n  if (eqL.length) L.push(`Equipamiento: ${eqL.join(', ')}`);\n\n  if (i.energia.consumo_letra || i.energia.emisiones_letra)\n    L.push(`Certificado energético: consumo ${i.energia.consumo_letra || '—'}, emisiones ${i.energia.emisiones_letra || '—'}`);\n  if (i.caracteristicas.length) L.push(`Características: ${i.caracteristicas.join(', ')}`);\n  if (i.cercanias.length) L.push(`Cercanías: ${i.cercanias.join(', ')}`);\n  if (i.descripcion) L.push(`\\nDescripción:\\n${i.descripcion}`);\n  return L.join('\\n');\n}\n\n// ── Lectura de entradas desde nodos concretos ──\n// Propiedad: nodo CONSULTA_UNA_PROPIEDAD (normaliza por si viene como array)\nconst _propIt = $('LISTADO TODOS').first();\nconst _propJson = _propIt ? _propIt.json : {};\nconst r = Array.isArray(_propJson) ? _propJson[0] : _propJson;\n\n// Zona: nodo Filter. Ajusta el nombre del campo si tu zona usa otra clave.\nconst _zonaIt = $('Filter').first();\nconst _zonaJson = _zonaIt ? _zonaIt.json : {};\nconst zonaNombre = _zonaJson.nombre || _zonaJson.zona || _zonaJson.name || _zonaJson.descripcion || null;\n\nconst { inmueble, _internos } = mapearInmueble(r, zonaNombre);\n\nreturn [{ json: { inmueble, texto_para_agente: generarTexto(inmueble), _internos } }];"
+   }
+  }
+ ],
+ "connections": {
+  "When clicking ‘Execute workflow’": {
+   "main": [
+    [
+     {
+      "node": "LEADS",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loop Over Items": {
+   "main": [
+    [],
+    [
+     {
+      "node": "Insert row",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "LEADS": {
+   "main": [
+    [
+     {
+      "node": "CONSULTA_UNA_PROPIEDAD",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "LISTADO TODOS": {
+   "main": [
+    [
+     {
+      "node": "Limit",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Limit": {
+   "main": [
+    [
+     {
+      "node": "CONSULTA_UNA_PROPIEDAD1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "COGERCIUDADES": {
+   "main": [
+    [
+     {
+      "node": "COGERZONA",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "CONSULTA_UNA_PROPIEDAD1": {
+   "main": [
+    [
+     {
+      "node": "Remove Duplicates",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Filter": {
+   "main": [
+    [
+     {
+      "node": "MontarCaracteristicasInmueble",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Split Out": {
+   "main": [
+    [
+     {
+      "node": "Filter",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T11:47:09.256Z"
+}

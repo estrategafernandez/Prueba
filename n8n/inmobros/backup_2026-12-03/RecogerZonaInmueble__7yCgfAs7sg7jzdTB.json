@@ -1,0 +1,121 @@
+{
+ "id": "7yCgfAs7sg7jzdTB",
+ "name": "RecogerZonaInmueble",
+ "active": false,
+ "nodes": [
+  {
+   "id": "5d63b6f8-ddec-4b79-ab19-f4b8cd9aca5c",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "idciudad",
+       "type": "number"
+      },
+      {
+       "name": "tipo_operacion"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "b29d7b2f-3855-4491-9a52-a8f4c4635dca",
+   "name": "PrepararBusquedaZona",
+   "disabled": true,
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    208,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const body = $input.first().json.body;\nconst texto = $input.first().json.zona || '';\nconst key_loca = $input.first().json.idciudad;\n\nconst stopwords = new Set([\n  'en', 'de', 'la', 'el', 'los', 'las', 'un', 'una', 'zona',\n  'barrio', 'area', 'sector', 'busco', 'quiero', 'cerca', 'por'\n]);\n\nconst palabras = texto\n  .toLowerCase()\n  .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n  .replace(/[^a-z\\s]/g, '')\n  .split(/\\s+/)\n  .filter(p => p.length > 2 && !stopwords.has(p));\n\nreturn [{ json: { palabras, key_loca, texto_original: texto } }];"
+   }
+  },
+  {
+   "id": "d672cf59-38b8-42bb-8ee1-944a39961598",
+   "name": "Buscar zonas",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "alwaysOutputData": true,
+   "position": [
+    416,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT\n  cz.key_zona,\n  cz.zona,\n  COUNT(*) AS num_inmuebles\nFROM cache_zonas cz\nINNER JOIN cache_inmuebles ci ON ci.key_zona = cz.key_zona\nWHERE cz.key_loca = $1::integer\n  AND ci.activo = TRUE\n  AND ci.nodisponible = FALSE\n  AND ci.tipo_operacion IN (\n        CASE WHEN $2::text = 'alquiler' THEN 'alquiler' ELSE 'venta' END,\n        'venta_alquiler'\n      )\nGROUP BY cz.key_zona, cz.zona\nORDER BY cz.zona ASC;",
+    "options": {
+     "queryReplacement": "={{ $json.idciudad }}, {{ $json.tipo_operacion }}"
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "0b9ae9fb-b90a-4582-9eab-95b2a8f434d9",
+   "name": "ProcesarResultadosZona",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    624,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const items = $input.all()\n  .map(i => i.json)\n  .filter(r => r.key_zona != null);\n\nif (items.length === 0) {\n  return [{ json: {\n    encontrado: false,\n    mensaje: 'No hay zonas disponibles para esta ciudad y operación.'\n  }}];\n}\n\n// Construir mapa y lista\nconst zonas = items.map((z, idx) => ({\n  posicion: idx + 1,\n  key_zona: z.key_zona,\n  zona: z.zona\n}));\n\n// Mapa explícito posición→ID para el agente\nconst mapaIds = zonas\n  .map(z => `[${z.posicion}]→${z.key_zona}`)\n  .join(', ');\n\n// Lista solo nombres para mostrar al cliente\nconst listaCliente = zonas\n  .map(z => `${z.posicion}. ${z.zona}`)\n  .join('\\n');\n\n// Ejemplo de uso\nconst ejemplo = zonas.length >= 2\n  ? `Ejemplo: cliente elige \"${zonas[0].posicion} y ${zonas[1].posicion}\" → key_zona=\"${zonas[0].key_zona},${zonas[1].key_zona}\"`\n  : `Ejemplo: cliente elige \"${zonas[0].posicion}\" → key_zona=\"${zonas[0].key_zona}\"`;\n\nreturn [{ json: {\n  encontrado: true,\n  zonas,\n  lista_para_cliente: listaCliente,\n  mapa_ids: mapaIds,\n  instruccion: `MAPA OBLIGATORIO DE IDs (NO mostrar al cliente): ${mapaIds}. Cuando el cliente elija números, extrae sus key_zona de este mapa y construye un string separado por comas. ${ejemplo}. NUNCA uses los números de posición como key_zona.`\n}}];"
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "PrepararBusquedaZona",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "PrepararBusquedaZona": {
+   "main": [
+    [
+     {
+      "node": "Buscar zonas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar zonas": {
+   "main": [
+    [
+     {
+      "node": "ProcesarResultadosZona",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T06:12:46.712Z"
+}

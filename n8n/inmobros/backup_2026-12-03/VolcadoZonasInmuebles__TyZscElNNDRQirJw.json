@@ -1,0 +1,509 @@
+{
+ "id": "TyZscElNNDRQirJw",
+ "name": "VolcadoZonasInmuebles",
+ "active": false,
+ "nodes": [
+  {
+   "id": "6ef4bb2a-4d86-4e85-94b4-5ed8188e35d3",
+   "name": "COGERZONA",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    128,
+    -64
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/enums/?zonas={{ $json.key_loca }}",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "111ce206-996e-4077-973a-441655e74709",
+   "name": "LISTADO_TODOS_INMUEBLES",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    1280,
+    -400
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/propiedades/?listado",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "48ed8ce9-5c55-4145-9a78-9fe6b03f6f28",
+   "name": "When clicking ‘Execute workflow’",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    -640,
+    -32
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "a85439c8-0bbe-4309-b724-7934007deae6",
+   "name": "ExtraerKey_local_Unicos",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1488,
+    -400
+   ],
+   "parameters": {
+    "jsCode": "const items = $input.all();\n\n// Extraer key_loca únicos de todas las propiedades\nconst keyLocaSet = new Set(\n  items\n    .map(i => i.json.key_loca)\n    .filter(Boolean)\n);\n\nreturn [...keyLocaSet].map(key_loca => ({ json: { key_loca } }));"
+   }
+  },
+  {
+   "id": "1b744432-312f-4003-8806-6da1cfb1dd7a",
+   "name": "Execute a SQL query",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    -432,
+    -32
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT DISTINCT key_loca \nFROM cache_inmuebles \nWHERE activo = TRUE \n  AND key_loca IS NOT NULL\nORDER BY key_loca;",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "f0635134-fb0d-4d5f-9f24-a1db10a8381a",
+   "name": "Loop Over Items",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    -224,
+    -32
+   ],
+   "parameters": {
+    "options": {}
+   }
+  },
+  {
+   "id": "255f09e5-a735-4e14-bfcf-0b8f18ba9074",
+   "name": "Code in JavaScript",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    576,
+    -48
+   ],
+   "parameters": {
+    "jsCode": "const resp = $input.item.json;\n\n// La clave del objeto ES el key_loca\nconst key_loca = parseInt(Object.keys(resp)[0]);\nconst zonas = resp[Object.keys(resp)[0]];\n\nif (!Array.isArray(zonas) || zonas.length === 0) {\n  return [{ json: { _skip: true, key_loca } }];\n}\n\nreturn zonas.map(z => ({\n  json: {\n    key_zona:     z.key_zona    ?? null,\n    zona:         z.zona        ?? null,\n    key_loca:     key_loca,\n    ciudad:       null,   // no viene en la respuesta\n    sincronizado: new Date().toISOString()\n  }\n}));"
+   }
+  },
+  {
+   "id": "b59ecd9d-0745-4de3-a884-dc3afb87c431",
+   "name": "Wait",
+   "webhookId": "bce70a5c-d9b4-4e0b-954b-ab835a8aafe3",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1536,
+    0
+   ],
+   "parameters": {
+    "amount": 65
+   }
+  },
+  {
+   "id": "3c4c87f5-6792-44a2-923d-869b5ed647c3",
+   "name": "COGERCIUDADES",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    -192,
+    -640
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/enums/?ciudades=724",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "38bc7277-93cd-48cc-b22e-eb3fafb623cf",
+   "name": "Code in JavaScript1",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    16,
+    -640
+   ],
+   "parameters": {
+    "jsCode": "const items = $input.all();\nconst resultado = [];\n\nfor (const item of items) {\n  const provincia = item.json.provincia ?? null;\n  const ciudadesRaw = item.json.ciudades;\n\n  // Puede llegar como array [...] o como objeto {...}\n  let ciudades = [];\n  if (Array.isArray(ciudadesRaw)) {\n    ciudades = ciudadesRaw;\n  } else if (ciudadesRaw && typeof ciudadesRaw === 'object') {\n    ciudades = Object.values(ciudadesRaw); // convierte objeto a array\n  }\n\n  for (const c of ciudades) {\n    if (!c || !c.key_loca) continue;\n\n    resultado.push({\n      json: {\n        key_loca:     c.key_loca,\n        ciudad:       c.ciudad   ?? null,\n        provincia:    provincia,\n        sincronizado: new Date().toISOString()\n      }\n    });\n  }\n}\n\nif (resultado.length === 0) {\n  return [{ json: { _skip: true } }];\n}\n\nreturn resultado;"
+   }
+  },
+  {
+   "id": "7c49a691-9bbb-48ea-8667-82520e783835",
+   "name": "Insert rows in a table1",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    224,
+    -640
+   ],
+   "parameters": {
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "cache_ciudades",
+     "mode": "list",
+     "cachedResultName": "cache_ciudades"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "key_loca": "={{ $json.key_loca }}",
+      "ciudad": "={{ $json.ciudad }}",
+      "provincia": "={{ $json.provincia }}",
+      "sincronizado": "={{ $json.sincronizado }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "key_loca",
+       "displayName": "key_loca",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "ciudad",
+       "displayName": "ciudad",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "provincia",
+       "displayName": "provincia",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "sincronizado",
+       "displayName": "sincronizado",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "dateTime",
+       "canBeUsedToMatch": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "10d41780-8a18-42e8-a0fe-4a5a1d45c2db",
+   "name": "Sticky Note",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -272,
+    -800
+   ],
+   "parameters": {
+    "content": "## Volcado inicial de ciudades al postgress",
+    "height": 352,
+    "width": 752
+   }
+  },
+  {
+   "id": "6b7b5905-2237-4e1a-9b90-90d8d75194ef",
+   "name": "InsertarZonas",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    1104,
+    -16
+   ],
+   "parameters": {
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "cache_zonas",
+     "mode": "list",
+     "cachedResultName": "cache_zonas"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "key_zona": "={{ $json.key_zona }}",
+      "key_loca": "={{ $json.key_loca }}",
+      "zona": "={{ $json.zona }}",
+      "ciudad": "={{ $json.ciudad }}",
+      "sincronizado": "={{ $json.sincronizado }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "key_zona",
+       "displayName": "key_zona",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "zona",
+       "displayName": "zona",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "key_loca",
+       "displayName": "key_loca",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "ciudad",
+       "displayName": "ciudad",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "sincronizado",
+       "displayName": "sincronizado",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "dateTime",
+       "canBeUsedToMatch": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {
+     "skipOnConflict": true
+    }
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "When clicking ‘Execute workflow’": {
+   "main": [
+    [
+     {
+      "node": "Execute a SQL query",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "LISTADO_TODOS_INMUEBLES": {
+   "main": [
+    [
+     {
+      "node": "ExtraerKey_local_Unicos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Execute a SQL query": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loop Over Items": {
+   "main": [
+    [],
+    [
+     {
+      "node": "COGERZONA",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "COGERZONA": {
+   "main": [
+    [
+     {
+      "node": "Code in JavaScript",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Code in JavaScript": {
+   "main": [
+    [
+     {
+      "node": "InsertarZonas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wait": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "COGERCIUDADES": {
+   "main": [
+    [
+     {
+      "node": "Code in JavaScript1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Code in JavaScript1": {
+   "main": [
+    [
+     {
+      "node": "Insert rows in a table1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "InsertarZonas": {
+   "main": [
+    [
+     {
+      "node": "Wait",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T11:47:33.257Z"
+}

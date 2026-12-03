@@ -1,0 +1,46 @@
+{
+ "id": "GlRcq0F8X9dm5ng9",
+ "name": "VOLCADO_TIPOS_INMUEBLES",
+ "active": false,
+ "nodes": [
+  {
+   "id": "f82fc48c-f79d-4d0a-856d-7b199ce3db1d",
+   "name": "COGERTIPOS",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/enums/?tipos",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  }
+ ],
+ "connections": {},
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T11:47:02.192Z"
+}

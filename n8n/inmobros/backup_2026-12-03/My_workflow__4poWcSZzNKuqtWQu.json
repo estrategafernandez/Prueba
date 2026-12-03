@@ -1,0 +1,164 @@
+{
+ "id": "4poWcSZzNKuqtWQu",
+ "name": "My workflow",
+ "active": false,
+ "nodes": [
+  {
+   "id": "e5679327-ef8c-4364-b8cf-6d4877ffcaca",
+   "name": "When clicking ‘Execute workflow’",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "12dd11f2-29ec-417a-9e8e-96117bf4d018",
+   "name": "Delete table or rows",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    1200,
+    384
+   ],
+   "parameters": {
+    "operation": "deleteTable",
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "list",
+     "cachedResultName": "n8n_chat_histories"
+    },
+    "deleteCommand": "delete",
+    "where": {
+     "values": [
+      {
+       "column": "session_id",
+       "value": "={{ $('Select rows from a table').item.json.session_id }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "e5a77a2f-2449-4652-ba59-67bb887fee4a",
+   "name": "Select rows from a table",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "operation": "select",
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "list",
+     "cachedResultName": "n8n_chat_histories"
+    },
+    "returnAll": true,
+    "where": {
+     "values": [
+      {
+       "column": "session_id",
+       "value": "+34608563923"
+      }
+     ]
+    },
+    "combineConditions": "OR",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "70bc016a-7fb0-464d-9926-f114094b4623",
+   "name": "Loop Over Items",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    896,
+    368
+   ],
+   "parameters": {
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "When clicking ‘Execute workflow’": {
+   "main": [
+    [
+     {
+      "node": "Select rows from a table",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Delete table or rows": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Select rows from a table": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loop Over Items": {
+   "main": [
+    [],
+    [
+     {
+      "node": "Delete table or rows",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T06:12:14.498Z"
+}

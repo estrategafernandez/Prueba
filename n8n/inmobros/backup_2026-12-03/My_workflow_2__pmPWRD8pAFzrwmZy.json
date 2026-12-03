@@ -1,0 +1,12 @@
+{
+ "id": "pmPWRD8pAFzrwmZy",
+ "name": "My workflow 2",
+ "active": false,
+ "nodes": [],
+ "connections": {},
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-12-02T23:56:37.032Z"
+}

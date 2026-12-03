@@ -1,0 +1,113 @@
+{
+ "id": "i6eEsSmzmdAy1z1W",
+ "name": "RecogerCiudadInmueble",
+ "active": false,
+ "nodes": [
+  {
+   "id": "d0f2a4b6-a2d5-45c3-be69-1ae78bf72b0d",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "ciudad"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "e1a84bfd-af68-4095-9364-386a6aec958e",
+   "name": "PrepararBusquedaCiudad",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    208,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const texto =$input.first().json.ciudad  || '';\n\nconst stopwords = new Set([\n  'en', 'de', 'la', 'el', 'los', 'las', 'un', 'una', 'ciudad',\n  'municipio', 'pueblo', 'zona', 'area', 'busco', 'quiero', 'cerca'\n]);\n\nconst palabras = texto\n  .toLowerCase()\n  .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n  .replace(/[^a-z\\s]/g, '')\n  .split(/\\s+/)\n  .filter(p => p.length > 2 && !stopwords.has(p));\n\nreturn [{ json: { palabras, texto_original: texto } }];"
+   }
+  },
+  {
+   "id": "33e3525b-9b6c-4d9a-8144-9cc8c069c3d7",
+   "name": "Buscar ciudades",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    416,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT key_loca, ciudad, provincia\nFROM (\n  SELECT DISTINCT cc.key_loca, cc.ciudad, cc.provincia,\n    CASE WHEN cc.ciudad ILIKE '{{ $json.palabras[0] }}%' THEN 1 ELSE 2 END AS orden\n  FROM cache_ciudades cc\n  INNER JOIN cache_inmuebles ci ON ci.key_loca = cc.key_loca\n  WHERE ci.activo = TRUE\n    AND ci.nodisponible = FALSE\n    AND ({{ $json.palabras.map(p => `cc.ciudad ILIKE '%${p}%'`).join(' OR ') }})\n) sub\nORDER BY orden, ciudad ASC\nLIMIT 10;",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "b4b67403-ef1b-48e9-b2dd-6781bd515e5f",
+   "name": "ProcesarResultadosCiudad",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    624,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const resultados = $input.all().map(i => i.json);\n\nif (resultados.length === 0) {\n  return [{ json: {\n    encontrado: false,\n    key_loca: null,\n    ciudad: null,\n    opciones: [],\n    mensaje: 'No se encontró ninguna ciudad que coincida. Pide al cliente que especifique mejor.'\n  }}];\n}\n\nif (resultados.length === 1) {\n  return [{ json: {\n    encontrado: 'unico',\n    key_loca: resultados[0].key_loca,\n    ciudad: resultados[0].ciudad,\n    provincia: resultados[0].provincia,\n    opciones: [],\n    mensaje: `Se encontró una ciudad: ${resultados[0].ciudad} (${resultados[0].provincia}). Confírmala con el cliente antes de continuar.`\n  }}];\n}\n\nreturn [{ json: {\n  encontrado: 'multiple',\n  key_loca: null,\n  ciudad: null,\n  opciones: resultados.map(r => ({\n    key_loca: r.key_loca,\n    ciudad: r.ciudad,\n    provincia: r.provincia\n  })),\n  mensaje: 'Se encontraron varias ciudades. Muestra la lista al cliente y pídele que confirme cuál es.'\n}}];"
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "PrepararBusquedaCiudad",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "PrepararBusquedaCiudad": {
+   "main": [
+    [
+     {
+      "node": "Buscar ciudades",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar ciudades": {
+   "main": [
+    [
+     {
+      "node": "ProcesarResultadosCiudad",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T06:12:05.879Z"
+}

@@ -1,0 +1,175 @@
+{
+ "id": "wEdigPDqafcvVWDP",
+ "name": "BuscarInmueble",
+ "active": false,
+ "nodes": [
+  {
+   "id": "38a4b51d-2bc9-4c62-a48b-9f14107abb5a",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    -448,
+    -16
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "tipo_operacion"
+      },
+      {
+       "name": "key_tipo",
+       "type": "number"
+      },
+      {
+       "name": "key_zona"
+      },
+      {
+       "name": "precio_min",
+       "type": "number"
+      },
+      {
+       "name": "habdobles",
+       "type": "number"
+      },
+      {
+       "name": "banyos",
+       "type": "number"
+      },
+      {
+       "name": "garaje",
+       "type": "boolean"
+      },
+      {
+       "name": "terraza",
+       "type": "boolean"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7f1332df-736b-4703-9f91-ef50b1012989",
+   "name": "ConstruirConsulta",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    -240,
+    -16
+   ],
+   "parameters": {
+    "jsCode": "const p = $input.first().json;\n\n// --- Normalización de operación\nconst op = String(p.tipo_operacion || '').toLowerCase().trim();\nconst esVenta = (op === 'venta' || op === 'compra');\nconst tipoOp = esVenta\n  ? `ci.tipo_operacion IN ('venta', 'venta_alquiler')`\n  : `ci.tipo_operacion IN ('alquiler', 'venta_alquiler')`;\nconst precioCol = esVenta ? 'ci.precio' : 'ci.precioalq';\n\n// --- Normalización de zonas: acepta array (key_zonas) o string con comas (key_zona)\nlet zonas = [];\n\nif (Array.isArray(p.key_zonas) && p.key_zonas.length > 0) {\n  zonas = p.key_zonas.map(z => parseInt(z, 10)).filter(z => !isNaN(z));\n} else if (p.key_zona != null && String(p.key_zona).trim() !== '') {\n  zonas = String(p.key_zona)\n    .replace(/[^0-9,]/g, '')\n    .split(',')\n    .filter(z => z !== '')\n    .map(z => parseInt(z, 10));\n}\n\nif (zonas.length === 0) {\n  throw new Error('No se ha recibido ninguna zona válida en key_zonas ni key_zona');\n}\n\nconst filtroZona = zonas.length === 1\n  ? `ci.key_zona = ${zonas[0]}`\n  : `ci.key_zona IN (${zonas.join(', ')})`;\n\n// --- Filtros obligatorios\nconst filtros = [\n  `ci.activo = TRUE`,\n  `ci.nodisponible = FALSE`,\n  tipoOp,\n  `ci.key_tipo = ${parseInt(p.key_tipo, 10)}`,\n  filtroZona,\n  `${precioCol} >= ${parseInt(p.precio_min, 10) || 0}`\n];\n\n// --- Filtros opcionales\nif (p.habdobles != null && p.habdobles !== '' && Number(p.habdobles) > 0) {\n  filtros.push(`ci.habdobles >= ${parseInt(p.habdobles, 10)}`);\n}\nif (p.banyos != null && p.banyos !== '' && Number(p.banyos) > 0) {\n  filtros.push(`ci.banyos >= ${parseInt(p.banyos, 10)}`);\n}\nif (p.garaje === true || p.garaje === 'true') {\n  filtros.push(`ci.parking > 0`);\n}\nif (p.terraza === true || p.terraza === 'true') {\n  filtros.push(`ci.terraza = TRUE`);\n}\n\nconst query = `\nSELECT\n  ci.cod_ofer,\n  ci.ref,\n  ci.tipo_operacion,\n  ci.precio,\n  ci.precioalq,\n  ci.m_cons,\n  ci.habdobles,\n  ci.banyos,\n  ci.terraza,\n  ci.parking,\n  ci.planta,\n  ci.key_zona,\n  cz.zona                 AS zona,\n  ci.datos->>'tituloes'   AS titulo,\n  ci.datos->>'tinterior'  AS url,\n  ci.datos->>'keyagente'  AS keyagente,\n  ca.nombre               AS agente_nombre,\n  ca.apellidos            AS agente_apellidos,\n  ca.email                AS agente_email\nFROM cache_inmuebles ci\nLEFT JOIN cache_agentes ca\n  ON (ci.datos->>'keyagente')::INTEGER = ca.keyagente\nLEFT JOIN cache_zonas cz\n  ON cz.key_zona = ci.key_zona\nWHERE ${filtros.join('\\n  AND ')}\nORDER BY ${precioCol} ASC\nLIMIT 20;\n`;\n\nreturn [{ json: { query, tipo_operacion: esVenta ? 'venta' : 'alquiler', num_zonas: zonas.length } }];"
+   }
+  },
+  {
+   "id": "3889ee0b-c20b-4874-8f55-93087eba111c",
+   "name": "EjecutarConsulta",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "alwaysOutputData": true,
+   "position": [
+    -32,
+    -16
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "{{ $json.query }}",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "ff3dabdf-52c7-4fb4-b51b-ef7939397e77",
+   "name": "FormatearResultados",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    176,
+    -16
+   ],
+   "parameters": {
+    "jsCode": "const items = $input.all()\n  .map(i => i.json)\n  .filter(r => r.cod_ofer != null);\n\nif (items.length === 0) {\n  return [{ json: {\n    total: 0,\n    inmuebles: [],\n    mapa_seleccion: {},\n    resumen: 'No se encontraron inmuebles con los criterios indicados.',\n    necesita_filtros: false\n  }}];\n}\n\nconst tipo_operacion = $input.first().json.tipo_operacion;\n\nconst inmuebles = items.map((r, idx) => {\n  const esVenta = (r.tipo_operacion === 'venta' || r.tipo_operacion === 'venta_alquiler');\n  const precio = esVenta\n    ? `${Number(r.precio).toLocaleString('es-ES')} €`\n    : `${Number(r.precioalq).toLocaleString('es-ES')} €/mes`;\n\n  const extras = [\n    r.m_cons    ? `${r.m_cons} m²`             : null,\n    r.habdobles ? `${r.habdobles} dorm.`        : null,\n    r.banyos    ? `${r.banyos} baños`           : null,\n    r.terraza   ? 'Terraza'                     : null,\n    r.parking   ? `${r.parking} plaza/s garaje` : null,\n    r.planta    ? `Planta ${r.planta}`          : null,\n  ].filter(Boolean).join(' · ');\n\n  const agente = r.agente_nombre\n    ? `${r.agente_nombre} ${r.agente_apellidos || ''}`.trim() +\n      (r.agente_email ? ` (${r.agente_email})` : '')\n    : null;\n\n  return {\n    num:           idx + 1,\n    cod_ofer:      String(r.cod_ofer),\n    ref:           r.ref,\n    titulo:        r.titulo,\n    url:           r.url,\n    precio_texto:  precio,\n    extras,\n    agente,\n    agente_email:  r.agente_email,\n    tipo_operacion: esVenta ? 'compra' : 'alquiler',\n    resumen_cliente: `${idx + 1}. *${r.titulo}*\\n   ${precio} · ${extras}`\n  };\n});\n\n// Mapa explícito para selección del cliente\nconst mapa_seleccion = {};\ninmuebles.forEach(i => {\n  mapa_seleccion[String(i.num)] = {\n    id:             i.cod_ofer,\n    ref:            i.ref,\n    titulo:         i.titulo,\n    agente:         i.agente,\n    agente_email:   i.agente_email,\n    url:            i.url,\n    tipo_operacion: i.tipo_operacion\n  };\n});\n\nconst listaTexto = inmuebles\n  .map(i => i.resumen_cliente)\n  .join('\\n\\n');\n\nconst mapaInterno = inmuebles\n  .map(i => `[${i.num}] ID=${i.cod_ofer} REF=${i.ref} TITULO=\"${i.titulo}\"`)\n  .join('\\n');\n\nreturn [{ json: {\n  total: inmuebles.length,\n  inmuebles,\n  mapa_seleccion,\n  resumen: listaTexto + `\\n\\n---DATOS_INTERNOS_NO_MOSTRAR_AL_CLIENTE---\\n${mapaInterno}\\n---FIN_DATOS_INTERNOS---`,\n  necesita_filtros: inmuebles.length > 5\n}}];"
+   }
+  },
+  {
+   "id": "b22a266c-d830-4590-ad62-f4cf8d65959d",
+   "name": "DetalleInmueble1",
+   "disabled": true,
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    -112,
+    -208
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/propiedades/?cod_ofer=13496321\n",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "ConstruirConsulta",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ConstruirConsulta": {
+   "main": [
+    [
+     {
+      "node": "EjecutarConsulta",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "EjecutarConsulta": {
+   "main": [
+    [
+     {
+      "node": "FormatearResultados",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T11:47:24.360Z"
+}

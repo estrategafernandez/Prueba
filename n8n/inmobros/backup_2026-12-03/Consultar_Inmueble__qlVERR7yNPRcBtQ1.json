@@ -1,0 +1,155 @@
+{
+ "id": "qlVERR7yNPRcBtQ1",
+ "name": "Consultar_Inmueble",
+ "active": false,
+ "nodes": [
+  {
+   "id": "cd000000-0000-4000-8000-00000000c101",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "Referencia"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "cd000000-0000-4000-8000-00000000c102",
+   "name": "Normalizar ref",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    0
+   ],
+   "parameters": {
+    "jsCode": "const t = String($json.Referencia || '');\nconst m = t.match(/(\\d{3,10}(?:-\\d+)?)/);\nreturn [{ json: { ref: m ? m[1] : '' } }];"
+   }
+  },
+  {
+   "id": "cd000000-0000-4000-8000-00000000c103",
+   "name": "Cache",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    440,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "=SELECT * FROM cache_inmuebles WHERE ref = '{{ String($json.ref || '').replace(/[^0-9-]/g, '') }}' LIMIT 1;",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "cd000000-0000-4000-8000-00000000c104",
+   "name": "Web",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    660,
+    0
+   ],
+   "parameters": {
+    "url": "=https://alabzbjdqmebieavktrb.supabase.co/rest/v1/property_listings_public?select=reference,property_title,city,zone,province,distance_to_sea,slug,sale_price,plot_area,constructed_area,bedrooms,bathrooms,year_built,energy_rating,property_condition,offer_type,property_type,has_pool,has_garage,photos,status,description&reference=eq.{{ $('Normalizar ref').first().json.ref }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "apikey",
+       "value": "__API_KEY__"
+      },
+      {
+       "name": "Authorization",
+       "value": "Bearer __BEARER_TOKEN__"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "cd000000-0000-4000-8000-00000000c105",
+   "name": "Ficha",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    880,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// ===== Ficha de cualquier inmueble (sin direccion, calle, numero ni coordenadas) =====\nfunction _num(v){ const n=Number(v); return Number.isFinite(n)&&n>0?n:null; }\nfunction _fmt(n){ return new Intl.NumberFormat('es-ES').format(n); }\nfunction _tipoPorRef(ref){\n  const r=String(ref||'');\n  if (r.startsWith('001') || /^(10|11|12|13|14|16|17|18|19)/.test(r)) return 'casa';\n  return ({'0':'edificio','2':'piso','3':'finca rustica NO URBANIZABLE EDIFICADA (construccion fuera de ordenacion)',\n           '4':'suelo o parcela urbana','5':'finca rustica NO URBANIZABLE SIN EDIFICAR','6':'alquiler (no gestionamos alquileres)',\n           '7':'parking o garaje','8':'local'})[r[0]] || 'inmueble';\n}\nfunction disponibilidad(row, w){\n  const d=(row&&row.datos)||{};\n  const noDisp = (row && (Number(d.nodisponible)===1 || row.nodisponible===true));\n  const reserv = !!(w && String(w.status||'').toLowerCase().includes('reserv'));\n  if (noDisp) return {ok:false, texto:'NO DISPONIBLE: ya ha sido vendida o retirada'};\n  if (reserv) return {ok:false, texto:'RESERVADA: ya no se puede visitar'};\n  return {ok:true, texto:'Disponible'};\n}\nfunction fichaCompleta(refPedida, row, w){\n  if (!row && !w) return {encontrada:false, texto:`No existe ninguna referencia ${refPedida} en la cartera de Finques Mar.`};\n  const d=(row&&row.datos)||{};\n  const ref=String((row&&row.ref)||(w&&w.reference)||refPedida);\n  const disp=disponibilidad(row,w);\n  const L=[]; const add=(e,v)=>{ if(v!==null&&v!==undefined&&v!==''&&v!==false) L.push(`${e}: ${v}`); };\n  add('REFERENCIA', ref);\n  add('DISPONIBILIDAD', disp.texto);\n  if (!disp.ok) return {encontrada:true, disponible:false, texto:L.join('\\n')};\n  add('TITULO', d.tituloes || (w&&w.property_title));\n  add('TIPO', _tipoPorRef(ref));\n  const precio=_num(d.precioinmo)||_num(row&&row.precio)||_num(w&&w.sale_price);\n  add('PRECIO', precio? _fmt(precio)+' €' : 'No especificado');\n  add('MUNICIPIO', w&&w.city); add('ZONA', w&&w.zone);\n  const mar=_num(d.distmar)||_num(w&&w.distance_to_sea);\n  if (mar) add('DISTANCIA AL MAR', mar>=1000? String(mar/1000).replace('.',',')+' km' : mar+' m');\n  const parc=_num(d.m_parcela)||_num(w&&w.plot_area); if(parc) add('PARCELA', _fmt(parc)+' m²');\n  const cons=_num(d.m_cons)||_num(w&&w.constructed_area); if(cons) add('SUPERFICIE CONSTRUIDA', _fmt(cons)+' m²');\n  add('HABITACIONES', _num(d.habdobles)||_num(w&&w.bedrooms));\n  add('BAÑOS', _num(d.banyos)||_num(w&&w.bathrooms));\n  add('AÑO', _num(d.antiguedad)||_num(w&&w.year_built));\n  add('ESTADO', w&&w.property_condition);\n  // Solo con la ficha de Inmovilla delante se puede afirmar que NO tiene agua o luz.\n  if (row) {\n    add('AGUA', Number(d.agua)===1?'sí (según la ficha)':'no consta en la ficha');\n    add('LUZ', Number(d.luz)===1?'sí (según la ficha)':'no consta en la ficha');\n    if (Number(d.depoagua)===1) add('DEPÓSITO DE AGUA', 'sí');\n  } else {\n    add('AGUA Y LUZ', 'mira lo que diga la DESCRIPCION; si no lo dice, di que lo confirmas con un compañero');\n  }\n  if (Number(d.piscina_prop)===1 || (w&&w.has_pool)) add('PISCINA','sí');\n  const fotos=(w&&Array.isArray(w.photos)&&w.photos.length)||_num(d.numfotos); if(fotos) add('FOTOS', fotos);\n  add('ENLACE WEB (fotos y toda la informacion)', w&&w.slug ? `https://finquesmar.es/es/propiedad/${w.slug}` : `https://finquesmar.es/es/propiedades?search=${ref}`);\n  const obs=String(d.tinterior||'').replace(/\\s+/g,' ').trim();\n  if (obs && obs!=='null') add('OBSERVACIONES INTERNAS DEL EQUIPO (lee la regla del prompt antes de usarlas)', obs);\n  const desc=String(d.descripciones||(w&&w.description)||'').split('~').map(s=>s.trim()).filter(Boolean)\n            .filter(s=>!/^Más inmuebles en la web/i.test(s)).join('\\n');\n  return {encontrada:true, disponible:true, texto: L.join('\\n') + (desc? '\\n\\nDESCRIPCION:\\n'+desc : '')};\n}\n\nconst ref = $('Normalizar ref').first().json.ref;\nconst cache = $('Cache').all().map(i => i.json).find(x => x && x.ref) || null;\nconst web = $('Web').all().map(i => i.json).find(x => x && x.reference) || null;\nif (cache && typeof cache.datos === 'string') { try { cache.datos = JSON.parse(cache.datos); } catch (e) {} }\nif (!ref) return [{ json: { response: 'No me has pasado una referencia valida. Pide al cliente la referencia exacta.' } }];\nconst f = fichaCompleta(ref, cache, web);\nlet instr = '';\nif (!f.encontrada) instr = '\\n\\nNO INVENTES NADA: dile al cliente que no localizas esa referencia y pidele que te la confirme o te diga donde la vio.';\nelse if (!f.disponible) instr = '\\n\\nDiselo al cliente: esta propiedad ya ha sido gestionada y no esta disponible. Pasale https://finquesmar.es/es/propiedades y ofrecele buscarle algo parecido (tipo, zona, superficie y precio maximo). NO des mas detalles de esta referencia.';\nreturn [{ json: { response: f.texto + instr } }];\n"
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "Normalizar ref",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Normalizar ref": {
+   "main": [
+    [
+     {
+      "node": "Cache",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Cache": {
+   "main": [
+    [
+     {
+      "node": "Web",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Web": {
+   "main": [
+    [
+     {
+      "node": "Ficha",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-12-02T23:56:37.032Z"
+}

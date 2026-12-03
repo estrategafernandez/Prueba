@@ -1,0 +1,179 @@
+{
+ "id": "XdThiRIQPJxKC1lN",
+ "name": "Eliminar memoria",
+ "active": false,
+ "nodes": [
+  {
+   "id": "9d4427e7-f881-43f0-acb5-3b9867d1c2c5",
+   "name": "When clicking ‘Execute workflow’",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    -512,
+    -112
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "6957331f-6deb-45c0-a1b4-a8a43779f5c5",
+   "name": "Delete table or rows",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    384,
+    -96
+   ],
+   "parameters": {
+    "operation": "deleteTable",
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "list",
+     "cachedResultName": "n8n_chat_histories"
+    },
+    "deleteCommand": "delete",
+    "where": {
+     "values": [
+      {
+       "column": "session_id",
+       "value": "={{ $('Select rows from a table').item.json.session_id }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "6b92763d-d636-4225-9cf6-45347aaef93c",
+   "name": "Select rows from a table",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    -208,
+    -112
+   ],
+   "parameters": {
+    "operation": "select",
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "list",
+     "cachedResultName": "n8n_chat_histories"
+    },
+    "returnAll": true,
+    "where": {
+     "values": [
+      {
+       "column": "session_id",
+       "value": "+34621408004"
+      }
+     ]
+    },
+    "combineConditions": "OR",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "be47cbed-354d-4f36-8cc7-37031d58fb0e",
+   "name": "Loop Over Items",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    80,
+    -112
+   ],
+   "parameters": {
+    "options": {}
+   }
+  },
+  {
+   "id": "0532b556-023b-4454-b3fd-759a27b8a3d4",
+   "name": "Sticky Note3",
+   "type": "n8n-nodes-base.stickyNote",
+   "typeVersion": 1,
+   "position": [
+    -256,
+    -384
+   ],
+   "parameters": {
+    "content": "Blanca - 667056339\nVictor - 636153026\nCyndie - 646967766\nAudrey - 621490270\nAlexa - 621408004",
+    "height": 176,
+    "width": 400
+   }
+  }
+ ],
+ "connections": {
+  "When clicking ‘Execute workflow’": {
+   "main": [
+    [
+     {
+      "node": "Select rows from a table",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Delete table or rows": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Select rows from a table": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loop Over Items": {
+   "main": [
+    [],
+    [
+     {
+      "node": "Delete table or rows",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T06:12:36.048Z"
+}

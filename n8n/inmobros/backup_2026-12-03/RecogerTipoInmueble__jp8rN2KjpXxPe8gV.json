@@ -1,0 +1,113 @@
+{
+ "id": "jp8rN2KjpXxPe8gV",
+ "name": "RecogerTipoInmueble",
+ "active": false,
+ "nodes": [
+  {
+   "id": "46fd1758-ac83-490a-882f-82c3dd1d46d1",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    -112,
+    -16
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "tipoinmueble"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "22a1566b-c47b-4304-9c66-5bbcad562504",
+   "name": "PrepararBusqueda",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    96,
+    -16
+   ],
+   "parameters": {
+    "jsCode": "const texto = $input.first().json.tipoinmueble || '';\n\n// Stopwords a ignorar\nconst stopwords = new Set([\n  'con', 'de', 'la', 'el', 'los', 'las', 'un', 'una', 'unos', 'unas',\n  'en', 'por', 'para', 'que', 'del', 'al', 'su', 'se', 'no', 'si',\n  'y', 'o', 'a', 'e', 'u', 'tipo', 'busco', 'quiero', 'necesito',\n  'me', 'interesa', 'algo', 'como', 'mas', 'muy', 'grande', 'pequeño',\n  'alto', 'bajo', 'nuevo', 'viejo'\n]);\n\n// Extraer palabras clave\nconst palabras = texto\n  .toLowerCase()\n  .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '') // quitar tildes\n  .replace(/[^a-z\\s]/g, '')\n  .split(/\\s+/)\n  .filter(p => p.length > 2 && !stopwords.has(p));\n\nreturn [{ json: { palabras, texto_original: texto } }];"
+   }
+  },
+  {
+   "id": "409cdec9-9d37-4d9e-a01f-07a48212c597",
+   "name": "Buscar tipos",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    304,
+    -16
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT key_tipo, tipo\nFROM cache_tipos\nWHERE \n  {{ $json.palabras.map(p => `tipo ILIKE '%${p}%'`).join(' OR ') }}\nORDER BY \n  CASE \n    WHEN tipo ILIKE '{{ $json.palabras[0] }}%' THEN 1\n    ELSE 2\n  END,\n  tipo ASC;",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "2240d686-3cb9-40a7-aadf-0645217422b8",
+   "name": "ProcesarResultados",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    512,
+    -16
+   ],
+   "parameters": {
+    "jsCode": "const resultados = $input.all().map(i => i.json);\nconst texto_original = $('PrepararBusqueda').first().json.texto_original;\n\nif (resultados.length === 0) {\n  return [{\n    json: {\n      encontrado: false,\n      key_tipo: null,\n      tipo: null,\n      opciones: [],\n      mensaje: 'No se encontró ningún tipo de inmueble que coincida. Pide al cliente que especifique mejor.'\n    }\n  }];\n}\n\nif (resultados.length === 1) {\n  return [{\n    json: {\n      encontrado: true,\n      key_tipo: resultados[0].key_tipo,\n      tipo: resultados[0].tipo,\n      opciones: [],\n      mensaje: `Tipo identificado: ${resultados[0].tipo}`\n    }\n  }];\n}\n\n// Varios resultados → devolver opciones para que el agente confirme\nreturn [{\n  json: {\n    encontrado: 'multiple',\n    key_tipo: null,\n    tipo: null,\n    opciones: resultados.map(r => ({ key_tipo: r.key_tipo, tipo: r.tipo })),\n    mensaje: `Se encontraron varios tipos. Presenta estas opciones al cliente y pídele que confirme cuál busca.`\n  }\n}];"
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "PrepararBusqueda",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "PrepararBusqueda": {
+   "main": [
+    [
+     {
+      "node": "Buscar tipos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar tipos": {
+   "main": [
+    [
+     {
+      "node": "ProcesarResultados",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T06:12:22.323Z"
+}

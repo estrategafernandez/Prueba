@@ -1,0 +1,1656 @@
+{
+ "id": "CyjM5P5HSm70StC9",
+ "name": "BuscarDisponibilidadEInsertarGoogleCalendar",
+ "active": false,
+ "nodes": [
+  {
+   "id": "4196e967-7618-4fba-a807-9a6a5139b93c",
+   "name": "Edit Fields",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    0,
+    -16
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "6c17e273-a0f7-493c-b01b-7af8f0e9258e",
+       "name": "fechainicio",
+       "value": "={{ DateTime.fromFormat(String($json.fecha).replace(/-/g,''), 'yyyyMMdd', { zone: 'Europe/Madrid' }).set({ hour: Number($json.horainicio.split(':')[0]), minute: Number($json.horainicio.split(':')[1]) }).toISO() }}",
+       "type": "string"
+      },
+      {
+       "id": "98937db5-93de-4450-933c-b01f67a137a9",
+       "name": "fechafin",
+       "value": "={{ DateTime.fromFormat(String($json.fecha).replace(/-/g,''), 'yyyyMMdd', { zone: 'Europe/Madrid' }).set({ hour: Number($json.horafin.split(':')[0]), minute: Number($json.horafin.split(':')[1]) }).toISO() }}",
+       "type": "string"
+      },
+      {
+       "id": "5f20aed7-cf0c-4ad1-a8f2-ee81d68d57b6",
+       "name": "horainicio",
+       "value": "={{ $json.horainicio }}",
+       "type": "string"
+      },
+      {
+       "id": "6a86a719-b1a7-48de-b365-0bde8a94cc14",
+       "name": "horafin",
+       "value": "={{ $json.horafin }}",
+       "type": "string"
+      },
+      {
+       "id": "e58829e1-23b0-41f1-9c42-ddad6084657c",
+       "name": "nombre",
+       "value": "={{ $json.nombrecliente }}",
+       "type": "string"
+      },
+      {
+       "id": "df6431b2-6fb2-484d-b7ec-f0f8f67a968a",
+       "name": "telefono",
+       "value": "={{ $json.telefonocliente }}",
+       "type": "string"
+      },
+      {
+       "id": "dd5a9643-97c2-463f-85cd-3d54456cbba2",
+       "name": "Refinmueble",
+       "value": "={{ $json.referenciainmueble }}",
+       "type": "string"
+      },
+      {
+       "id": "081b3f08-6bec-4136-a375-760f6f077f7b",
+       "name": "tituloinmueble",
+       "value": "={{ $json.tituloinmueble }}",
+       "type": "string"
+      },
+      {
+       "id": "78fb5c81-541b-4552-8d71-0d3479060254",
+       "name": "mailagente",
+       "value": "={{ $json.mailagente }}",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "c70bdfd7-6858-4b2d-8280-b2c1027ee673",
+   "name": "If",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    688,
+    -128
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "607e294d-d1f5-4cf0-817e-91bbf2e2b81f",
+       "leftValue": "={{ $json.available }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "b5e08396-6dd2-4218-8381-326cdfbb6cf2",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    -176,
+    -16
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "fecha",
+       "type": "number"
+      },
+      {
+       "name": "horainicio"
+      },
+      {
+       "name": "horafin"
+      },
+      {
+       "name": "tituloinmueble"
+      },
+      {
+       "name": "nombrecliente"
+      },
+      {
+       "name": "telefonocliente"
+      },
+      {
+       "name": "referenciainmueble"
+      },
+      {
+       "name": "mailagente"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "27e2c7a1-fd32-412e-b96d-cffb253e3fbb",
+   "name": "Switch",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.4,
+   "position": [
+    208,
+    -16
+   ],
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 3
+        },
+        "conditions": [
+         {
+          "leftValue": "={{ $json.mailagente }}",
+          "rightValue": "=marc@dcanorealestate.com",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          },
+          "id": "fc67f0c1-ac56-4d96-91c5-d6165f2ca1e3"
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "marc"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 3
+        },
+        "conditions": [
+         {
+          "id": "384049a0-8a81-4988-af07-9bbe66ba6c37",
+          "leftValue": "={{ $json.mailagente }}",
+          "rightValue": "nil@dcanorealestate.com",
+          "operator": {
+           "type": "string",
+           "operation": "equals",
+           "name": "filter.operator.equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "nil"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 3
+        },
+        "conditions": [
+         {
+          "id": "5c2f615f-fb65-4559-878e-973eb3b0ee33",
+          "leftValue": "={{ $json.mailagente }}",
+          "rightValue": "lydia@dcanorealestate.com",
+          "operator": {
+           "type": "string",
+           "operation": "equals",
+           "name": "filter.operator.equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "lydia"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 3
+        },
+        "conditions": [
+         {
+          "id": "590ec6d4-255b-41b8-834f-497f75df698e",
+          "leftValue": "={{ $json.mailagente }}",
+          "rightValue": "dcano@dcanorealestate.com",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "dcano"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 3
+        },
+        "conditions": [
+         {
+          "id": "32a76dca-461c-4ad9-a0c4-e7196ee6244d",
+          "leftValue": "={{ $json.mailagente }}",
+          "rightValue": "info@dcanorealestate.com",
+          "operator": {
+           "type": "string",
+           "operation": "equals",
+           "name": "filter.operator.equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "dani viene de info"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "e70154c5-d348-4d33-8747-b99304491884",
+   "name": "BuscarDisponibilidadEnCalendarioMarc",
+   "type": "n8n-nodes-base.googleCalendar",
+   "typeVersion": 1.3,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    -144
+   ],
+   "parameters": {
+    "resource": "calendar",
+    "calendar": {
+     "__rl": true,
+     "value": "marc@dcanorealestate.com",
+     "mode": "list",
+     "cachedResultName": "marc@dcanorealestate.com"
+    },
+    "timeMin": "={{ $json.fechainicio }}",
+    "timeMax": "={{ $json.fechafin }}",
+    "options": {
+     "outputFormat": "availability",
+     "timezone": {
+      "__rl": true,
+      "value": "",
+      "mode": "list",
+      "cachedResultName": "",
+      "cachedResultUrl": ""
+     }
+    }
+   },
+   "credentials": {
+    "googleCalendarOAuth2Api": {
+     "id": "UhBD0dfgHKgNRr6X",
+     "name": "API Google Calendar Marc"
+    }
+   }
+  },
+  {
+   "id": "a9ec489f-1994-4e66-af59-51e176310264",
+   "name": "If1",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    688,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "607e294d-d1f5-4cf0-817e-91bbf2e2b81f",
+       "leftValue": "={{ $json.available }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "3f9cf68d-c378-4041-95c8-0fe4be2dcc42",
+   "name": "If2",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    688,
+    160
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "607e294d-d1f5-4cf0-817e-91bbf2e2b81f",
+       "leftValue": "={{ $json.available }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "5569634d-b147-40f9-90b6-b09206431445",
+   "name": "If3",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    720,
+    320
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "607e294d-d1f5-4cf0-817e-91bbf2e2b81f",
+       "leftValue": "={{ $json.available }}",
+       "rightValue": true,
+       "operator": {
+        "type": "boolean",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "136a2140-e0de-47b8-a746-1f324486da25",
+   "name": "InsertarEnAgendaMarc",
+   "type": "n8n-nodes-base.googleCalendar",
+   "typeVersion": 1.3,
+   "onError": "continueErrorOutput",
+   "position": [
+    1360,
+    -400
+   ],
+   "parameters": {
+    "calendar": {
+     "__rl": true,
+     "value": "marc@dcanorealestate.com",
+     "mode": "list",
+     "cachedResultName": "marc@dcanorealestate.com"
+    },
+    "start": "={{ $('Switch').item.json.fechainicio }}",
+    "end": "={{ $('Switch').item.json.fechafin }}",
+    "additionalFields": {
+     "summary": "={{ 'Visita inmueble - ' + $('Edit Fields').item.json.tituloinmueble + ' // Cliente: ' +  $('Edit Fields').item.json.nombre + ' // Teléfono Cliente: ' + $('Edit Fields').item.json.telefono}}"
+    }
+   },
+   "credentials": {
+    "googleCalendarOAuth2Api": {
+     "id": "UhBD0dfgHKgNRr6X",
+     "name": "API Google Calendar Marc"
+    }
+   }
+  },
+  {
+   "id": "aaa00b25-df20-470c-a26d-f57deff515e7",
+   "name": "BuscarDisponibilidadEnCalendarioNil",
+   "type": "n8n-nodes-base.googleCalendar",
+   "typeVersion": 1.3,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    -16
+   ],
+   "parameters": {
+    "resource": "calendar",
+    "calendar": {
+     "__rl": true,
+     "value": "nil@dcanorealestate.com",
+     "mode": "list",
+     "cachedResultName": "nil@dcanorealestate.com"
+    },
+    "timeMin": "={{ $json.fechainicio }}",
+    "timeMax": "={{ $json.fechafin }}",
+    "options": {
+     "outputFormat": "availability",
+     "timezone": {
+      "__rl": true,
+      "value": "",
+      "mode": "list",
+      "cachedResultName": "",
+      "cachedResultUrl": ""
+     }
+    }
+   },
+   "credentials": {
+    "googleCalendarOAuth2Api": {
+     "id": "MCx2UvM0xAID0BRD",
+     "name": "API Google Calendar Nil"
+    }
+   }
+  },
+  {
+   "id": "1452fcd6-877b-4345-96fa-c2da7dd86008",
+   "name": "InsertarEnAgendaNil",
+   "type": "n8n-nodes-base.googleCalendar",
+   "typeVersion": 1.3,
+   "onError": "continueErrorOutput",
+   "position": [
+    1360,
+    -32
+   ],
+   "parameters": {
+    "calendar": {
+     "__rl": true,
+     "value": "nil@dcanorealestate.com",
+     "mode": "list",
+     "cachedResultName": "nil@dcanorealestate.com"
+    },
+    "start": "={{ $('Switch').item.json.fechainicio }}",
+    "end": "={{ $('Switch').item.json.fechafin }}",
+    "additionalFields": {
+     "summary": "={{ 'Visita inmueble - ' + $('Edit Fields').item.json.tituloinmueble + ' // Cliente: ' +  $('Edit Fields').item.json.nombre + ' // Teléfono Cliente: ' + $('Edit Fields').item.json.telefono}}"
+    }
+   },
+   "credentials": {
+    "googleCalendarOAuth2Api": {
+     "id": "MCx2UvM0xAID0BRD",
+     "name": "API Google Calendar Nil"
+    }
+   }
+  },
+  {
+   "id": "76481461-dc46-40e0-af9b-b803b4788175",
+   "name": "BuscarDisponibilidadEnCalendarioLydia",
+   "type": "n8n-nodes-base.googleCalendar",
+   "typeVersion": 1.3,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    144
+   ],
+   "parameters": {
+    "resource": "calendar",
+    "calendar": {
+     "__rl": true,
+     "value": "lydia@dcanorealestate.com",
+     "mode": "list",
+     "cachedResultName": "lydia@dcanorealestate.com"
+    },
+    "timeMin": "={{ $json.fechainicio }}",
+    "timeMax": "={{ $json.fechafin }}",
+    "options": {
+     "outputFormat": "availability",
+     "timezone": {
+      "__rl": true,
+      "value": "Europe/Madrid",
+      "mode": "list",
+      "cachedResultName": "Europe/Madrid"
+     }
+    }
+   },
+   "credentials": {
+    "googleCalendarOAuth2Api": {
+     "id": "7CxKJg8WuWNiczUc",
+     "name": "API Google Calendar Lydia"
+    }
+   }
+  },
+  {
+   "id": "f6bc263b-88d9-4aa9-8251-0af720724b9c",
+   "name": "InsertarEnAgendaLydia",
+   "type": "n8n-nodes-base.googleCalendar",
+   "typeVersion": 1.3,
+   "onError": "continueErrorOutput",
+   "position": [
+    1360,
+    288
+   ],
+   "parameters": {
+    "calendar": {
+     "__rl": true,
+     "value": "lydia@dcanorealestate.com",
+     "mode": "list",
+     "cachedResultName": "lydia@dcanorealestate.com"
+    },
+    "start": "={{ $('Switch').item.json.fechainicio }}",
+    "end": "={{ $('Switch').item.json.fechafin }}",
+    "additionalFields": {
+     "summary": "={{ 'Visita inmueble - ' + $('Edit Fields').item.json.tituloinmueble + ' // Cliente: ' +  $('Edit Fields').item.json.nombre + ' // Teléfono Cliente: ' + $('Edit Fields').item.json.telefono}}"
+    }
+   },
+   "credentials": {
+    "googleCalendarOAuth2Api": {
+     "id": "7CxKJg8WuWNiczUc",
+     "name": "API Google Calendar Lydia"
+    }
+   }
+  },
+  {
+   "id": "2300b6ad-add8-4f10-9269-e1e57861aa48",
+   "name": "BuscarDisponibilidadEnCalendarioDani",
+   "type": "n8n-nodes-base.googleCalendar",
+   "typeVersion": 1.3,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    320
+   ],
+   "parameters": {
+    "resource": "calendar",
+    "calendar": {
+     "__rl": true,
+     "value": "dcano@dcanorealestate.com",
+     "mode": "list",
+     "cachedResultName": "dcano@dcanorealestate.com"
+    },
+    "timeMin": "={{ $json.fechainicio }}",
+    "timeMax": "={{ $json.fechafin }}",
+    "options": {
+     "outputFormat": "availability",
+     "timezone": {
+      "__rl": true,
+      "value": "",
+      "mode": "list",
+      "cachedResultName": "",
+      "cachedResultUrl": ""
+     }
+    }
+   },
+   "credentials": {
+    "googleCalendarOAuth2Api": {
+     "id": "juucvAIrkPKPJFHY",
+     "name": "API Google Calendar Dani"
+    }
+   }
+  },
+  {
+   "id": "90edb5ed-2df4-4898-9ee1-1866794e1137",
+   "name": "InsertarEnAgendaDani",
+   "type": "n8n-nodes-base.googleCalendar",
+   "typeVersion": 1.3,
+   "onError": "continueErrorOutput",
+   "position": [
+    1376,
+    592
+   ],
+   "parameters": {
+    "calendar": {
+     "__rl": true,
+     "value": "dcano@dcanorealestate.com",
+     "mode": "list",
+     "cachedResultName": "dcano@dcanorealestate.com"
+    },
+    "start": "={{ $('Switch').item.json.fechainicio }}",
+    "end": "={{ $('Switch').item.json.fechafin }}",
+    "additionalFields": {
+     "summary": "={{ 'Visita inmueble - ' + $('Edit Fields').item.json.tituloinmueble + ' // Cliente: ' +  $('Edit Fields').item.json.nombre + ' // Teléfono Cliente: ' + $('Edit Fields').item.json.telefono}}"
+    }
+   },
+   "credentials": {
+    "googleCalendarOAuth2Api": {
+     "id": "juucvAIrkPKPJFHY",
+     "name": "API Google Calendar Dani"
+    }
+   }
+  },
+  {
+   "id": "dfe66afb-c375-4fa2-939f-566a4fe36045",
+   "name": "citainsertada",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    3552,
+    -192
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "f31583aa-e60f-4758-87fc-17898c8d9415",
+       "name": "resultado",
+       "value": "Cita insertada con éxito",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "96965fcd-5462-4d7a-a94c-a2dc7535656f",
+   "name": "Merge",
+   "type": "n8n-nodes-base.merge",
+   "typeVersion": 3.2,
+   "position": [
+    3824,
+    112
+   ],
+   "parameters": {
+    "numberInputs": 3
+   }
+  },
+  {
+   "id": "95d37332-eba8-4a3f-ac56-ccd4da000ff0",
+   "name": "ErrorInsertarCita",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    3376,
+    208
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "f31583aa-e60f-4758-87fc-17898c8d9415",
+       "name": "resultado",
+       "value": "Hay disponibilidad pero no he podido agendar la cita",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "ea16285a-c859-4055-ac31-e9f491069297",
+   "name": "CapturarTodasHorasDisponiblesMismoDia",
+   "type": "n8n-nodes-base.googleCalendar",
+   "typeVersion": 1.3,
+   "position": [
+    1152,
+    -224
+   ],
+   "parameters": {
+    "operation": "getAll",
+    "calendar": {
+     "__rl": true,
+     "value": "marc@dcanorealestate.com",
+     "mode": "list",
+     "cachedResultName": "marc@dcanorealestate.com"
+    },
+    "returnAll": true,
+    "timeMin": "={{ DateTime.fromISO($('Edit Fields').item.json.fechainicio, {zone:'Europe/Madrid'}).startOf('day').toISO() }}",
+    "timeMax": "={{ DateTime.fromISO($('Edit Fields').item.json.fechafin, {zone:'Europe/Madrid'}).endOf('day').toISO() }}",
+    "options": {}
+   },
+   "credentials": {
+    "googleCalendarOAuth2Api": {
+     "id": "UhBD0dfgHKgNRr6X",
+     "name": "API Google Calendar Marc"
+    }
+   }
+  },
+  {
+   "id": "ee568f27-03eb-4ce4-bfea-cc4abd42d71e",
+   "name": "Code in JavaScript1",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1360,
+    -208
+   ],
+   "parameters": {
+    "jsCode": "const fechaISO = $('Edit Fields').first().json.fechainicio;\nconst horaSolicitada = $('Edit Fields').first().json.horainicio;\n\n// Extraer yyyy-MM-dd limpio desde el ISO\nconst fechaDT = DateTime.fromISO(fechaISO, { zone: 'Europe/Madrid' });\nconst fecha = fechaDT.toFormat('yyyy-MM-dd');\n\nconst horarios = {\n  lv:  [['10:00', '14:00'], ['16:00', '19:30']],\n  sab: [['10:00', '14:00']],\n  dom: null\n};\n\nconst diaSemana = fechaDT.weekday; // ya tenemos el DT parseado, lo reutilizamos\n\nlet bloques;\nif (diaSemana === 7)      bloques = horarios.dom;\nelse if (diaSemana === 6) bloques = horarios.sab;\nelse                      bloques = horarios.lv;\n\nif (!bloques) {\n  return [{ json: { alternativas: [], sinHuecos: true, textoAlternativas: '' } }];\n}\n\n// Generar candidatos en pasos de 30 min\nlet candidatos = [];\nfor (const [inicio, fin] of bloques) {\n  let cursor = DateTime.fromFormat(`${fecha} ${inicio}`, 'yyyy-MM-dd HH:mm', { zone: 'Europe/Madrid' });\n  const finBloque = DateTime.fromFormat(`${fecha} ${fin}`, 'yyyy-MM-dd HH:mm', { zone: 'Europe/Madrid' });\n  while (cursor.plus({ hours: 1 }) <= finBloque) {\n    candidatos.push(cursor);\n    cursor = cursor.plus({ minutes: 30 });\n  }\n}\n\n// Extraer eventos ocupados\nconst events = $input.all();\nconst busyRanges = events\n  .filter(e => e.json.start?.dateTime || e.json.start?.date)\n  .map(e => ({\n    start: DateTime.fromISO(e.json.start.dateTime || e.json.start.date),\n    end:   DateTime.fromISO(e.json.end.dateTime   || e.json.end.date)\n  }));\n\n// Filtrar slots que solapan con eventos\ncandidatos = candidatos.filter(c => {\n  const endSlot = c.plus({ hours: 1 });\n  return !busyRanges.some(b => c < b.end && endSlot > b.start);\n});\n\n// Ordenar cronológicamente\ncandidatos.sort((a, b) => a.toMillis() - b.toMillis());\n\nconst alternativas = candidatos.map(c => c.toFormat('HH:mm'));\n\n// Agrupar por bloque para que SofIA lo diga de forma natural\nconst manana = alternativas.filter(h => h < '14:00');\nconst tarde  = alternativas.filter(h => h >= '16:00');\n\nlet textoAlternativas = '';\nif (manana.length && tarde.length) {\n  textoAlternativas = `Por la mañana tengo: ${manana.join(', ')}. Por la tarde: ${tarde.join(', ')}.`;\n} else if (manana.length) {\n  textoAlternativas = `Por la mañana tengo: ${manana.join(', ')}.`;\n} else if (tarde.length) {\n  textoAlternativas = `Por la tarde tengo: ${tarde.join(', ')}.`;\n}\n\nreturn [{ json: {\n  alternativas,\n  sinHuecos: alternativas.length === 0,\n  textoAlternativas,\n  debug_eventos: busyRanges.map(b => `${b.start.toFormat('HH:mm')}-${b.end.toFormat('HH:mm')}`)\n} }];"
+   }
+  },
+  {
+   "id": "0d1f4e08-2a58-4335-bfbd-35b8e399042b",
+   "name": "ResultadoHorasLibresMismoDia",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    3360,
+    544
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "b0cde13d-843a-468c-bcbe-ba6b8e6a649c",
+       "name": "=resultado",
+       "value": "={{ $json.sinHuecos    ? \"No disponible a esa hora y no quedan huecos libres ese día. ¿Podría proponer otro día?\"    : \"No disponible a esa hora. Tengo libre ese mismo día a las \" + $json.alternativas.join(', ') + \".\" }}",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "23bf9191-4c4c-4bfa-80ba-d825398f13e6",
+   "name": "CapturarTodasHorasDisponiblesMismoDia1",
+   "type": "n8n-nodes-base.googleCalendar",
+   "typeVersion": 1.3,
+   "position": [
+    1152,
+    112
+   ],
+   "parameters": {
+    "operation": "getAll",
+    "calendar": {
+     "__rl": true,
+     "value": "nil@dcanorealestate.com",
+     "mode": "list",
+     "cachedResultName": "nil@dcanorealestate.com"
+    },
+    "returnAll": true,
+    "timeMin": "={{ DateTime.fromISO($('Edit Fields').item.json.fechainicio, {zone:'Europe/Madrid'}).startOf('day').toISO() }}",
+    "timeMax": "={{ DateTime.fromISO($('Edit Fields').item.json.fechafin, {zone:'Europe/Madrid'}).endOf('day').toISO() }}",
+    "options": {}
+   },
+   "credentials": {
+    "googleCalendarOAuth2Api": {
+     "id": "MCx2UvM0xAID0BRD",
+     "name": "API Google Calendar Nil"
+    }
+   }
+  },
+  {
+   "id": "2209400e-327b-47c0-906e-7c07b7fb8587",
+   "name": "Code in JavaScript",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1360,
+    128
+   ],
+   "parameters": {
+    "jsCode": "const fechaISO = $('Edit Fields').first().json.fechainicio;\nconst horaSolicitada = $('Edit Fields').first().json.horainicio;\n\n// Extraer yyyy-MM-dd limpio desde el ISO\nconst fechaDT = DateTime.fromISO(fechaISO, { zone: 'Europe/Madrid' });\nconst fecha = fechaDT.toFormat('yyyy-MM-dd');\n\nconst horarios = {\n  lv:  [['10:00', '14:00'], ['16:00', '19:30']],\n  sab: [['10:00', '14:00']],\n  dom: null\n};\n\nconst diaSemana = fechaDT.weekday; // ya tenemos el DT parseado, lo reutilizamos\n\nlet bloques;\nif (diaSemana === 7)      bloques = horarios.dom;\nelse if (diaSemana === 6) bloques = horarios.sab;\nelse                      bloques = horarios.lv;\n\nif (!bloques) {\n  return [{ json: { alternativas: [], sinHuecos: true, textoAlternativas: '' } }];\n}\n\n// Generar candidatos en pasos de 30 min\nlet candidatos = [];\nfor (const [inicio, fin] of bloques) {\n  let cursor = DateTime.fromFormat(`${fecha} ${inicio}`, 'yyyy-MM-dd HH:mm', { zone: 'Europe/Madrid' });\n  const finBloque = DateTime.fromFormat(`${fecha} ${fin}`, 'yyyy-MM-dd HH:mm', { zone: 'Europe/Madrid' });\n  while (cursor.plus({ hours: 1 }) <= finBloque) {\n    candidatos.push(cursor);\n    cursor = cursor.plus({ minutes: 30 });\n  }\n}\n\n// Extraer eventos ocupados\nconst events = $input.all();\nconst busyRanges = events\n  .filter(e => e.json.start?.dateTime || e.json.start?.date)\n  .map(e => ({\n    start: DateTime.fromISO(e.json.start.dateTime || e.json.start.date),\n    end:   DateTime.fromISO(e.json.end.dateTime   || e.json.end.date)\n  }));\n\n// Filtrar slots que solapan con eventos\ncandidatos = candidatos.filter(c => {\n  const endSlot = c.plus({ hours: 1 });\n  return !busyRanges.some(b => c < b.end && endSlot > b.start);\n});\n\n// Ordenar cronológicamente\ncandidatos.sort((a, b) => a.toMillis() - b.toMillis());\n\nconst alternativas = candidatos.map(c => c.toFormat('HH:mm'));\n\n// Agrupar por bloque para que SofIA lo diga de forma natural\nconst manana = alternativas.filter(h => h < '14:00');\nconst tarde  = alternativas.filter(h => h >= '16:00');\n\nlet textoAlternativas = '';\nif (manana.length && tarde.length) {\n  textoAlternativas = `Por la mañana tengo: ${manana.join(', ')}. Por la tarde: ${tarde.join(', ')}.`;\n} else if (manana.length) {\n  textoAlternativas = `Por la mañana tengo: ${manana.join(', ')}.`;\n} else if (tarde.length) {\n  textoAlternativas = `Por la tarde tengo: ${tarde.join(', ')}.`;\n}\n\nreturn [{ json: {\n  alternativas,\n  sinHuecos: alternativas.length === 0,\n  textoAlternativas,\n  debug_eventos: busyRanges.map(b => `${b.start.toFormat('HH:mm')}-${b.end.toFormat('HH:mm')}`)\n} }];"
+   }
+  },
+  {
+   "id": "00d46cf8-7112-41a6-ac4e-a1e44f7500d8",
+   "name": "CapturarTodasHorasDisponiblesMismoDia2",
+   "type": "n8n-nodes-base.googleCalendar",
+   "typeVersion": 1.3,
+   "position": [
+    1168,
+    432
+   ],
+   "parameters": {
+    "operation": "getAll",
+    "calendar": {
+     "__rl": true,
+     "value": "lydia@dcanorealestate.com",
+     "mode": "list",
+     "cachedResultName": "lydia@dcanorealestate.com"
+    },
+    "returnAll": true,
+    "timeMin": "={{ DateTime.fromISO($('Edit Fields').item.json.fechainicio, {zone:'Europe/Madrid'}).startOf('day').toISO() }}",
+    "timeMax": "={{ DateTime.fromISO($('Edit Fields').item.json.fechafin, {zone:'Europe/Madrid'}).endOf('day').toISO() }}",
+    "options": {}
+   },
+   "credentials": {
+    "googleCalendarOAuth2Api": {
+     "id": "7CxKJg8WuWNiczUc",
+     "name": "API Google Calendar Lydia"
+    }
+   }
+  },
+  {
+   "id": "67435832-1ea0-4c8a-9ac9-3d87a133eba6",
+   "name": "Code in JavaScript2",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1376,
+    448
+   ],
+   "parameters": {
+    "jsCode": "const fechaISO = $('Edit Fields').first().json.fechainicio;\nconst horaSolicitada = $('Edit Fields').first().json.horainicio;\n\n// Extraer yyyy-MM-dd limpio desde el ISO\nconst fechaDT = DateTime.fromISO(fechaISO, { zone: 'Europe/Madrid' });\nconst fecha = fechaDT.toFormat('yyyy-MM-dd');\n\nconst horarios = {\n  lv:  [['10:00', '14:00'], ['16:00', '19:30']],\n  sab: [['10:00', '14:00']],\n  dom: null\n};\n\nconst diaSemana = fechaDT.weekday; // ya tenemos el DT parseado, lo reutilizamos\n\nlet bloques;\nif (diaSemana === 7)      bloques = horarios.dom;\nelse if (diaSemana === 6) bloques = horarios.sab;\nelse                      bloques = horarios.lv;\n\nif (!bloques) {\n  return [{ json: { alternativas: [], sinHuecos: true, textoAlternativas: '' } }];\n}\n\n// Generar candidatos en pasos de 30 min\nlet candidatos = [];\nfor (const [inicio, fin] of bloques) {\n  let cursor = DateTime.fromFormat(`${fecha} ${inicio}`, 'yyyy-MM-dd HH:mm', { zone: 'Europe/Madrid' });\n  const finBloque = DateTime.fromFormat(`${fecha} ${fin}`, 'yyyy-MM-dd HH:mm', { zone: 'Europe/Madrid' });\n  while (cursor.plus({ hours: 1 }) <= finBloque) {\n    candidatos.push(cursor);\n    cursor = cursor.plus({ minutes: 30 });\n  }\n}\n\n// Extraer eventos ocupados\nconst events = $input.all();\nconst busyRanges = events\n  .filter(e => e.json.start?.dateTime || e.json.start?.date)\n  .map(e => ({\n    start: DateTime.fromISO(e.json.start.dateTime || e.json.start.date),\n    end:   DateTime.fromISO(e.json.end.dateTime   || e.json.end.date)\n  }));\n\n// Filtrar slots que solapan con eventos\ncandidatos = candidatos.filter(c => {\n  const endSlot = c.plus({ hours: 1 });\n  return !busyRanges.some(b => c < b.end && endSlot > b.start);\n});\n\n// Ordenar cronológicamente\ncandidatos.sort((a, b) => a.toMillis() - b.toMillis());\n\nconst alternativas = candidatos.map(c => c.toFormat('HH:mm'));\n\n// Agrupar por bloque para que SofIA lo diga de forma natural\nconst manana = alternativas.filter(h => h < '14:00');\nconst tarde  = alternativas.filter(h => h >= '16:00');\n\nlet textoAlternativas = '';\nif (manana.length && tarde.length) {\n  textoAlternativas = `Por la mañana tengo: ${manana.join(', ')}. Por la tarde: ${tarde.join(', ')}.`;\n} else if (manana.length) {\n  textoAlternativas = `Por la mañana tengo: ${manana.join(', ')}.`;\n} else if (tarde.length) {\n  textoAlternativas = `Por la tarde tengo: ${tarde.join(', ')}.`;\n}\n\nreturn [{ json: {\n  alternativas,\n  sinHuecos: alternativas.length === 0,\n  textoAlternativas,\n  debug_eventos: busyRanges.map(b => `${b.start.toFormat('HH:mm')}-${b.end.toFormat('HH:mm')}`)\n} }];"
+   }
+  },
+  {
+   "id": "a7ccf047-e2ba-4e9a-9459-fcec98ec152d",
+   "name": "CapturarTodasHorasDisponiblesMismoDia3",
+   "type": "n8n-nodes-base.googleCalendar",
+   "typeVersion": 1.3,
+   "position": [
+    1168,
+    720
+   ],
+   "parameters": {
+    "operation": "getAll",
+    "calendar": {
+     "__rl": true,
+     "value": "dcano@dcanorealestate.com",
+     "mode": "list",
+     "cachedResultName": "dcano@dcanorealestate.com"
+    },
+    "returnAll": true,
+    "timeMin": "={{ DateTime.fromISO($('Edit Fields').item.json.fechainicio, {zone:'Europe/Madrid'}).startOf('day').toISO() }}",
+    "timeMax": "={{ DateTime.fromISO($('Edit Fields').item.json.fechafin, {zone:'Europe/Madrid'}).endOf('day').toISO() }}",
+    "options": {}
+   },
+   "credentials": {
+    "googleCalendarOAuth2Api": {
+     "id": "juucvAIrkPKPJFHY",
+     "name": "API Google Calendar Dani"
+    }
+   }
+  },
+  {
+   "id": "4651150c-34b8-4714-9ddb-5fca77b2c7fa",
+   "name": "Code in JavaScript3",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1376,
+    736
+   ],
+   "parameters": {
+    "jsCode": "const fechaISO = $('Edit Fields').first().json.fechainicio;\nconst horaSolicitada = $('Edit Fields').first().json.horainicio;\n\n// Extraer yyyy-MM-dd limpio desde el ISO\nconst fechaDT = DateTime.fromISO(fechaISO, { zone: 'Europe/Madrid' });\nconst fecha = fechaDT.toFormat('yyyy-MM-dd');\n\nconst horarios = {\n  lv:  [['10:00', '14:00'], ['16:00', '19:30']],\n  sab: [['10:00', '14:00']],\n  dom: null\n};\n\nconst diaSemana = fechaDT.weekday; // ya tenemos el DT parseado, lo reutilizamos\n\nlet bloques;\nif (diaSemana === 7)      bloques = horarios.dom;\nelse if (diaSemana === 6) bloques = horarios.sab;\nelse                      bloques = horarios.lv;\n\nif (!bloques) {\n  return [{ json: { alternativas: [], sinHuecos: true, textoAlternativas: '' } }];\n}\n\n// Generar candidatos en pasos de 30 min\nlet candidatos = [];\nfor (const [inicio, fin] of bloques) {\n  let cursor = DateTime.fromFormat(`${fecha} ${inicio}`, 'yyyy-MM-dd HH:mm', { zone: 'Europe/Madrid' });\n  const finBloque = DateTime.fromFormat(`${fecha} ${fin}`, 'yyyy-MM-dd HH:mm', { zone: 'Europe/Madrid' });\n  while (cursor.plus({ hours: 1 }) <= finBloque) {\n    candidatos.push(cursor);\n    cursor = cursor.plus({ minutes: 30 });\n  }\n}\n\n// Extraer eventos ocupados\nconst events = $input.all();\nconst busyRanges = events\n  .filter(e => e.json.start?.dateTime || e.json.start?.date)\n  .map(e => ({\n    start: DateTime.fromISO(e.json.start.dateTime || e.json.start.date),\n    end:   DateTime.fromISO(e.json.end.dateTime   || e.json.end.date)\n  }));\n\n// Filtrar slots que solapan con eventos\ncandidatos = candidatos.filter(c => {\n  const endSlot = c.plus({ hours: 1 });\n  return !busyRanges.some(b => c < b.end && endSlot > b.start);\n});\n\n// Ordenar cronológicamente\ncandidatos.sort((a, b) => a.toMillis() - b.toMillis());\n\nconst alternativas = candidatos.map(c => c.toFormat('HH:mm'));\n\n// Agrupar por bloque para que SofIA lo diga de forma natural\nconst manana = alternativas.filter(h => h < '14:00');\nconst tarde  = alternativas.filter(h => h >= '16:00');\n\nlet textoAlternativas = '';\nif (manana.length && tarde.length) {\n  textoAlternativas = `Por la mañana tengo: ${manana.join(', ')}. Por la tarde: ${tarde.join(', ')}.`;\n} else if (manana.length) {\n  textoAlternativas = `Por la mañana tengo: ${manana.join(', ')}.`;\n} else if (tarde.length) {\n  textoAlternativas = `Por la tarde tengo: ${tarde.join(', ')}.`;\n}\n\nreturn [{ json: {\n  alternativas,\n  sinHuecos: alternativas.length === 0,\n  textoAlternativas,\n  debug_eventos: busyRanges.map(b => `${b.start.toFormat('HH:mm')}-${b.end.toFormat('HH:mm')}`)\n} }];"
+   }
+  },
+  {
+   "id": "458b3f0b-ae27-48dc-b9cf-276c82f915f9",
+   "name": "Insert rows in a table",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    2944,
+    -544
+   ],
+   "parameters": {
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "list",
+     "cachedResultName": "n8n_chat_histories"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "message": "={{ JSON.stringify({\n  type: \"ai\",\n  content: $('Mensaje Privado').item.json.content,\n  tool_calls: [],\n  additional_kwargs: {},\n  response_metadata: {},\n  invalid_tool_calls: []\n}) }}",
+      "session_id": "=+34653489050"
+     },
+     "matchingColumns": [
+      "id"
+     ],
+     "schema": [
+      {
+       "id": "id",
+       "displayName": "id",
+       "required": false,
+       "defaultMatch": true,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "session_id",
+       "displayName": "session_id",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "message",
+       "displayName": "message",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "object",
+       "canBeUsedToMatch": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "16ec7600-0902-4b57-8f1c-45cebd5b1e60",
+   "name": "Mensaje Privado",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "waitBetweenTries": 3000,
+   "onError": "continueRegularOutput",
+   "position": [
+    2704,
+    -544
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-dcano.serversvisionarius.com/api/v1/accounts/1/conversations/54/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ $json.body_mensaje }}",
+    "options": {}
+   }
+  },
+  {
+   "id": "c2864935-8946-407e-a568-4d9d7d7e6c44",
+   "name": "PrepararNotaInterna",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2480,
+    -560
+   ],
+   "parameters": {
+    "jsCode": "const items = $input.all();\n\nfor (const item of items) {\n  item.json.body_mensaje = JSON.stringify({\n    content: item.json.textoPlantilla,\n    message_type: \"outgoing\",\n    private: true,\n    inbox_id: 2\n  });\n}\n\nreturn items;"
+   }
+  },
+  {
+   "id": "27306fcf-ac38-4ea5-aa17-a37c4da6e061",
+   "name": "HTTP Recoger Contenido Plantilla Whatsapp Compra",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.3,
+   "position": [
+    2016,
+    -560
+   ],
+   "parameters": {
+    "url": "=https://graph.facebook.com/v22.0/1430888015514136/message_templates ",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "name",
+       "value": "=plantilla_abierta"
+      },
+      {
+       "name": "language",
+       "value": "=es"
+      }
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "Bearer __BEARER_TOKEN__"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "e912a4de-582d-4458-8091-c2f1e46e30aa",
+   "name": "Reemplazar los datos variables compra",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2224,
+    -560
+   ],
+   "parameters": {
+    "jsCode": "// BODY de la plantilla de WhatsApp (del nodo HTTP que recoge el contenido)\nconst template = $('HTTP Recoger Contenido Plantilla Whatsapp Compra')\n  .first()\n  .json\n  .data[0]\n  .components\n  .find(c => c.type === 'BODY')\n  .text;\n\n// {{1}} → nombre del agente\nconst agente = 'Marc';\n\n// {{2}} → detalle de la visita\nconst ef = $('Edit Fields').first().json;\nconst fechaInicio = DateTime\n  .fromISO($('Switch').first().json.fechainicio)\n  .setZone('Europe/Madrid')\n  .toFormat('dd/MM/yyyy HH:mm');\n\nconst detalleVisita =\n  'Visita inmueble - ' + ef.tituloinmueble +\n  ' // Cliente: ' + ef.nombre +\n  ' // Teléfono Cliente: ' + ef.telefono +\n  ' // Día: ' + fechaInicio;\n\nconst textoFinal = template\n  .replace('{{1}}', () => agente)\n  .replace('{{2}}', () => detalleVisita);\n\nreturn [\n  {\n    json: {\n      textoPlantilla: textoFinal\n    }\n  }\n];"
+   }
+  },
+  {
+   "id": "70aa48f2-e053-447c-b8bf-0d78b4ba563c",
+   "name": "Call 'cambiar_etiquetas'",
+   "disabled": true,
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.3,
+   "position": [
+    3696,
+    -864
+   ],
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "value": "NoACsDe2XwRPhp6y",
+     "mode": "list",
+     "cachedResultUrl": "/workflow/NoACsDe2XwRPhp6y",
+     "cachedResultName": "cambiar_etiquetas"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Bot": "On",
+      "ConversacionId": "={{ $('Edit Fields10').item.json.ID_conversacion.toString() }}",
+      "ContactId": "={{ $('Edit Fields10').item.json.Contact_ID }}",
+      "CuentaId": "1",
+      "Etiqueta": "={{ $json.Operacion }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "Etiqueta",
+       "displayName": "Etiqueta",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Bot",
+       "displayName": "Bot",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "ConversacionId",
+       "displayName": "ConversacionId",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "ContactId",
+       "displayName": "ContactId",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "CuentaId",
+       "displayName": "CuentaId",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": true
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "d7e8f19e-2f97-4645-8714-a0ba6fe1c216",
+   "name": "Send template recordatorio",
+   "webhookId": "ffb0bc9b-e5ee-4378-b869-9e5e65f08fc5",
+   "type": "n8n-nodes-base.whatsApp",
+   "typeVersion": 1.1,
+   "retryOnFail": true,
+   "waitBetweenTries": 5000,
+   "onError": "continueErrorOutput",
+   "position": [
+    1776,
+    -544
+   ],
+   "parameters": {
+    "phoneNumberId": "1253849814469859",
+    "recipientPhoneNumber": "=+34653489050",
+    "template": "plantilla_abierta|es",
+    "components": {
+     "component": [
+      {
+       "bodyParameters": {
+        "parameter": [
+         {
+          "text": "=Marc"
+         },
+         {
+          "text": "={{ 'Visita inmueble - ' + $('Edit Fields').item.json.tituloinmueble + ' // Cliente: ' + $('Edit Fields').item.json.nombre + ' // Teléfono Cliente: ' + $('Edit Fields').item.json.telefono + ' // Día: ' + DateTime.fromISO($('Switch').item.json.fechainicio).setZone('Europe/Madrid').toFormat('dd/MM/yyyy HH:mm') }}"
+         }
+        ]
+       }
+      }
+     ]
+    }
+   },
+   "credentials": {
+    "whatsAppApi": {
+     "id": "kvNRteFsaTbDBZcs",
+     "name": "WhatsApp account"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Edit Fields": {
+   "main": [
+    [
+     {
+      "node": "Switch",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "If": {
+   "main": [
+    [
+     {
+      "node": "InsertarEnAgendaMarc",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "CapturarTodasHorasDisponiblesMismoDia",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "Edit Fields",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "BuscarDisponibilidadEnCalendarioMarc": {
+   "main": [
+    [
+     {
+      "node": "If",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Switch": {
+   "main": [
+    [
+     {
+      "node": "BuscarDisponibilidadEnCalendarioMarc",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "BuscarDisponibilidadEnCalendarioNil",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "BuscarDisponibilidadEnCalendarioLydia",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "BuscarDisponibilidadEnCalendarioDani",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "BuscarDisponibilidadEnCalendarioDani",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "If1": {
+   "main": [
+    [
+     {
+      "node": "InsertarEnAgendaNil",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "CapturarTodasHorasDisponiblesMismoDia1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "If2": {
+   "main": [
+    [
+     {
+      "node": "InsertarEnAgendaLydia",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "CapturarTodasHorasDisponiblesMismoDia2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "If3": {
+   "main": [
+    [
+     {
+      "node": "InsertarEnAgendaDani",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "CapturarTodasHorasDisponiblesMismoDia3",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "BuscarDisponibilidadEnCalendarioNil": {
+   "main": [
+    [
+     {
+      "node": "If1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "BuscarDisponibilidadEnCalendarioLydia": {
+   "main": [
+    [
+     {
+      "node": "If2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "BuscarDisponibilidadEnCalendarioDani": {
+   "main": [
+    [
+     {
+      "node": "If3",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "InsertarEnAgendaMarc": {
+   "main": [
+    [
+     {
+      "node": "Send template recordatorio",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "ErrorInsertarCita",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "InsertarEnAgendaNil": {
+   "main": [
+    [
+     {
+      "node": "citainsertada",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "ErrorInsertarCita",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "InsertarEnAgendaLydia": {
+   "main": [
+    [
+     {
+      "node": "citainsertada",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "ErrorInsertarCita",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "InsertarEnAgendaDani": {
+   "main": [
+    [
+     {
+      "node": "citainsertada",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "ErrorInsertarCita",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "citainsertada": {
+   "main": [
+    [
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ErrorInsertarCita": {
+   "main": [
+    [
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 1
+     }
+    ]
+   ]
+  },
+  "CapturarTodasHorasDisponiblesMismoDia": {
+   "main": [
+    [
+     {
+      "node": "Code in JavaScript1",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Code in JavaScript1": {
+   "main": [
+    [
+     {
+      "node": "ResultadoHorasLibresMismoDia",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "ResultadoHorasLibresMismoDia": {
+   "main": [
+    [
+     {
+      "node": "Merge",
+      "type": "main",
+      "index": 2
+     }
+    ]
+   ]
+  },
+  "CapturarTodasHorasDisponiblesMismoDia1": {
+   "main": [
+    [
+     {
+      "node": "Code in JavaScript",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Code in JavaScript": {
+   "main": [
+    [
+     {
+      "node": "ResultadoHorasLibresMismoDia",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "CapturarTodasHorasDisponiblesMismoDia2": {
+   "main": [
+    [
+     {
+      "node": "Code in JavaScript2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Code in JavaScript2": {
+   "main": [
+    [
+     {
+      "node": "ResultadoHorasLibresMismoDia",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "CapturarTodasHorasDisponiblesMismoDia3": {
+   "main": [
+    [
+     {
+      "node": "Code in JavaScript3",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Code in JavaScript3": {
+   "main": [
+    [
+     {
+      "node": "ResultadoHorasLibresMismoDia",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "PrepararNotaInterna": {
+   "main": [
+    [
+     {
+      "node": "Mensaje Privado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "HTTP Recoger Contenido Plantilla Whatsapp Compra": {
+   "main": [
+    [
+     {
+      "node": "Reemplazar los datos variables compra",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Reemplazar los datos variables compra": {
+   "main": [
+    [
+     {
+      "node": "PrepararNotaInterna",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Call 'cambiar_etiquetas'": {
+   "main": [
+    []
+   ]
+  },
+  "Send template recordatorio": {
+   "main": [
+    [
+     {
+      "node": "HTTP Recoger Contenido Plantilla Whatsapp Compra",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mensaje Privado": {
+   "main": [
+    [
+     {
+      "node": "Insert rows in a table",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Insert rows in a table": {
+   "main": [
+    [
+     {
+      "node": "citainsertada",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "timezone": "Europe/Madrid",
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T06:12:25.325Z"
+}

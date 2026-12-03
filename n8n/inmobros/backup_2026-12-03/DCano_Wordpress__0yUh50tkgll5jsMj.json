@@ -1,0 +1,58 @@
+{
+ "id": "0yUh50tkgll5jsMj",
+ "name": "DCano Wordpress",
+ "active": false,
+ "nodes": [
+  {
+   "id": "0c5940dd-5abf-40b8-bbe9-8f004a82d02e",
+   "name": "Webhook",
+   "webhookId": "77ad3503-7463-4a31-bb4c-5e5c2f070db3",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    -240,
+    -32
+   ],
+   "parameters": {
+    "path": "77ad3503-7463-4a31-bb4c-5e5c2f070db3",
+    "options": {}
+   }
+  },
+  {
+   "id": "5d1e9efd-7e5c-4685-9fd1-5b6b585c6be5",
+   "name": "Form",
+   "webhookId": "ef826d14-3685-40d5-abb7-e6a022e7d520",
+   "type": "n8n-nodes-base.form",
+   "typeVersion": 2.5,
+   "position": [
+    -224,
+    -192
+   ],
+   "parameters": {
+    "formFields": {
+     "values": [
+      {
+       "fieldLabel": "nombre"
+      },
+      {
+       "fieldLabel": "mail"
+      },
+      {
+       "fieldLabel": "telefono"
+      },
+      {
+       "fieldLabel": "mensaje"
+      }
+     ]
+    },
+    "options": {}
+   }
+  }
+ ],
+ "connections": {},
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T06:09:22.677Z"
+}

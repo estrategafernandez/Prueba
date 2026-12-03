@@ -1,0 +1,236 @@
+{
+ "id": "GezG2df74AaclU6o",
+ "name": "InsertarPostgressMensajesHumanos",
+ "active": false,
+ "nodes": [
+  {
+   "id": "3bd79e52-7ee5-4d4e-b055-25d6b12a32e6",
+   "name": "Webhook",
+   "webhookId": "63e0856a-2370-46fa-934e-e4032c38088b",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    -416,
+    0
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "mensajeshumanos",
+    "options": {}
+   }
+  },
+  {
+   "id": "3eeecbcc-a97d-4d19-8fcf-4ddf84c3561a",
+   "name": "SiMessage_type1EnviaAgenteACliente",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.3,
+   "position": [
+    -176,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "strict",
+      "version": 3
+     },
+     "conditions": [
+      {
+       "id": "943e4c61-8986-4a48-8d08-79a2709cb6a9",
+       "leftValue": "={{ $json.body.messages[0].message_type }}",
+       "rightValue": 1,
+       "operator": {
+        "type": "number",
+        "operation": "equals"
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "ed628428-43b5-4958-9cde-c543c0fbaaed",
+   "name": "GuardaAgenteACliente",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    112,
+    -128
+   ],
+   "parameters": {
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "list",
+     "cachedResultName": "n8n_chat_histories"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "message": "={{ JSON.stringify({\n  type: \"ai\",\n  content: $json.body.messages[0].content,\n  tool_calls: [],\n  additional_kwargs: {},\n  response_metadata: {},\n  invalid_tool_calls: []\n}) }}",
+      "session_id": "={{ '+' + $json.body.contact_inbox.source_id }}"
+     },
+     "matchingColumns": [
+      "id"
+     ],
+     "schema": [
+      {
+       "id": "id",
+       "displayName": "id",
+       "required": false,
+       "defaultMatch": true,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "session_id",
+       "displayName": "session_id",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "message",
+       "displayName": "message",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "object",
+       "canBeUsedToMatch": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "69417e19-517c-4014-aab6-69d682ddd617",
+   "name": "GuardaCliente",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    112,
+    64
+   ],
+   "parameters": {
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "list",
+     "cachedResultName": "n8n_chat_histories"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "message": "={{ JSON.stringify({\n  type: \"human\",\n  content: $json.body.messages[0].content,\n  tool_calls: [],\n  additional_kwargs: {},\n  response_metadata: {},\n  invalid_tool_calls: []\n}) }}",
+      "session_id": "={{ '+' + $json.body.contact_inbox.source_id }}"
+     },
+     "matchingColumns": [
+      "id"
+     ],
+     "schema": [
+      {
+       "id": "id",
+       "displayName": "id",
+       "required": false,
+       "defaultMatch": true,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true,
+       "removed": true
+      },
+      {
+       "id": "session_id",
+       "displayName": "session_id",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "message",
+       "displayName": "message",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "object",
+       "canBeUsedToMatch": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Webhook": {
+   "main": [
+    [
+     {
+      "node": "SiMessage_type1EnviaAgenteACliente",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "SiMessage_type1EnviaAgenteACliente": {
+   "main": [
+    [
+     {
+      "node": "GuardaAgenteACliente",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "GuardaCliente",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T06:12:30.980Z"
+}

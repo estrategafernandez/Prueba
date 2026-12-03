@@ -1,0 +1,75 @@
+{
+ "id": "y2kEXf3kmjKJ44FV",
+ "name": "Captacion",
+ "active": false,
+ "nodes": [
+  {
+   "id": "a836cf52-9ce6-4d2c-8e28-558d206719ac",
+   "name": "Send a message",
+   "webhookId": "9ca225ce-8d6b-43b6-b35d-7ec55ec57a14",
+   "type": "n8n-nodes-base.gmail",
+   "typeVersion": 2.2,
+   "position": [
+    -64,
+    -48
+   ],
+   "parameters": {
+    "sendTo": "dcano@dcanorealestate.com, admin@dcanorealestate.com, gemma@visionariusagency.com",
+    "subject": "={{'Captación: Nombre Lead:' + $json.nombre + ' --- Teléfono: ' + $json.telefono }}",
+    "message": "={{ $json.mensaje }}",
+    "options": {
+     "appendAttribution": false
+    }
+   },
+   "credentials": {
+    "gmailOAuth2": {
+     "id": "4XP4IXaIGkdZmVCU",
+     "name": "Gmail account Dani"
+    }
+   }
+  },
+  {
+   "id": "5876ded0-e8d6-4cc3-801b-4c47ed5fecba",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    -240,
+    -48
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "nombre"
+      },
+      {
+       "name": "telefono"
+      },
+      {
+       "name": "mensaje"
+      }
+     ]
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "Send a message",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T06:09:32.410Z"
+}

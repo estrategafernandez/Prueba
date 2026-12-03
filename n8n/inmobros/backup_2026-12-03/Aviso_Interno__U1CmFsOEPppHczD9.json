@@ -1,0 +1,464 @@
+{
+ "id": "U1CmFsOEPppHczD9",
+ "name": "Aviso_Interno",
+ "active": false,
+ "nodes": [
+  {
+   "id": "c055762a-8fe7-4141-a639-df2372f30060",
+   "name": "When Executed by Another Workflow",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    -640,
+    304
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "motivo"
+      },
+      {
+       "name": "Nombre"
+      },
+      {
+       "name": "Telefono"
+      },
+      {
+       "name": "Tipo"
+      },
+      {
+       "name": "Referencia"
+      },
+      {
+       "name": "ConversacionId"
+      },
+      {
+       "name": "ContactId"
+      },
+      {
+       "name": "Email"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "aviso-getlabels",
+   "name": "Etiquetas actuales",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    48,
+    192
+   ],
+   "parameters": {
+    "url": "=https://panel-finquesmar.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('When Executed by Another Workflow').first().json.ConversacionId }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "aviso-setlabel",
+   "name": "Marcar etiquetas",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    256,
+    192
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-finquesmar.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('When Executed by Another Workflow').first().json.ConversacionId }}/labels",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ labels: [ String($('When Executed by Another Workflow').first().json.Tipo || '').toLowerCase().includes('visita') ? 'prioritario' : 'intervenir' ] }) }}",
+    "options": {}
+   }
+  },
+  {
+   "id": "aviso-prep",
+   "name": "Preparar destinatarios",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    320
+   ],
+   "parameters": {
+    "jsCode": "// Un item por cada persona del equipo que debe recibir el aviso.\nconst inp = $('When Executed by Another Workflow').first().json;\n\n// El token de Meta se lee en caliente de la bandeja de Chatwoot, que es la\n// dueña del número. Así no hay copia del secreto dentro del workflow y si lo\n// rotáis en Chatwoot esto sigue funcionando solo.\nconst inboxes = $('Config WhatsApp de Chatwoot').first().json.payload || [];\nconst wa = inboxes.find((i) => i.channel_type === 'Channel::Whatsapp') || {};\nconst cfg = wa.provider_config || {};\n\nif (!cfg.api_key || !cfg.phone_number_id) {\n  throw new Error('No se ha podido leer la configuración de WhatsApp de Chatwoot');\n}\n\n// Solo comerciales. Victor no gestiona leads y Blanca lleva facturacion.\nconst equipo = [\n  { nombre: 'Alexa',  telefono: '34621408004' },\n  { nombre: 'Audrey', telefono: '34621490270' },\n  { nombre: 'Cyndie', telefono: '34646967766' },\n  { nombre: 'Leidy',  telefono: '34691300024' },\n];\n\n// Meta rechaza la plantilla si una variable lleva saltos de línea, tabuladores\n// o 4+ espacios seguidos. Las comillas romperían el JSON del body.\nconst limpia = (t) => String(t ?? '')\n  .replace(/[\\r\\n\\t]+/g, ' ')\n  .replace(/[\"\\\\]/g, \"'\")\n  .replace(/\\s{2,}/g, ' ')\n  .trim();\n\nconst tipo = limpia(inp.Tipo).toLowerCase();\nconst cabecera = tipo.includes('visita')     ? 'VISITA SOLICITADA'\n               : tipo.includes('interesado') ? 'LEAD INTERESADO - SE LO PIENSA'\n               : tipo.includes('especial')   ? 'CASO ESPECIAL'\n               : tipo.includes('alerta')     ? 'ALERTA - AVISAR CUANDO ENTRE ALGO'\n               : 'AVISO LEAD';\n\nconst partes = [`[${cabecera}]`, limpia(inp.motivo)];\n\n// Si se ha dado de alta el contacto en Inmovilla, el equipo tiene que saberlo.\nlet altaInmovilla = '';\ntry {\n  const c = $('Crear cliente en Inmovilla').first().json;\n  if (c && c.cod_cli) {\n    altaInmovilla = `// CONTACTO YA CREADO EN INMOVILLA (cod. ${c.cod_cli}) con la busqueda anotada en Observaciones. Solo falta dar de alta la alerta.`;\n  }\n} catch (e) { /* no era una alerta de Instagram: el nodo no se ejecuto */ }\nif (altaInmovilla) partes.push(altaInmovilla);\nif (limpia(inp.Referencia)) partes.push(`// Ref: ${limpia(inp.Referencia)}`);\npartes.push(`// Cliente: ${limpia(inp.Nombre) || 'sin nombre'}`);\npartes.push(`// Tel: ${limpia(inp.Telefono)}`);\n\n// El límite de Meta por variable es 1024; dejamos margen.\nconst resumen = limpia(partes.join(' ')).slice(0, 900);\n\nreturn equipo.map((p) => ({\n  json: {\n    ...p,\n    resumen,\n    cabecera,\n    tipo,\n    token: cfg.api_key,\n    phone_number_id: cfg.phone_number_id,\n  },\n}));\n"
+   }
+  },
+  {
+   "id": "aviso-send",
+   "name": "Enviar aviso al equipo",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "waitBetweenTries": 3000,
+   "onError": "continueErrorOutput",
+   "position": [
+    944,
+    320
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://graph.facebook.com/v22.0/{{ $json.phone_number_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $json.token }}"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $json.telefono }}\",\n  \"type\": \"template\",\n  \"template\": {\n    \"name\": \"aviso_abierto\",\n    \"language\": { \"code\": \"en\" },\n    \"components\": [\n      {\n        \"type\": \"body\",\n        \"parameters\": [\n          { \"type\": \"text\", \"text\": \"{{ JSON.stringify($json.nombre).slice(1, -1) }}\" },\n          { \"type\": \"text\", \"text\": \"{{ JSON.stringify($json.resumen).slice(1, -1) }}\" }\n        ]\n      }\n    ]\n  }\n}",
+    "options": {}
+   }
+  },
+  {
+   "id": "aviso-resp",
+   "name": "Respuesta al agente",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1216,
+    320
+   ],
+   "parameters": {
+    "jsCode": "// Lo que recibe el Agente. Confirma para que no reintente la tool.\nconst inp = $('When Executed by Another Workflow').first().json;\nconst tipo = String(inp.Tipo || '').toLowerCase();\nconst texto = tipo.includes('visita')\n  ? 'Hecho: conversacion marcada como PRIORITARIO y aviso enviado al equipo por WhatsApp. Sigues activa: si el cliente vuelve a escribir, respondele con normalidad. Recuerdale que la visita no queda confirmada hasta que le llame un companero.'\n  : 'Hecho: conversacion marcada como INTERVENIR para que un companero la revise. Sigues activa: si el cliente vuelve a escribir, respondele con normalidad.';\nreturn [{ json: { response: texto } }];"
+   }
+  },
+  {
+   "id": "5226c8f4-08c0-4999-bc48-240906c0de20",
+   "name": "Config WhatsApp de Chatwoot",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    512,
+    320
+   ],
+   "parameters": {
+    "url": "=https://panel-finquesmar.serversvisionarius.com/api/v1/accounts/1/inboxes",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "b6fbacfb-2259-4464-8b6c-f70f948947c7",
+   "name": "Fallback plantilla aprobada",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    1160,
+    460
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://graph.facebook.com/v22.0/{{ $json.phone_number_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "=Bearer {{ $json.token }}"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"to\": \"{{ $json.telefono }}\",\n  \"type\": \"template\",\n  \"template\": {\n    \"name\": \"plantilla_abierta\",\n    \"language\": { \"code\": \"en\" },\n    \"components\": [\n      {\n        \"type\": \"body\",\n        \"parameters\": [\n          { \"type\": \"text\", \"text\": \"{{ JSON.stringify($json.nombre).slice(1, -1) }}\" },\n          { \"type\": \"text\", \"text\": \"{{ JSON.stringify($json.resumen).slice(1, -1) }}\" }\n        ]\n      }\n    ]\n  }\n}",
+    "options": {}
+   }
+  },
+  {
+   "id": "aa000000-0000-4000-8000-00000000a001",
+   "name": "Es alerta de Instagram?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    -160,
+    -40
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": false,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c-alerta-ig",
+       "leftValue": "={{ String($('When Executed by Another Workflow').first().json.Tipo || '').toLowerCase().includes('alerta') && String(($('Etiquetas actuales').first().json.custom_attributes || {}).origen || '') === 'instagram' }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "aa000000-0000-4000-8000-00000000a002",
+   "name": "Crear cliente en Inmovilla",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    40,
+    -140
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://procesos.inmovilla.com/api/v1/clientes/",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ (() => { const inp = $('When Executed by Another Workflow').first().json; const limpia = (t) => String(t ?? '').replace(/[\\r\\n\\t]+/g, ' ').replace(/\\s{2,}/g, ' ').trim(); const tel = limpia(inp.Telefono).replace(/[^0-9]/g, ''); const PREF = [376, 351, 353, 420, 34, 31, 49, 33, 44, 32, 41, 39, 43, 45, 46, 47, 48, 1]; let pref = 34, num = tel; for (const p of PREF.slice().sort((x, y) => String(y).length - String(x).length)) {   if (tel.startsWith(String(p)) && tel.length - String(p).length >= 6) {     pref = p; num = tel.slice(String(p).length); break; } } const nombre = limpia(inp.Nombre); const trozos = nombre ? nombre.split(' ') : ['Lead WhatsApp']; const email = limpia(inp.Email); const obs = limpia(['ALERTA solicitada por WhatsApp (lead de Instagram).', limpia(inp.motivo), limpia(inp.Referencia) ? ('Ref. por la que pregunto: ' + limpia(inp.Referencia) + '.') : '', ('Tel. WhatsApp: +' + tel + '.'), (email ? ('Email: ' + email + '.') : 'No facilito email.'), 'Alta pendiente: crear la alerta en Inmovilla con estos criterios.'].join(' ')); return JSON.stringify({ nombre: trozos[0], apellidos: trozos.slice(1).join(' '), email: email, prefijotel1: pref, telefono1: num, observacion: obs.slice(0, 900) }); })() }}",
+    "options": {}
+   }
+  },
+  {
+   "id": "ab000000-0000-4000-8000-00000000a0c1",
+   "name": "Solo prioritario va al WhatsApp?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    260,
+    -40
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": false,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c-solo-visita",
+       "leftValue": "={{ String($('When Executed by Another Workflow').first().json.Tipo || '').toLowerCase().includes('visita') }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "Preparar destinatarios": {
+   "main": [
+    [
+     {
+      "node": "Enviar aviso al equipo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Enviar aviso al equipo": {
+   "main": [
+    [
+     {
+      "node": "Respuesta al agente",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Fallback plantilla aprobada",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Config WhatsApp de Chatwoot": {
+   "main": [
+    [
+     {
+      "node": "Preparar destinatarios",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Fallback plantilla aprobada": {
+   "main": [
+    [
+     {
+      "node": "Respuesta al agente",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Marcar etiquetas": {
+   "main": [
+    [
+     {
+      "node": "Es alerta de Instagram?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "When Executed by Another Workflow": {
+   "main": [
+    [
+     {
+      "node": "Etiquetas actuales",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Etiquetas actuales": {
+   "main": [
+    [
+     {
+      "node": "Marcar etiquetas",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Es alerta de Instagram?": {
+   "main": [
+    [
+     {
+      "node": "Crear cliente en Inmovilla",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Solo prioritario va al WhatsApp?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Crear cliente en Inmovilla": {
+   "main": [
+    [
+     {
+      "node": "Solo prioritario va al WhatsApp?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Solo prioritario va al WhatsApp?": {
+   "main": [
+    [
+     {
+      "node": "Config WhatsApp de Chatwoot",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Respuesta al agente",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T11:46:50.997Z"
+}

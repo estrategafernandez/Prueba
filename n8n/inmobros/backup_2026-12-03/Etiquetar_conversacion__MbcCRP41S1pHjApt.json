@@ -1,0 +1,208 @@
+{
+ "id": "MbcCRP41S1pHjApt",
+ "name": "Etiquetar_conversacion",
+ "active": false,
+ "nodes": [
+  {
+   "id": "ee000000-0000-4000-8000-00000000e001",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    -620,
+    0
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "Etiqueta"
+      },
+      {
+       "name": "ConversacionId"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "ee000000-0000-4000-8000-00000000e002",
+   "name": "Etiqueta permitida?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    -400,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": false,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c-permitida",
+       "leftValue": "={{ ['no-apto'].includes(String($json.Etiqueta || '').trim().toLowerCase()) }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "ee000000-0000-4000-8000-00000000e003",
+   "name": "Etiquetas actuales",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    -180,
+    -100
+   ],
+   "parameters": {
+    "url": "=https://panel-finquesmar.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Start').first().json.ConversacionId }}/labels",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "ee000000-0000-4000-8000-00000000e004",
+   "name": "Aplicar etiqueta",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    40,
+    -100
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-finquesmar.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Start').first().json.ConversacionId }}/labels",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ labels: [ String($('Start').first().json.Etiqueta || '').trim().toLowerCase() ] }) }}",
+    "options": {}
+   }
+  },
+  {
+   "id": "ee000000-0000-4000-8000-00000000e005",
+   "name": "OK",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    260,
+    -100
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { resultado: 'Etiqueta aplicada.' } }];"
+   }
+  },
+  {
+   "id": "ee000000-0000-4000-8000-00000000e006",
+   "name": "No permitida",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    -180,
+    100
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { resultado: 'Etiqueta no permitida, no se ha hecho nada.' } }];"
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "Etiqueta permitida?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Etiqueta permitida?": {
+   "main": [
+    [
+     {
+      "node": "Etiquetas actuales",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "No permitida",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Etiquetas actuales": {
+   "main": [
+    [
+     {
+      "node": "Aplicar etiqueta",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Aplicar etiqueta": {
+   "main": [
+    [
+     {
+      "node": "OK",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-12-02T23:56:37.032Z"
+}

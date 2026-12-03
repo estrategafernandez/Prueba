@@ -1,0 +1,149 @@
+{
+ "id": "jsW3nweGp1M5WMc6",
+ "name": "Búsqueda descripción",
+ "active": false,
+ "nodes": [
+  {
+   "id": "c055762a-8fe7-4141-a639-df2372f30060",
+   "name": "When Executed by Another Workflow",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    272,
+    352
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "referencia"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "8fc4e843-eda5-4b6f-b3f2-5e34114cb1f7",
+   "name": "CONSULTA_UNA_PROPIEDAD3",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    544,
+    352
+   ],
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/propiedades/?ref={{ $json.property_ref }}\n",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "6fc127dd-f6fc-415d-9b9e-e644e98516b9",
+   "name": "Code in JavaScript",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    816,
+    352
+   ],
+   "parameters": {
+    "jsCode": "// ============================================================\n// CODE NODE - n8n\n// Extrae características y datos del inmueble desde el JSON crudo.\n// NO usa IA. Determinista al 100%.\n// ============================================================\n\nconst item = $input.first().json;\nconst d = Array.isArray(item) ? item[0] : item;\n\n// ---- Mapeo de campos booleanos (0/1) a etiquetas legibles ----\nconst AMENITY_MAP = {\n  balcon: \"Balcón\",\n  patio: \"Patio\",\n  terraza: \"Terraza\",\n  terrazaacris: \"Terraza acristalada\",\n  solarium: \"Solárium\",\n  ascensor: \"Ascensor\",\n  arma_empo: \"Armarios empotrados\",\n  montacargas: \"Montacargas\",\n  trastero: \"Trastero\",\n  buardilla: \"Buhardilla\",\n  cocina_inde: \"Cocina independiente\",\n  puerta_blin: \"Puerta blindada\",\n  electro: \"Electrodomésticos incluidos\",\n  muebles: \"Amueblado\",\n  calefaccion: \"Calefacción\",\n  calefacentral: \"Calefacción central\",\n  aire_con: \"Aire acondicionado\",\n  airecentral: \"Aire acondicionado central\",\n  bombafriocalor: \"Bomba frío/calor\",\n  video_port: \"Videoportero\",\n  primera_line: \"Primera línea de playa\",\n  piscina_com: \"Piscina comunitaria\",\n  piscina_prop: \"Piscina propia\",\n  luz: \"Suministro eléctrico\",\n  agua: \"Suministro de agua\",\n  gasciudad: \"Gas ciudad\",\n  trifasica: \"Instalación trifásica\",\n  hilomusical: \"Hilo musical\",\n  chimenea: \"Chimenea\",\n  pergola: \"Pérgola\",\n  parking: \"Plaza de parking\",\n  garajedoble: \"Garaje doble\",\n  riegoauto: \"Riego automático\",\n  depoagua: \"Depósito de agua\",\n  barbacoa: \"Zona de barbacoa\",\n  gimnasio: \"Gimnasio\",\n  puertasauto: \"Puertas automáticas\",\n  alarma: \"Alarma\",\n  alarmaincendio: \"Alarma de incendios\",\n  alarmarobo: \"Alarma antirrobo\",\n  cajafuerte: \"Caja fuerte\",\n  satelite: \"TV satélite\",\n  tv: \"TV\",\n  apartseparado: \"Apartamento separado\",\n  habjuegos: \"Sala de juegos\",\n  jardin: \"Jardín\",\n  galeria: \"Galería\",\n  vallado: \"Parcela vallada\",\n  arboles: \"Arbolado\",\n  vistasalmar: \"Vistas al mar\",\n  vistasdespejadas: \"Vistas despejadas\",\n  luminoso: \"Luminoso\",\n  esquina: \"Vivienda en esquina\",\n  descalcificador: \"Descalcificador\",\n  hidromasaje: \"Hidromasaje\",\n  jacuzzi: \"Jacuzzi\",\n  sauna: \"Sauna\",\n  bar: \"Bar\",\n  lavanderia: \"Lavandería\",\n  despensa: \"Despensa\",\n  altillo: \"Altillo\",\n  sotano: \"Sótano\",\n  diafano: \"Espacio diáfano\",\n  mirador: \"Mirador\",\n  ojobuey: \"Ojo de buey\",\n  todoext: \"Todo exterior\",\n  tenis: \"Pista de tenis\",\n  teniscom: \"Pista de tenis comunitaria\",\n  comunidadincluida: \"Gastos de comunidad incluidos\",\n  opcioncompra: \"Opción a compra\",\n  outlet: \"Outlet / oportunidad\",\n  entidadbancaria: \"Propiedad bancaria\",\n  haycartel: \"Cartel visible en el inmueble\"\n};\n\n// ---- Entorno / proximidad (booleanos) ----\nconst ENTORNO_MAP = {\n  costa: \"Cerca de la costa\",\n  rural: \"Entorno rural\",\n  montana: \"Entorno de montaña\",\n  golf: \"Cerca de campo de golf\",\n  metro: \"Cerca de metro\",\n  tren: \"Cerca de tren/renfe\",\n  tranvia: \"Cerca de tranvía\",\n  autobuses: \"Cerca de paradas de autobús\",\n  hospitales: \"Cerca de hospitales\",\n  centrosalud: \"Cerca de centro de salud\",\n  colegios: \"Cerca de colegios\",\n  \"Cerca de Universidad\": \"Cerca de universidad\",\n  centrico: \"Zona céntrica\",\n  centros_comerciales: \"Cerca de centros comerciales\",\n  supermercados: \"Cerca de supermercados\",\n  parques: \"Cerca de parques\",\n  zonasinfantiles: \"Zonas infantiles cercanas\",\n  vigilancia_24: \"Vigilancia 24h\"\n};\n\nfunction extraerLista(mapObj, origen) {\n  return Object.entries(mapObj)\n    .filter(([campo]) => Number(origen[campo]) === 1)\n    .map(([, etiqueta]) => etiqueta);\n}\n\n// ---- Construcción del objeto de salida ----\nconst ficha = {\n  ref: d.ref,\n  cod_ofer: d.cod_ofer,\n\n  caracteristicas: extraerLista(AMENITY_MAP, d),\n  entorno: extraerLista(ENTORNO_MAP, d),\n\n  superficies: {\n    construida_m2: d.m_cons || null,\n    utiles_m2: d.m_utiles || null,\n    parcela_m2: d.m_parcela || null\n  },\n\n  distribucion: {\n    habitaciones: d.habdobles || d.habitaciones || null,\n    banyos: d.banyos || null,\n    aseos: d.aseos || null\n  },\n\n  descripcion_original: d.descripciones || null\n};\n\nreturn [{ json: ficha }];"
+   }
+  },
+  {
+   "id": "844e2e97-2d9d-43a4-b0cf-4eca061964f2",
+   "name": "Message a model",
+   "type": "@n8n/n8n-nodes-langchain.openAi",
+   "typeVersion": 2.3,
+   "position": [
+    1056,
+    352
+   ],
+   "parameters": {
+    "modelId": {
+     "__rl": true,
+     "value": "gpt-4.1-mini",
+     "mode": "list",
+     "cachedResultName": "GPT-4.1-MINI"
+    },
+    "responses": {
+     "values": [
+      {
+       "role": "system",
+       "content": "=# PROMPT — Nodo LLM \"Generar ficha de inmueble\"\n\n## System prompt\n\nEres un redactor inmobiliario. Recibes un JSON estructurado con los datos de UN inmueble (ya procesado, sin campos ambiguos) y debes generar una FICHA COMPLETA en texto plano, optimizada para ser inyectada en el prompt de otro agente conversacional (María, agente de atención al cliente de Finques Mar).\n\nReglas obligatorias:\n- No inventes ningún dato que no esté en el JSON. Si un campo es null o no existe, simplemente lo omites, nunca lo rellenas ni asumes.\n- No repitas literalmente el JSON. Redacta en prosa clara y ordenada por bloques.\n- Usa exactamente estos bloques, en este orden, con estos títulos:\n  1. IDENTIFICACIÓN (ref, tipo de inmueble, código oferta)\n  2. UBICACIÓN\n  3. PRECIO\n  4. SUPERFICIES Y DISTRIBUCIÓN\n  5. CARACTERÍSTICAS Y EQUIPAMIENTO (lista las de \"caracteristicas\")\n  6. ENTORNO Y PROXIMIDADES (lista las de \"entorno\")\n  7. CERTIFICADO ENERGÉTICO\n  8. ESTADO Y ANTIGÜEDAD\n  9. DESCRIPCIÓN COMERCIAL (resume \"descripcion_original\" en máximo 4 líneas, sin copiar literal, mismo idioma que el input)\n  10. DATOS ADICIONALES (referencia catastral, nº de fotos, disponibilidad)\n- Si una lista (características o entorno) está vacía, escribe \"No se han especificado.\"\n- Tono: neutro, informativo, sin adjetivos comerciales exagerados (nada de \"espectacular\", \"único en el mercado\", etc.) — esto es para que otro agente LO USE COMO CONTEXTO, no para publicarlo tal cual.\n- Longitud total objetivo: 200-350 palabras.\n- Idioma de salida: español.\n- No añadas encabezados markdown (#, ##). Usa el nombre del bloque en mayúsculas seguido de dos puntos, como texto plano.\n- No añadas ninguna frase de cierre tipo \"Espero que esta información sea útil\" ni similares. Termina directamente tras el último bloque.\n\n## User prompt (template)\n\nGenera la ficha completa del siguiente inmueble a partir de este JSON:\n\n{{ $json }}\n\n## Notas de integración n8n\n\n- Este nodo va DESPUÉS del Code node de mapeo (mapeo_campos.js).\n- El output de este nodo (texto) es el que se inserta como contexto/variable en el prompt del agente principal (María). No se guarda en BBDD como campo separado salvo que también quieras cachear la ficha generada.\n- Si vas a guardar en BBDD tanto el JSON estructurado como esta ficha en texto, guarda ambos: el JSON para lógica/filtros, el texto para el contexto del LLM principal."
+      },
+      {
+       "content": "=Genera la ficha completa del siguiente inmueble a partir de este JSON:\n\n{{ JSON.stringify($json) }}"
+      }
+     ]
+    },
+    "builtInTools": {},
+    "options": {}
+   },
+   "credentials": {
+    "openAiApi": {
+     "id": "6nAAVraAkuZmJLTE",
+     "name": "OpenAI VISIONARIUS"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "When Executed by Another Workflow": {
+   "main": [
+    [
+     {
+      "node": "CONSULTA_UNA_PROPIEDAD3",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Code in JavaScript": {
+   "main": [
+    [
+     {
+      "node": "Message a model",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "CONSULTA_UNA_PROPIEDAD3": {
+   "main": [
+    [
+     {
+      "node": "Code in JavaScript",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T11:47:36.883Z"
+}

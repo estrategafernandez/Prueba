@@ -1,0 +1,272 @@
+{
+ "id": "qdSdQKwD4P7dL9O2",
+ "name": "Borrar Memoria",
+ "active": false,
+ "nodes": [
+  {
+   "id": "ba5c04de-07d7-4157-aa76-352b5919e462",
+   "name": "Delete table or rows",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    704,
+    224
+   ],
+   "parameters": {
+    "operation": "deleteTable",
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "list",
+     "cachedResultName": "n8n_chat_histories"
+    },
+    "deleteCommand": "delete",
+    "where": {
+     "values": [
+      {
+       "column": "session_id",
+       "value": "={{ $json.session_id }}"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "46936d95-0d0b-4988-a759-02b46cec3b1c",
+   "name": "Select rows from a table",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    -224,
+    208
+   ],
+   "parameters": {
+    "operation": "select",
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "list",
+     "cachedResultName": "n8n_chat_histories"
+    },
+    "returnAll": true,
+    "combineConditions": "OR",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "12758f01-921e-4451-a5d9-dad587381603",
+   "name": "Loop Over Items",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    336,
+    208
+   ],
+   "parameters": {
+    "options": {}
+   }
+  },
+  {
+   "id": "8fa80695-d620-408d-a4f2-0fb0867c2832",
+   "name": "Delete table or rows1",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "operation": "deleteTable",
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "list",
+     "cachedResultName": "n8n_chat_histories"
+    },
+    "deleteCommand": "delete",
+    "where": {
+     "values": [
+      {
+       "column": "session_id",
+       "value": "=131"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "99fee1ce-c955-4c88-8374-b9d6200064fb",
+   "name": "Code in JavaScript",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    16,
+    208
+   ],
+   "parameters": {
+    "jsCode": "// ===========================================================\n// FILTRO: registros de n8n_chat_histories con más de 1 mes\n// Input:  todos los items del nodo Postgres anterior\n// Output: solo los items cuya fecha_mensaje es < hoy - 30 días\n// ===========================================================\n\n// 1) Calculamos la fecha de corte (hoy - 30 días)\nconst ahora = new Date();\nconst fechaCorte = new Date(ahora.getTime() - 30 * 24 * 60 * 60 * 1000);\n\n// 2) Recorremos todos los items recibidos\nconst itemsAntiguos = [];\n\nfor (const item of $input.all()) {\n  const data = item.json;\n\n  // El campo de fecha en tu tabla es \"fecha_mensaje\" (timestamp ISO)\n  const fechaMensaje = new Date(data.fecha_mensaje);\n\n  // Validamos que la fecha sea parseable\n  if (isNaN(fechaMensaje.getTime())) {\n    continue; // si el campo está corrupto, lo saltamos\n  }\n\n  // 3) Si el mensaje es más antiguo que la fecha de corte, lo incluimos\n  if (fechaMensaje < fechaCorte) {\n    itemsAntiguos.push({\n      json: {\n        id: data.id,\n        session_id: data.session_id,\n        fecha_mensaje: data.fecha_mensaje,\n        dias_antiguedad: Math.floor(\n          (ahora - fechaMensaje) / (1000 * 60 * 60 * 24)\n        ),\n      },\n    });\n  }\n}\n\n// 4) Devolvemos solo los registros candidatos a borrar\nreturn itemsAntiguos;"
+   }
+  },
+  {
+   "id": "892ed701-3ec2-4da9-a2c6-2f449ba0eff8",
+   "name": "Select rows from a table2",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    -448,
+    336
+   ],
+   "parameters": {
+    "operation": "select",
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "list",
+     "cachedResultName": "n8n_chat_histories"
+    },
+    "returnAll": true,
+    "where": {
+     "values": [
+      {
+       "column": "session_id",
+       "value": "+34636153026"
+      }
+     ]
+    },
+    "combineConditions": "OR",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "785ba10f-8256-4a8f-8384-6246a6ed6bfd",
+   "name": "When clicking ‘Execute workflow’",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    -832,
+    192
+   ],
+   "parameters": {}
+  }
+ ],
+ "connections": {
+  "Delete table or rows": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Select rows from a table": {
+   "main": [
+    [
+     {
+      "node": "Code in JavaScript",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loop Over Items": {
+   "main": [
+    [],
+    [
+     {
+      "node": "Delete table or rows",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Code in JavaScript": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Select rows from a table2": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "When clicking ‘Execute workflow’": {
+   "main": [
+    [
+     {
+      "node": "Select rows from a table2",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true
+ },
+ "updatedAt": "2026-10-24T06:12:49.816Z"
+}

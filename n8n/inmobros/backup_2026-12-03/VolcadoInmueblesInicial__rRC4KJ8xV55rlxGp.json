@@ -1,0 +1,454 @@
+{
+ "id": "rRC4KJ8xV55rlxGp",
+ "name": "VolcadoInmueblesInicial",
+ "active": false,
+ "nodes": [
+  {
+   "parameters": {},
+   "id": "990133ae-4eea-4058-b45e-4f8fba94ea72",
+   "name": "When clicking ‘Execute workflow’",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    -16,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "batchSize": 4,
+    "options": {
+     "reset": false
+    }
+   },
+   "id": "41055bfe-c483-4507-bc75-d56dd5b750ad",
+   "name": "Loop Over Items",
+   "type": "n8n-nodes-base.splitInBatches",
+   "typeVersion": 3,
+   "position": [
+    512,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/propiedades/?cod_ofer={{ $json.cod_ofer }}\n",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {}
+     ]
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   },
+   "id": "7008629e-4e11-4649-9690-99b0c5634dc7",
+   "name": "DetalleInmueble",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    784,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "mode": "runOnceForEachItem",
+    "jsCode": "const d = $input.item.json;\n\n// Calcular tipo_operacion\nconst tieneVenta = d.precioinmo > 0;\nconst tieneAlq   = d.precioalq  > 0;\n\nlet tipo_operacion;\nif (tieneVenta && tieneAlq)  tipo_operacion = 'venta_alquiler';\nelse if (tieneVenta)         tipo_operacion = 'venta';\nelse if (tieneAlq)           tipo_operacion = 'alquiler';\nelse                         tipo_operacion = 'sin_precio';\n\n// Precio principal para filtros\nconst precio = tieneVenta\n  ? parseFloat(d.precioinmo) || 0\n  : parseFloat(d.precioalq)  || 0;\n\nreturn {\n  json: {\n    cod_ofer:       d.cod_ofer,\n    ref:            d.ref             ?? null,\n    tipo_operacion,\n    key_tipo:       d.key_tipo        ?? null,\n    key_zona:       d.key_zona        ?? null,\n    key_loca:       d.key_loca        ?? null,\n    habdobles:      d.habdobles       ?? 0,\n    banyos:         d.banyos          ?? 0,\n    precio:         precio,\n    precioalq:      parseFloat(d.precioalq) || 0,\n    m_cons:         d.m_cons          ?? 0,\n    terraza:        d.terraza === 1,\n    parking:        d.parking         ?? 0,\n    planta:         d.planta          ?? 0,\n    nodisponible:   d.nodisponible === 1,\n    activo:         true,\n    fechaact_crm:   d.fechaact        ?? null,\n    sincronizado:   new Date().toISOString(),\n    datos:          JSON.stringify(d)\n  }\n};"
+   },
+   "id": "988ed2fa-045e-433e-8ccc-3f2a2699f1a6",
+   "name": "PrepararParaPostgress",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    992,
+    0
+   ],
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "cache_inmuebles",
+     "mode": "list",
+     "cachedResultName": "cache_inmuebles"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "terraza": "={{ $json.terraza }}",
+      "nodisponible": "={{ $json.nodisponible }}",
+      "activo": "={{ $json.activo }}",
+      "cod_ofer": "={{ $json.cod_ofer }}",
+      "key_zona": "={{ $json.key_zona }}",
+      "key_loca": "={{ $json.key_loca }}",
+      "habdobles": "={{ $json.habdobles }}",
+      "banyos": "={{ $json.banyos }}",
+      "precio": "={{ $json.precio }}",
+      "precioalq": "={{ $json.precioalq }}",
+      "m_cons": "={{ $json.m_cons }}",
+      "parking": "={{ $json.parking }}",
+      "planta": "={{ $json.planta }}",
+      "ref": "={{ $json.ref }}",
+      "tipo_operacion": "={{ $json.tipo_operacion }}",
+      "fechaact_crm": "={{ $json.fechaact_crm }}",
+      "sincronizado": "={{ $json.sincronizado }}",
+      "datos": "={{ $json.datos }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "cod_ofer",
+       "displayName": "cod_ofer",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "ref",
+       "displayName": "ref",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "tipo_operacion",
+       "displayName": "tipo_operacion",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "key_zona",
+       "displayName": "key_zona",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "key_loca",
+       "displayName": "key_loca",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "habdobles",
+       "displayName": "habdobles",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "banyos",
+       "displayName": "banyos",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "precio",
+       "displayName": "precio",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "precioalq",
+       "displayName": "precioalq",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "m_cons",
+       "displayName": "m_cons",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "terraza",
+       "displayName": "terraza",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "boolean",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "parking",
+       "displayName": "parking",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "planta",
+       "displayName": "planta",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "number",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "nodisponible",
+       "displayName": "nodisponible",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "boolean",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "activo",
+       "displayName": "activo",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "boolean",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "fechaact_crm",
+       "displayName": "fechaact_crm",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "dateTime",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "sincronizado",
+       "displayName": "sincronizado",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "dateTime",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "datos",
+       "displayName": "datos",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "type": "object",
+       "canBeUsedToMatch": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {
+     "skipOnConflict": true
+    }
+   },
+   "id": "ab220faa-0537-482f-9624-be217fb3c928",
+   "name": "Insert rows in a table",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    1200,
+    0
+   ],
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "parameters": {
+    "amount": 65
+   },
+   "id": "a55c2976-dda6-4698-998f-d521760263c2",
+   "name": "Wait",
+   "webhookId": "762fe9b2-3637-4d86-afb2-24fc84429739",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1408,
+    0
+   ]
+  },
+  {
+   "parameters": {
+    "url": "=https://procesos.inmovilla.com/api/v1/propiedades/?listado",
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": []
+    },
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Token",
+       "value": "__INMOVILLA_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {
+     "pagination": {
+      "pagination": {
+       "parameters": {
+        "parameters": [
+         {
+          "name": "page",
+          "value": "={{ $pageCount+1 }}"
+         }
+        ]
+       },
+       "paginationCompleteWhen": "other",
+       "completeExpression": "={{ !Array.isArray($response.body) || $response.body.length < 200 }}",
+       "limitPagesFetched": true,
+       "maxRequests": 50,
+       "requestInterval": 6500
+      }
+     }
+    }
+   },
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.4,
+   "position": [
+    240,
+    0
+   ],
+   "id": "fe85934b-0c91-4958-a98b-84f56b0d2f96",
+   "name": "LISTADO TODOS"
+  }
+ ],
+ "connections": {
+  "When clicking ‘Execute workflow’": {
+   "main": [
+    [
+     {
+      "node": "LISTADO TODOS",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Loop Over Items": {
+   "main": [
+    [],
+    [
+     {
+      "node": "DetalleInmueble",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "DetalleInmueble": {
+   "main": [
+    [
+     {
+      "node": "PrepararParaPostgress",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "PrepararParaPostgress": {
+   "main": [
+    [
+     {
+      "node": "Insert rows in a table",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Insert rows in a table": {
+   "main": [
+    [
+     {
+      "node": "Wait",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Wait": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "LISTADO TODOS": {
+   "main": [
+    [
+     {
+      "node": "Loop Over Items",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "availableInMCP": true,
+  "binaryMode": "separate"
+ },
+ "updatedAt": "2026-10-25T06:51:38.488Z"
+}
