@@ -11,7 +11,7 @@ Asistente INMA de la línea de propietarios (captación de viviendas para vender
 | Workflow | ID | Cambio del 03/12/2026 |
 |---|---|---|
 | `PROPIETARIOS · Agente` | `7fdXD6AXrgqejJ1p` | **Modificado** (prompt y descripciones de herramientas) |
-| `PROPIETARIOS · Entrada` | `M7ieh79SYC9B3HwK` | Cambio **preparado, sin aplicar**: espera a la plantilla de Meta |
+| `PROPIETARIOS · Entrada` | `M7ieh79SYC9B3HwK` | Cambio **preparado, sin aplicar**: espera a que Meta apruebe la plantilla |
 | `PROPIETARIOS · Agendar llamada` | `GfKquccAaPft05fD` | Sin cambios |
 | `PROPIETARIOS · Huecos llamada` | `8m2sxB0bpH30T6JZ` | Sin cambios |
 | `PROPIETARIOS · Aviso` | `97aZLpCbrnTa4MZI` | Sin cambios |
@@ -60,7 +60,7 @@ Plantilla bienvenida_gosell  ──  botón "Si, quiero que me llamen"
 Prompt completo: [`prompt_inma_gosell_v1.md`](prompt_inma_gosell_v1.md). El anterior, para
 comparar o volver atrás: [`prompt_inma_antes.md`](prompt_inma_antes.md).
 
-## Plantilla de Meta `bienvenida_gosell` · PENDIENTE
+## Plantilla de Meta `bienvenida_gosell`
 
 Payload listo en [`plantilla_bienvenida_gosell.json`](plantilla_bienvenida_gosell.json)
 (MARKETING, `es`, sin variables, botón de respuesta rápida `Si, quiero que me llamen`, 24
@@ -71,7 +71,8 @@ caracteres; el límite son 25). Va en la WABA de la línea de propietarios
 POST https://graph.facebook.com/v21.0/1865257538049996/message_templates
 ```
 
-No se ha creado todavía: hace falta autorización para usar un token de Meta (ver la sesión).
+**Creada el 03/12/2026** con el token de WhatsApp de la bandeja 7 de Chatwoot (con
+autorización expresa): id de Meta `2606549306436456`, enviada a revisión (`PENDING`).
 
 ### Después de que Meta la apruebe
 
