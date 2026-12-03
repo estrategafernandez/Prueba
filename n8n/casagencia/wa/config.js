@@ -28,14 +28,18 @@ const META_WABA_ID    = '1791979752043585';
 // Plantillas aprobadas. OJO con el idioma: bienvenida_alquiler y plantilla_abierta
 // estan dadas de alta en INGLES ('en') aunque el texto sea en espanol. Meta
 // rechaza el envio si el codigo de idioma no es exactamente el registrado.
-// Los avisos al equipo van con aviso_equipo, de categoria UTILIDAD (3-12-2026):
-// la antigua plantilla_aviso era de MARKETING y Meta dejo de entregarla al equipo
-// (limita los mensajes de marketing que recibe cada persona).
+// Los avisos al equipo van con aviso_interno, de categoria UTILIDAD (3-12-2026).
+// La antigua plantilla_aviso era de MARKETING y Meta dejo de entregarla al equipo
+// (limita los mensajes de marketing que recibe cada persona). Una copia con el
+// mismo formato (aviso_equipo) Meta la paso a MARKETING: casi todo era un texto
+// libre. aviso_interno va POR CAMPOS y con un boton al chat, y esa si es de utilidad:
+//   {{1}} quien lo recibe · {{2}} tipo (de donde viene, que es y la cita) ·
+//   {{3}} cliente e inmueble · {{4}} resumen y que hacer · boton "Abrir chat".
 // Todas usan parametros por posicion: {{1}}, {{2}} y, en alquiler, {{3}}.
 const PLANTILLAS = {
   compra:   { nombre: 'bienvenida_compra',   idioma: 'es' },  // {{1}} nombre, {{2}} enlace del inmueble
   alquiler: { nombre: 'bienvenida_alquiler', idioma: 'en' },  // {{1}} nombre, {{2}} enlace, {{3}} que clase de alquiler
-  aviso:    { nombre: 'aviso_equipo',        idioma: 'es' },  // {{1}} comercial, {{2}} el aviso (una linea). UTILIDAD
+  aviso:    { nombre: 'aviso_interno',       idioma: 'es', por_campos: true },  // UTILIDAD; ver arriba los campos
   abierta:  { nombre: 'plantilla_abierta',   idioma: 'en' },  // {{1}} nombre, {{2}} texto libre (una linea)
 };
 
@@ -64,8 +68,8 @@ const TEXTO_PLANTILLA = {
     'Hola *{{1}}*, soy Sara de Casagencia.\nHemos recibido tu solicitud de información por este inmueble de compra: {{2}}\n*Quieres visitar la vivienda?*',
   bienvenida_alquiler:
     'Hola *{{1}}*, soy Sara de Casagencia.\nHemos recibido tu solicitud de información por este inmueble de *alquiler {{3}}*: {{2}}\n*Quieres visitar la vivienda?*',
-  aviso_equipo:
-    'Hola *{{1}}*,\nTienes un aviso nuevo del asistente de Casagencia:\n*{{2}}*\nUn saludo. Tenga un buen día.',
+  aviso_interno:
+    'Nuevo aviso del asistente de Casagencia para *{{1}}*.\nTipo: {{2}}\nCliente: {{3}}\nDetalle: {{4}}\nRevisa la conversación en el panel para atenderlo.',
   // La de antes (MARKETING), para leer los envios antiguos
   plantilla_aviso:
     'Hola *{{1}}*,\n*{{2}}*\nUn saludo. Tenga un buen día.',

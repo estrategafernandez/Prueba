@@ -4,12 +4,16 @@
 // llamada recibida, recado, lead de alquiler que tiene que coger una persona,
 // o cualquier cosa que Sara no pueda resolver.
 //
-// SOLO por WhatsApp (sin correo), con la plantilla aviso_equipo (de UTILIDAD), directo a Meta (no por
-// Chatwoot, para no abrir una conversacion de cliente con el comercial), a la
-// comercial que toca Y a Paco (DIRECCION):
+// SOLO por WhatsApp (sin correo), directo a Meta (no por Chatwoot, para no abrir
+// una conversacion de cliente con el comercial), a la comercial que toca Y a
+// Paco (DIRECCION), con la plantilla aviso_interno (de UTILIDAD), por campos:
 //   {{1}} el nombre de quien lo recibe
-//   {{2}} de donde viene (telefono o WhatsApp) + que + quien + resumen CORTO +
-//         que tiene que hacer + enlace al chat, en una linea
+//   {{2}} tipo: de donde viene (telefono o WhatsApp) + que es + la cita
+//   {{3}} el cliente (nombre y telefono) y el inmueble
+//   {{4}} el resumen CORTO + que tiene que hacer
+//   boton "Abrir chat": la conversacion en el panel
+// "aviso" sigue siendo todo en una linea: es lo que se apunta y lo que llevaba
+// la plantilla antigua (plantilla_aviso), por si se vuelve a ella.
 // Lo que llega por Start pasa antes por ResolverReferencia: la referencia de la
 // cartera (si el agente mando el numero del enlace de la web), su municipio y la
 // referencia del lead de ese telefono.
@@ -57,6 +61,19 @@ const partes = [
 ].filter(Boolean);
 const aviso = paramPlantilla(partes.join(' · '), AVISO_MAX);
 
+// Los campos de aviso_interno. Ninguno puede ir vacio (Meta rechaza el envio):
+// paramPlantilla pone '-' si no hay nada.
+const campoTipo = paramPlantilla([`${prueba ? '[PRUEBA] ' : ''}${ORIGEN} · ${ACCION}`,
+  j.cita ? String(j.cita) : ''].filter(Boolean).join(' · '), 200);
+const campoCliente = paramPlantilla([
+  [String(j.cliente_nombre ?? '').trim(), tel.e164].filter(Boolean).join(' '),
+  referencia ? `Inmueble ${referencia}` : '',
+].filter(Boolean).join(' · ') || 'sin datos del cliente', 200);
+const campoDetalle = paramPlantilla([recortar(j.resumen, AVISO_RESUMEN_MAX), queHacer]
+  .filter(Boolean).join(' · '), AVISO_MAX);
+// El boton "Abrir chat" completa <panel>/app/accounts/1/ con esto
+const botonChat = conv ? `conversations/${conv}` : 'dashboard';
+
 const plantilla = (nombre, movil) => ({
   messaging_product: 'whatsapp',
   to: movil,
@@ -64,10 +81,14 @@ const plantilla = (nombre, movil) => ({
   template: {
     name: PLANTILLAS.aviso.nombre,
     language: { code: PLANTILLAS.aviso.idioma },
-    components: [{ type: 'body', parameters: [
-      { type: 'text', text: paramPlantilla(nombre, 60) },
-      { type: 'text', text: aviso },
-    ] }],
+    components: PLANTILLAS.aviso.por_campos
+      ? [{ type: 'body', parameters: [paramPlantilla(nombre, 60), campoTipo, campoCliente, campoDetalle]
+            .map(text => ({ type: 'text', text })) },
+         { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: botonChat }] }]
+      : [{ type: 'body', parameters: [
+          { type: 'text', text: paramPlantilla(nombre, 60) },
+          { type: 'text', text: aviso },
+        ] }],
   },
 });
 // A la comercial y a Paco. En pruebas, un solo mensaje al que prueba.
