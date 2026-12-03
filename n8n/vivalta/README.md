@@ -12,7 +12,7 @@ Asistente INMA de la línea de propietarios (captación de viviendas para vender
 |---|---|---|
 | `PROPIETARIOS · Agente` | `7fdXD6AXrgqejJ1p` | **Modificado** (prompt y descripciones de herramientas) |
 | `PROPIETARIOS · Entrada` | `M7ieh79SYC9B3HwK` | **Modificado**: manda la plantilla `bienvenida_gosell` |
-| `PROPIETARIOS · Agendar llamada` | `GfKquccAaPft05fD` | Sin cambios |
+| `PROPIETARIOS · Agendar llamada` | `GfKquccAaPft05fD` | **Modificado**: guarda `ya_agendada` (ver abajo) |
 | `PROPIETARIOS · Huecos llamada` | `8m2sxB0bpH30T6JZ` | Sin cambios |
 | `PROPIETARIOS · Aviso` | `97aZLpCbrnTa4MZI` | Sin cambios |
 
@@ -57,8 +57,45 @@ Plantilla bienvenida_gosell  ──  botón "Si, quiero que me llamen"
   anulación de la llamada, zonas principales sin rechazar las demás, inmobiliarias, compradores
   al 960 329 253, "pide hablar ya con alguien".
 
-Prompt completo: [`prompt_inma_gosell_v1.md`](prompt_inma_gosell_v1.md). El anterior, para
+Prompt completo: [`prompt_inma_gosell.md`](prompt_inma_gosell.md). El anterior, para
 comparar o volver atrás: [`prompt_inma_antes.md`](prompt_inma_antes.md).
+
+## Ajustes tras la primera prueba real de José Luis (03/12/2026)
+
+José Luis lo probó y la conversación salía repetitiva: volvía a presentarle como "nuestro
+consultor de estrategia de venta" en cada oferta de huecos, empezaba con "Gracias" y los
+mensajes eran largos. El prompt copiaba casi literal sus frases de ejemplo.
+
+**Estilo (prompt).** Nueva sección «CÓMO HABLAS» al principio: mensajes de una o dos frases,
+no repetir nada ya dicho (José Luis se presenta una sola vez en toda la conversación), no
+parafrasear al cliente, casi nunca "gracias" ni muletillas al empezar, adaptarse a lo que
+diga, y los textos del prompt son sólo la idea, no frases para copiar. Todas las respuestas
+fijas se han acortado a "ideas".
+
+**Re-agendado durante la cualificación (workflow Agendar llamada).** Con el prompt más corto
+volvió a pasar que el agente re-agendaba al recibir la zona o las características: cada vez
+se anulaba y recreaba la tarea de Mobilia y José Luis recibía un aviso de cambio falso. Ya no
+depende sólo del prompt: en el nodo `Preparar llamada`, si el propietario ya tiene una
+llamada pendiente **a esa misma hora**, no se anula, no se crea y no se avisa: devuelve
+`ya_agendada` y le dice a la IA que no vuelva a confirmar. Código en
+[`agendar_llamada_preparar_llamada.js`](agendar_llamada_preparar_llamada.js) (el JSON
+completo no se sube porque lleva las credenciales de Mobilia).
+
+**Otros dos fallos corregidos en el prompt:**
+- "Cuanto antes" como respuesta a "para cuándo quieres tenerla vendida" se leía como "llamadme
+  cuanto antes" y volvía a consultar huecos (y como su propia llamada ocupa su hueco, decía
+  que esa hora ya no estaba libre). Ahora es el plazo de venta y cierra con la ficha.
+- Al anular la llamada mandaba además un `Aviso` de "no le interesa". Sobra: la anulación ya
+  avisa a José Luis.
+
+Reproducida en simulación la misma conversación de José Luis y dos completas más: sin
+repeticiones, sin re-agendados que cambien nada y con una sola ficha al final. Las llamadas
+de prueba quedaron anuladas.
+
+**Reinicio de la prueba de José Luis.** A petición, se borró su conversación de Chatwoot y su
+memoria en `n8n_chat_histories_propietarios` (5 filas, con un workflow temporal que usaba la
+misma credencial de Postgres y se eliminó al momento; no se tocó «Elimina Memoria») y se le
+volvió a mandar la plantilla desde Entrada: conversación nueva con la memoria limpia.
 
 ## Plantilla de Meta `bienvenida_gosell`
 
