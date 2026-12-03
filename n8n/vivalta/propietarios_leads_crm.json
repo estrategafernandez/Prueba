@@ -1,0 +1,290 @@
+{
+ "name": "PROPIETARIOS · Leads del CRM",
+ "nodes": [
+  {
+   "id": "cea5620d-d753-4f65-9ea4-e00425a71952",
+   "name": "Cada 10 minutos",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    220,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 10
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "34331e91-6964-4e17-9725-2c2991fabff5",
+   "name": "Leads del CRM",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    440,
+    0
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "https://crm.vivalta.serversvisionarius.com/api/v1/leads?pagina=1&limite=100",
+    "options": {},
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "Bearer __CRM_API_KEY__"
+      }
+     ]
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "63cc52c9-3ed0-4ce6-b1e8-2db198f31c29",
+   "name": "Leads nuevos",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// Leads nuevos del CRM (formulario web GOSELL) a los que todavía no se ha escrito. Sólo de 9:00 a 21:00 (hora de\n// España): lo que entra de noche se queda en «Sin contactar» y sale en la primera pasada de la mañana.\n// No se reintenta nunca un lead que ya tenga en las notas la marca de la bienvenida (enviada o fallida).\nconst DESDE = '2026-12-03T16:00:00Z';      // los anteriores se contactaron a mano en el envío inicial del 03/12/2026\nconst MAX = 10;                            // por pasada\nconst ahora = DateTime.now().setZone('Europe/Madrid');\nif (ahora.hour < 9 || ahora.hour >= 21) return [];\nconst limpio = s => String(s ?? '').replace(/\\s+/g, ' ').trim();\nconst norm = t => {\n  let d = String(t || '').replace(/[^\\d+]/g, '');\n  if (/^00/.test(d)) d = '+' + d.slice(2);\n  if (/^34\\d{9}$/.test(d)) d = '+' + d;\n  if (/^[6789]\\d{8}$/.test(d)) d = '+34' + d;\n  return d;\n};\nconst leads = ($input.first().json.datos || [])\n  .filter(l => l.estado === 'Sin contactar' && !l.anterior && String(l.created_at || '') > DESDE && !/bienvenida/i.test(l.notas || ''))\n  .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));\nconst porTel = new Map();\nfor (const l of leads) {\n  const tel = norm(l.telefono);\n  if (!/^\\+\\d{8,15}$/.test(tel)) continue;   // sin teléfono válido: lo lleva el equipo\n  if (!porTel.has(tel)) porTel.set(tel, []);\n  porTel.get(tel).push(l);\n}\nconst out = [];\nfor (const [tel, ls] of porTel) {\n  if (out.length >= MAX) break;\n  const u = ls[ls.length - 1];\n  const hab = limpio(u.habitaciones), banos = limpio(u.banos), motivo = limpio(u.motivo_venta);\n  const viv = [limpio(u.tipo_vivienda), hab && hab !== '0' ? hab + ' hab.' : '', banos ? banos + ' baños' : ''].filter(Boolean).join(' · ');\n  const mensaje = [viv ? 'Vivienda: ' + viv : '', motivo && motivo !== 'Otros' ? 'Situación: ' + motivo : '', limpio(u.notas) ? 'Notas: ' + limpio(u.notas) : '']\n    .filter(Boolean).join('; ');\n  out.push({ json: {\n    telefono: tel,\n    lead_ids: ls.map(l => l.id),\n    entrada: {\n      telefono: tel, nombre: limpio(u.nombre) || 'Propietario', email: limpio(u.email),\n      zona: [limpio(u.direccion), limpio(u.ciudad), limpio(u.provincia)].filter(Boolean).join(', '),\n      mensaje: mensaje.slice(0, 480), origen: `Formulario web GOSELL (CRM, ${String(u.fecha_entrada || '').slice(0, 10)})`,\n    },\n  } });\n}\nreturn out;\n"
+   }
+  },
+  {
+   "id": "8ca7494d-51ca-4747-beac-98631b56e65d",
+   "name": "Enviar bienvenida",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "https://n8n-vivalta.serversvisionarius.com/webhook/95de73ef-4bf1-464e-967e-bcc31d1f44da",
+    "options": {
+     "batching": {
+      "batch": {
+       "batchSize": 1,
+       "batchInterval": 4000
+      }
+     }
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.entrada) }}"
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "154432cb-6bdf-4c8b-91d8-cf49c0866da5",
+   "name": "Esperar a WhatsApp",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    1100,
+    0
+   ],
+   "parameters": {
+    "amount": 40
+   },
+   "webhookId": "88601935-b2e0-45ca-bf6d-70c71346ed59"
+  },
+  {
+   "id": "a610c1aa-7122-4d14-979f-5d569084c39f",
+   "name": "Buscar contacto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1320,
+    0
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/contacts/search?q={{ $('Leads nuevos').all()[$itemIndex].json.telefono.slice(1) }}",
+    "options": {},
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      }
+     ]
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "fea1eb66-936a-43df-b691-efafe075b7ee",
+   "name": "Conversaciones",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1540,
+    0
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/contacts/{{ (($json.payload || []).find(c => String(c.phone_number || '').replace(/\\s/g, '') === $('Leads nuevos').all()[$itemIndex].json.telefono) || { id: 0 }).id }}/conversations",
+    "options": {},
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      }
+     ]
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "cb3ed8c1-aff5-4508-bac3-2c31368c4c58",
+   "name": "Resultado",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1760,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// Por cada lead enviado: ¿salió la plantilla? Mira la última conversación de WhatsApp (bandeja 7) del contacto.\n// Enviada o entregada → «Contactado» con nota. Fallida o sin rastro → se queda en «Sin contactar» con una nota del motivo\n// (la nota lleva «bienvenida», así que no se vuelve a intentar).\nconst out = [];\nconst items = $input.all();\nitems.forEach((it, i) => {\n  const lead = $('Leads nuevos').all()[i].json;   // cada HTTP intermedio devuelve un item por lead, en el mismo orden\n  const convs = (it.json.payload || []).filter(c => c.inbox_id === 7).sort((a, b) => b.id - a.id);\n  const conv = convs[0];\n  const m = conv && (conv.last_non_activity_message || (conv.messages || []).slice(-1)[0]);\n  const st = m ? m.status : 'sin_mensaje';\n  const err = m && m.content_attributes && m.content_attributes.external_error || '';\n  const ok = ['sent', 'delivered', 'read'].includes(st);\n  for (const id of lead.lead_ids) {\n    out.push({ json: {\n      lead_id: id, telefono: lead.telefono, estado_envio: st, conv: conv ? conv.id : null,\n      cambio: ok\n        ? { estado: 'Contactado', anadir_nota: `INMA (asistente de captación) le ha escrito por WhatsApp con la bienvenida GOSELL. Conversación ${conv.id} en Chatwoot (Vendedores).` }\n        : { anadir_nota: `No se ha podido enviar la bienvenida por WhatsApp (${st}${err ? ': ' + err : ''}). Hay que llamarle.` },\n    } });\n  }\n});\nreturn out;\n"
+   }
+  },
+  {
+   "id": "8aa7e2f7-3e89-4ab4-90c9-063118b80180",
+   "name": "Marcar en el CRM",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1980,
+    0
+   ],
+   "parameters": {
+    "method": "PATCH",
+    "url": "=https://crm.vivalta.serversvisionarius.com/api/v1/leads/{{ $json.lead_id }}",
+    "options": {},
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "Bearer __CRM_API_KEY__"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.cambio) }}"
+   },
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Cada 10 minutos": {
+   "main": [
+    [
+     {
+      "node": "Leads del CRM",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leads del CRM": {
+   "main": [
+    [
+     {
+      "node": "Leads nuevos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leads nuevos": {
+   "main": [
+    [
+     {
+      "node": "Enviar bienvenida",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Enviar bienvenida": {
+   "main": [
+    [
+     {
+      "node": "Esperar a WhatsApp",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Esperar a WhatsApp": {
+   "main": [
+    [
+     {
+      "node": "Buscar contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar contacto": {
+   "main": [
+    [
+     {
+      "node": "Conversaciones",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conversaciones": {
+   "main": [
+    [
+     {
+      "node": "Resultado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Resultado": {
+   "main": [
+    [
+     {
+      "node": "Marcar en el CRM",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Europe/Madrid",
+  "saveDataSuccessExecution": "all"
+ },
+ "id": "TuL5s9jbDuX78Uzm"
+}
