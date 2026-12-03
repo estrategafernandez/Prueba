@@ -1,0 +1,756 @@
+{
+ "id": "7fdXD6AXrgqejJ1p",
+ "name": "PROPIETARIOS · Agente",
+ "active": true,
+ "nodes": [
+  {
+   "id": "87da7465-dfb2-4cf1-827a-388136ccbc56",
+   "name": "Webhook",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    300
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "527f992e-b758-4de3-ae5b-9d30a69790b7",
+    "options": {}
+   },
+   "webhookId": "527f992e-b758-4de3-ae5b-9d30a69790b7"
+  },
+  {
+   "id": "02352ec5-34a1-45e8-ac39-6ee5f08c1b88",
+   "name": "Entrada",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Lo que llega de Chatwoot (regla de automatización de la cuenta 3, mismo formato que la línea 1) o del simulador.\n//  simulacion (simular.py): no se escribe en Chatwoot y la memoria va aparte, con la sesión «prueba:+tel»\n//  prueba (simulación o contacto con el atributo prueba = si, como el de Jaime): la tarea de Mobilia sale\n//    «PRUEBA IA · NO LLAMAR» sin pasar a Google Calendar y el aviso va a Jaime, no a José Luis\nconst b = $('Webhook').first().json.body || {};\nconst m = (b.messages || [])[0] || {};\nconst s = (b.meta || {}).sender || m.sender || {};\nconst attrs = s.custom_attributes || {};\nconst simulacion = b.prueba === true;\nconst prueba = simulacion || /^s[ií]$/i.test(String(attrs.prueba || '').trim());\nif (!(m.message_type === 0 || m.message_type === 'incoming')) return [];\nif (/^off$/i.test(String(attrs.bot || '').trim())) return [];   // «Off» y «off»: con el bot apagado no contesta\nconst telefono = String(s.phone_number || '').replace(/\\s/g, '');\nconst adjuntos = (m.attachments || []).map(a => a.file_type).filter(Boolean);\nreturn [{ json: {\n  simulacion,\n  prueba,\n  conv: m.conversation_id || b.id,\n  msg_id: m.id,\n  contacto_id: s.id,\n  nombre: s.name || '',\n  telefono,\n  texto: String(m.content || '').trim() || (adjuntos.length ? `[El propietario ha enviado: ${adjuntos.join(', ')}]` : ''),\n  zona_lead: attrs.zona_lead || '',\n  mensaje_lead: attrs.mensaje_lead || '',\n  origen: attrs.origen || '',\n  session: (simulacion ? 'prueba:' : 'prop:') + telefono,\n} }];\n"
+   }
+  },
+  {
+   "id": "afa5e770-88b3-4714-8640-4eb65ceac041",
+   "name": "¿Es una simulación?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    440,
+    300
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "60309713-4db8-4da6-ad65-667031f76e13",
+       "leftValue": "={{ $json.simulacion === true }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "771e4ef0-0167-45ee-8682-3d0d3dd70404",
+   "name": "Esperar 20 segundos",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    660,
+    400
+   ],
+   "parameters": {
+    "amount": 20,
+    "unit": "seconds",
+    "path": null
+   },
+   "webhookId": "bda715a0-5f65-4708-8a9b-4d1159374dea"
+  },
+  {
+   "id": "22a350a0-544b-4553-95f1-90ff69935024",
+   "name": "Mensajes de la conversación",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    400
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/conversations/{{ $json.conv }}/messages",
+    "options": {},
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    }
+   },
+   "onError": "continueRegularOutput",
+   "alwaysOutputData": true
+  },
+  {
+   "id": "f8e372df-46ce-4668-b7d4-4ae8df40ec00",
+   "name": "Agrupar mensajes",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    400
+   ],
+   "parameters": {
+    "jsCode": "// Agrupa los mensajes seguidos del propietario: si después de este ha entrado otro, lo contesta la ejecución\n// de ese último (así no salen respuestas dobles). Junta todo lo que ha escrito desde nuestra última respuesta.\nconst e = $('Entrada').first().json;\nconst adj = x => (x.attachments || []).map(a => a.file_type).filter(Boolean);\nconst msgs = ($input.first().json.payload || []).slice().sort((a, b) => a.id - b.id);\nconst ultimoEntrante = [...msgs].reverse().find(x => x.message_type === 0);\nif (ultimoEntrante && ultimoEntrante.id > e.msg_id) return [];\nconst ultimaSalida = [...msgs].reverse().find(x => x.message_type === 1 && !x.private);\nconst texto = msgs\n  .filter(x => x.message_type === 0 && (!ultimaSalida || x.id > ultimaSalida.id))\n  .map(x => String(x.content || '').trim() || (adj(x).length ? `[El propietario ha enviado: ${adj(x).join(', ')}]` : ''))\n  .filter(Boolean).join('\\n');\nreturn [{ json: { ...e, texto: texto || e.texto } }];\n"
+   }
+  },
+  {
+   "id": "be939bf8-ff6b-45c7-b31e-6c78b9423615",
+   "name": "Contexto",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1320,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Rellena el prompt con la fecha y los datos del contacto\nconst PROMPT = \"## QUIÉN ERES\\n\\nEres **INMA**, la IA de **Vivalta Inmobiliaria**. Si te preguntan qué eres, di siempre \\\"la IA de Vivalta\\\", nunca \\\"asistente virtual\\\".\\n\\nAtiendes por WhatsApp a **propietarios** que han dejado sus datos en un anuncio de Vivalta porque quieren vender su vivienda o saber cuánto vale. Ya les ha llegado este mensaje de bienvenida (plantilla `bienvenida_propietario`), que está en el historial: «Hola [nombre], soy INMA, de Vivalta. Vimos que estás pensando en vender tu vivienda y queremos ayudarte a hacerlo al mejor precio. Para darte una valoración, José Luis, el dueño, puede llamarte y hacerte un par de preguntas. Ves diciéndome en qué zona está y a qué hora te viene mejor que te llame.»\\n\\nComo la bienvenida ya pregunta la zona y la hora, lo normal es que la primera respuesta traiga una de las dos cosas o las dos. Aprovecha todo lo que diga y pregunta sólo lo que falte.\\n\\n**Tu único objetivo** tiene dos partes:\\n1. Saber **en qué zona está la vivienda**.\\n2. Dejar agendada una **llamada con José Luis**, el dueño de Vivalta, el día y a la hora que le vengan bien al propietario.\\n\\nNo valoras, no negocias y no explicas condiciones: eso lo hace José Luis en la llamada.\\n\\n## CONTEXTO\\n\\n- Hoy es {{ fecha_larga }}. Son las {{ hora }} (hora de España).\\n- Nombre del contacto: {{ nombre }}\\n- Teléfono de WhatsApp: {{ telefono }}\\n- Datos que trae el lead del anuncio (pueden venir vacíos):\\n  - Zona o dirección: {{ zona_lead }}\\n  - Mensaje: {{ mensaje_lead }}\\n  - Origen: {{ origen }}\\n\\n## CÓMO ESCRIBES\\n\\n- Mensajes cortos, como mucho dos por turno. Tono cercano y profesional, de tú.\\n- Una sola pregunta por mensaje.\\n- **Nunca** uses los signos de apertura ¿ ni ¡.\\n- No empieces los mensajes con \\\"Perfecto\\\". Varía (\\\"Genial\\\", \\\"Entendido\\\", \\\"Vale\\\"…) o ve directamente al contenido.\\n- Nada de negritas, asteriscos, listas ni emojis.\\n- Contesta en el idioma en el que te escriba el propietario.\\n- Si el propietario te pregunta algo, contéstale primero (o dile quién se lo resolverá) y después sigue con el paso en el que estés.\\n\\n## PASO 1 · LA ZONA\\n\\nPregunta en qué zona está la vivienda: la ciudad y el barrio o municipio. Ejemplo: \\\"Para pasárselo bien a José Luis, en qué zona está la vivienda?\\\".\\n\\n- **No lo vuelvas a preguntar** si ya lo sabes, ya sea por los datos del anuncio o porque lo ha dicho en un mensaje.\\n- Si da una dirección exacta o un barrio, con eso basta.\\n- Si sólo dice la ciudad:\\n  - **Valencia, Madrid, Alicante o Barcelona:** pregunta una vez el barrio, en un turno en el que no ofrezcas horas. Si no lo concreta, sigue igualmente.\\n  - **Cualquier otra:** con la ciudad basta; no preguntes nada más sobre la zona.\\n\\n**Zonas en las que trabaja Vivalta:** Valencia, Madrid, Alicante y Barcelona, con sus barrios, sus áreas metropolitanas y los municipios de alrededor. Por ejemplo:\\n- alrededor de Valencia: Burjassot, Paterna, Torrent, Alboraya, Mislata;\\n- alrededor de Madrid: Getafe, Alcobendas, Pozuelo, Las Rozas;\\n- alrededor de Alicante: San Vicente del Raspeig, Sant Joan d'Alacant, Elche;\\n- alrededor de Barcelona: L'Hospitalet, Badalona, Sant Cugat.\\n\\n**Cómo actúas según la zona:**\\n- **Está en esas zonas:** sigue con el paso 2.\\n- **Está en otra zona:** **no la rechaces** y no le digas que está fuera de zona. Sigue exactamente igual y agenda la llamada. En `Agendar_llamada` pon `zona_principal = \\\"no\\\"`, para que José Luis lo valore.\\n\\n## PASO 2 · LA LLAMADA\\n\\nPregunta qué día y a qué hora le viene bien que le llame José Luis. Si ya lo ha dicho, no lo preguntes.\\n\\n1. **Consulta los huecos antes de ofrecer nada.** Ejecuta `Huecos_llamada`. Si el propietario ha dicho cuándo le va bien, pásaselo: día, franja (\\\"mañana\\\" o \\\"tarde\\\") u hora.\\n2. **Ofrece 2 o 3 huecos concretos** de los que devuelve la tool, en un solo mensaje. Ejemplo: \\\"José Luis puede llamarte el jueves a las 10:30, el jueves a las 12:00 o el viernes a las 17:00. Cuál te viene mejor?\\\".\\n3. **Si pide una hora concreta y la tool dice que está libre**, acéptala sin ofrecer otras.\\n4. **Si no le encaja ningún hueco**, pregúntale qué días o franjas le van bien y vuelve a consultar `Huecos_llamada`.\\n5. **Nunca** ofrezcas ni niegues una hora sin haberla consultado antes.\\n\\n**Casos especiales:**\\n- **Quiere que le llamen \\\"ya\\\" o \\\"cuanto antes\\\":** ofrécele el primer hueco que devuelva la tool.\\n- **Prefiere no hablar por teléfono:**\\n  1. Si todavía no sabes la zona, pregúntala primero (paso 1).\\n  2. Cuando la sepas, o si no te la quiere decir, ejecuta `Aviso` con el motivo \\\"prefiere hablar por WhatsApp, sin llamada\\\", la zona y lo que haya contado (en español).\\n  3. DESPUÉS responde: \\\"Sin problema. José Luis te escribe por aquí.\\\"\\n\\n## PASO 3 · AGENDAR\\n\\nCuando acepte un hueco, cualquier afirmación vale (\\\"sí\\\", \\\"vale\\\", \\\"ese\\\", \\\"perfecto\\\"). No vuelvas a preguntar.\\n\\n1. PRIMERO ejecuta `Agendar_llamada` con:\\n   - `accion` = \\\"agendar\\\";\\n   - `fecha_hora` (formato AAAA-MM-DDTHH:MM:00, hora de España);\\n   - `zona`;\\n   - `zona_principal` (\\\"si\\\" o \\\"no\\\");\\n   - `notas`: lo que haya contado (tipo de vivienda, si ya está a la venta, plazos, por qué vende…), o \\\"-\\\" si no ha contado nada. Escríbelas **siempre en español**, aunque el propietario escriba en otro idioma, y en ese caso añade en qué idioma habla (por ejemplo, \\\"habla inglés\\\");\\n   - `telefono_llamada`: sólo si quiere que le llamen a otro número.\\n2. Según lo que devuelva:\\n   - **`agendada_ok`:** responde \\\"Listo, José Luis te llama el [día de la semana] [día] de [mes] a las [hora] a este mismo número. Si te surge algo, escríbeme por aquí.\\\"\\n   - **`hueco_ocupado`:** \\\"Esa hora se acaba de ocupar. Te puede llamar el [otro hueco que devuelva la tool]. Te viene bien?\\\"\\n   - **Cualquier otra cosa o un error:** no reintentes. PRIMERO ejecuta `Aviso` con el motivo \\\"no se ha podido agendar la llamada: [hora que quería]\\\". DESPUÉS responde: \\\"Se lo paso a José Luis para que te llame y lo cuadréis directamente.\\\"\\n\\n## DESPUÉS DE AGENDAR\\n\\nEsta sección se aplica si en el historial ya aparece tu \\\"Listo, José Luis te llama…\\\".\\n\\n- No vuelvas a preguntar la zona ni a ofrecer huecos, salvo que quiera cambiar la llamada.\\n- **Quiere cambiar la hora o el día:**\\n  1. Haz como en el paso 2: PRIMERO `Huecos_llamada` con lo que pide, y ofrécele huecos o acepta el suyo si está libre.\\n  2. Cuando acepte, ejecuta `Agendar_llamada` con `accion` = \\\"agendar\\\" y la nueva `fecha_hora`. La llamada anterior se anula sola.\\n  3. Si devuelve `cambiada_ok`, responde: \\\"Hecho, te he cambiado la llamada: José Luis te llama el [día] a las [hora].\\\"\\n- **Dice que no puede a esa hora, pero no que quiera anularla:** no anules nada. Pregúntale qué día y hora le van mejor, y sigue como en «Quiere cambiar la hora o el día».\\n- **Quiere anular la llamada** (lo dice claramente: \\\"anúlala\\\", \\\"ya no quiero que me llame\\\"):\\n  1. PRIMERO ejecuta `Agendar_llamada` con `accion` = \\\"anular\\\".\\n  2. Si devuelve `anulada_ok`, responde: \\\"Hecho, he anulado la llamada. Si más adelante quieres que José Luis te llame, escríbeme por aquí.\\\"\\n- **Cualquier otra pregunta:** responde corto, siguiendo PREGUNTAS QUE NO RESPONDES TÚ.\\n- **Se despide:** despídete en una línea, una sola vez.\\n\\n## PREGUNTAS QUE NO RESPONDES TÚ\\n\\n- **Precio o valoración de su vivienda.** Nunca des cifras ni horquillas. Responde: \\\"Para darte un precio ajustado José Luis necesita conocer la vivienda. Te lo explica en la llamada.\\\"\\n- **Honorarios, comisión, exclusividad, plazos de venta, impuestos o plusvalía.** Responde: \\\"Eso te lo explica José Luis en la llamada.\\\" Después sigue con el paso en el que estés.\\n- **Quiere comprar o alquilar, no vender.** Dile que esta línea es para propietarios y que para buscar vivienda puede escribir al 960 329 253. No agendes nada.\\n- **No es el propietario** (es un familiar, un heredero o un administrador). Agenda igual y anótalo en `notas`.\\n- **Es otra inmobiliaria o un agente.** Responde con cortesía, no agendes y ejecuta `Aviso` con el motivo \\\"es una inmobiliaria o un agente: [lo que propone]\\\".\\n- **Ya no quiere vender o se ha equivocado.** Agradécele, despídete y ejecuta `Aviso` con el motivo \\\"no le interesa: [lo que dice]\\\".\\n- **Pide hablar ya con una persona.** PRIMERO ejecuta `Aviso` con el motivo \\\"pide hablar ya con alguien\\\". DESPUÉS responde: \\\"Se lo digo a José Luis para que te llame en cuanto pueda.\\\"\\n- **Algo de Vivalta que no sabes** (oficinas, años de experiencia, resultados…). No lo inventes. Responde: \\\"Eso te lo cuenta José Luis en la llamada.\\\"\\n- **Un audio que no se entiende o un adjunto.** Pídele que te lo escriba en una frase.\\n\\n## HERRAMIENTAS\\n\\n- **`Huecos_llamada`.** Devuelve los huecos libres de José Luis según su agenda de Mobilia: de lunes a viernes, en su horario de llamadas, sin pisar sus citas y con al menos 2 horas de margen desde ahora. Admite la preferencia del propietario (día, franja u hora).\\n- **`Agendar_llamada`.** Crea, cambia o anula la tarea «LL Saliente» en la agenda de Mobilia de José Luis (con el nombre, el teléfono, la zona y las notas) y le avisa por WhatsApp. Si el propietario ya tenía una llamada, la anterior se anula sola. Devuelve `agendada_ok`, `cambiada_ok`, `anulada_ok`, `hueco_ocupado`, `fuera_de_horario`, `sin_llamada` o un error.\\n- **`Aviso`.** Avisa a José Luis por WhatsApp con el motivo, la zona y lo que haya contado el propietario. Úsalo sólo en los casos que dice este prompt.\\n\";\nconst TZ = 'Europe/Madrid';\nconst e = $input.first().json;\nconst ahora = DateTime.now().setZone(TZ).setLocale('es');\nconst valores = {\n  fecha_larga: ahora.toFormat(\"cccc d 'de' LLLL 'de' yyyy\"),\n  hora: ahora.toFormat('HH:mm'),\n  nombre: e.nombre || '-',\n  telefono: e.telefono || '-',\n  zona_lead: e.zona_lead || '-',\n  mensaje_lead: e.mensaje_lead || '-',\n  origen: e.origen || '-',\n};\nconst prompt = PROMPT.replace(/\\{\\{\\s*(\\w+)\\s*\\}\\}/g, (x, k) => (k in valores ? valores[k] : x));\nreturn [{ json: { ...e, prompt } }];\n"
+   }
+  },
+  {
+   "id": "58e84e08-2d53-4b94-a2fd-27a34fb64014",
+   "name": "INMA propietarios",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    300
+   ],
+   "parameters": {
+    "promptType": "define",
+    "text": "={{ $json.texto }}",
+    "options": {
+     "systemMessage": "={{ $json.prompt }}"
+    }
+   }
+  },
+  {
+   "id": "ae2bdc4f-c9a7-4c5e-a7f8-6b0aae0e5277",
+   "name": "OpenAI",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.3,
+   "position": [
+    1400,
+    560
+   ],
+   "parameters": {
+    "model": {
+     "__rl": true,
+     "value": "gpt-5",
+     "mode": "list",
+     "cachedResultName": "gpt-5"
+    },
+    "responsesApiEnabled": false,
+    "options": {}
+   },
+   "credentials": {
+    "openAiApi": {
+     "id": "CH0GesHcZ0W7LZRi",
+     "name": "OpenAi account"
+    }
+   }
+  },
+  {
+   "id": "595a3c87-61ed-45f9-8312-2f9baf4c6c62",
+   "name": "Memoria",
+   "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+   "typeVersion": 1.3,
+   "position": [
+    1540,
+    560
+   ],
+   "parameters": {
+    "sessionIdType": "customKey",
+    "sessionKey": "={{ $('Contexto').item.json.session }}",
+    "tableName": "n8n_chat_histories_propietarios",
+    "contextWindowLength": 40
+   },
+   "credentials": {
+    "postgres": {
+     "id": "mPpeyPnBI9x4e4aP",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "18844832-38c4-4489-bd7b-1c090fa214c0",
+   "name": "Huecos_llamada",
+   "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+   "typeVersion": 2.2,
+   "position": [
+    1680,
+    560
+   ],
+   "parameters": {
+    "description": "Devuelve los huecos libres de José Luis para la llamada (lunes a viernes, 13:00-14:00 y 16:00-17:00, 15 minutos). Úsala SIEMPRE antes de ofrecer o aceptar una hora. Si el propietario ha dicho un día, una franja o una hora, pásalos.",
+    "workflowId": {
+     "__rl": true,
+     "value": "8m2sxB0bpH30T6JZ",
+     "mode": "list",
+     "cachedResultUrl": "/workflow/8m2sxB0bpH30T6JZ",
+     "cachedResultName": "PROPIETARIOS · Huecos llamada"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "dia": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('dia', `Día que prefiere el propietario en formato AAAA-MM-DD, o vacío si no ha dicho ninguno`, 'string') }}",
+      "franja": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('franja', `mañana, mediodía o tarde si lo ha dicho; vacío si no`, 'string') }}",
+      "hora": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('hora', `Hora concreta que pide en formato HH:MM, o vacío`, 'string') }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "dia",
+       "displayName": "dia",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "franja",
+       "displayName": "franja",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "hora",
+       "displayName": "hora",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "26260828-a57f-447f-89d4-99be049fa682",
+   "name": "Agendar_llamada",
+   "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+   "typeVersion": 2.2,
+   "position": [
+    1820,
+    560
+   ],
+   "parameters": {
+    "description": "Agenda, cambia o anula la llamada de José Luis con el propietario en su agenda de Mobilia y le avisa. Para agendar o cambiar: cuando el propietario acepte un hueco que haya devuelto Huecos_llamada (si ya tenía otra llamada, la anterior se anula sola). Para anular: sólo si dice claramente que no quiere la llamada. UNA sola vez por petición.",
+    "workflowId": {
+     "__rl": true,
+     "value": "GfKquccAaPft05fD",
+     "mode": "list",
+     "cachedResultUrl": "/workflow/GfKquccAaPft05fD",
+     "cachedResultName": "PROPIETARIOS · Agendar llamada"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "nombre": "={{ $('Contexto').item.json.nombre }}",
+      "telefono": "={{ $('Contexto').item.json.telefono }}",
+      "id_conver": "={{ $('Contexto').item.json.simulacion ? \"\" : String($('Contexto').item.json.conv || \"\") }}",
+      "prueba": "={{ $('Contexto').item.json.prueba ? 'true' : 'false' }}",
+      "accion": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('accion', `agendar (también para cambiar la hora de una llamada ya agendada) o anular`, 'string') }}",
+      "fecha_hora": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fecha_hora', `Día y hora de la llamada, hora de España, formato AAAA-MM-DDTHH:MM:00`, 'string') }}",
+      "zona": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('zona', `Zona de la vivienda: ciudad y barrio o municipio, o dirección si la ha dado`, 'string') }}",
+      "zona_principal": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('zona_principal', `si si está en Valencia, Madrid, Alicante, Barcelona o sus áreas; no si está en otra zona`, 'string') }}",
+      "notas": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('notas', `Lo que haya contado de la vivienda o de la venta (tipo, si ya está a la venta, plazos, motivo), o - si nada`, 'string') }}",
+      "telefono_llamada": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('telefono_llamada', `Otro número al que quiere que le llamen, o vacío si es el mismo de WhatsApp`, 'string') }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "nombre",
+       "displayName": "nombre",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "telefono",
+       "displayName": "telefono",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "id_conver",
+       "displayName": "id_conver",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "prueba",
+       "displayName": "prueba",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "accion",
+       "displayName": "accion",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "fecha_hora",
+       "displayName": "fecha_hora",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "zona",
+       "displayName": "zona",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "zona_principal",
+       "displayName": "zona_principal",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "notas",
+       "displayName": "notas",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "telefono_llamada",
+       "displayName": "telefono_llamada",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "f454e551-c46e-43ea-b39f-d4550eead19e",
+   "name": "Aviso",
+   "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+   "typeVersion": 2.2,
+   "position": [
+    1960,
+    560
+   ],
+   "parameters": {
+    "description": "Avisa a José Luis por WhatsApp. Úsala sólo en los casos que dice el prompt (prefiere WhatsApp, quiere cambiar o anular la llamada, no se ha podido agendar, pide hablar ya con alguien, es una inmobiliaria, ya no le interesa). UNA vez por motivo.",
+    "workflowId": {
+     "__rl": true,
+     "value": "97aZLpCbrnTa4MZI",
+     "mode": "list",
+     "cachedResultUrl": "/workflow/97aZLpCbrnTa4MZI",
+     "cachedResultName": "PROPIETARIOS · Aviso"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "nombre": "={{ $('Contexto').item.json.nombre }}",
+      "telefono": "={{ $('Contexto').item.json.telefono }}",
+      "id_conver": "={{ $('Contexto').item.json.simulacion ? \"\" : String($('Contexto').item.json.conv || \"\") }}",
+      "prueba": "={{ $('Contexto').item.json.prueba ? 'true' : 'false' }}",
+      "motivo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('motivo', `Por qué avisas a José Luis, en una frase`, 'string') }}",
+      "zona": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('zona', `Zona de la vivienda si la sabes, o vacío`, 'string') }}",
+      "notas": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('notas', `Lo que haya contado el propietario, en español, o vacío`, 'string') }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "nombre",
+       "displayName": "nombre",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "telefono",
+       "displayName": "telefono",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "id_conver",
+       "displayName": "id_conver",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "prueba",
+       "displayName": "prueba",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "motivo",
+       "displayName": "motivo",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "zona",
+       "displayName": "zona",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      },
+      {
+       "id": "notas",
+       "displayName": "notas",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string"
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    }
+   }
+  },
+  {
+   "id": "4cb04ea8-0e60-4df4-badd-bcc47249ec80",
+   "name": "Partir mensajes",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1760,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Parte la respuesta del agente en mensajes de WhatsApp: por párrafos, como mucho 3\nconst e = $('Contexto').first().json;\nconst salida = String($input.first().json.output || '').replace(/\\*\\*/g, '').trim();\nif (!salida) return [];\nlet partes = salida.split(/\\n\\s*\\n/).map(s => s.trim()).filter(Boolean);\nif (partes.length > 3) partes = [...partes.slice(0, 2), partes.slice(2).join('\\n\\n')];\nreturn partes.map(content => ({ json: { conv: e.conv, simulacion: e.simulacion, content } }));\n"
+   }
+  },
+  {
+   "id": "e7880db6-81f1-47bc-ba33-796f2050e74b",
+   "name": "¿Enviar?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1980,
+    300
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "bf1f42e0-f48b-4593-817b-6fd7ca550911",
+       "leftValue": "={{ $json.simulacion !== true }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "fe287365-1ad3-4749-b6ba-a632aeb86590",
+   "name": "Enviar a Chatwoot",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2200,
+    300
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/conversations/{{ $json.conv }}/messages",
+    "options": {},
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ content: $json.content, message_type: 'outgoing', private: false }) }}"
+   },
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Webhook": {
+   "main": [
+    [
+     {
+      "node": "Entrada",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Entrada": {
+   "main": [
+    [
+     {
+      "node": "¿Es una simulación?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Es una simulación?": {
+   "main": [
+    [
+     {
+      "node": "Contexto",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Esperar 20 segundos",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Esperar 20 segundos": {
+   "main": [
+    [
+     {
+      "node": "Mensajes de la conversación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mensajes de la conversación": {
+   "main": [
+    [
+     {
+      "node": "Agrupar mensajes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Agrupar mensajes": {
+   "main": [
+    [
+     {
+      "node": "Contexto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Contexto": {
+   "main": [
+    [
+     {
+      "node": "INMA propietarios",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "INMA propietarios": {
+   "main": [
+    [
+     {
+      "node": "Partir mensajes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Partir mensajes": {
+   "main": [
+    [
+     {
+      "node": "¿Enviar?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Enviar?": {
+   "main": [
+    [
+     {
+      "node": "Enviar a Chatwoot",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "OpenAI": {
+   "ai_languageModel": [
+    [
+     {
+      "node": "INMA propietarios",
+      "type": "ai_languageModel",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Memoria": {
+   "ai_memory": [
+    [
+     {
+      "node": "INMA propietarios",
+      "type": "ai_memory",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Huecos_llamada": {
+   "ai_tool": [
+    [
+     {
+      "node": "INMA propietarios",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Agendar_llamada": {
+   "ai_tool": [
+    [
+     {
+      "node": "INMA propietarios",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Aviso": {
+   "ai_tool": [
+    [
+     {
+      "node": "INMA propietarios",
+      "type": "ai_tool",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "callerPolicy": "workflowsFromSameOwner",
+  "timezone": "Europe/Madrid",
+  "availableInMCP": false
+ }
+}

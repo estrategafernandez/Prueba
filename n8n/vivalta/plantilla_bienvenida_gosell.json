@@ -1,0 +1,20 @@
+{
+ "name": "bienvenida_gosell",
+ "language": "es",
+ "category": "MARKETING",
+ "components": [
+  {
+   "type": "BODY",
+   "text": "Hola\nsoy INMA,\nde venta estratégica de GOSELL by VIVALTA\n\nRespondiste a un anuncio\nsolicitando hablar con nosotros\npor como vender una vivienda\nsin necesidad de negociar como hace todo el mundo.\n\nQuieres que te llame un consultor?"
+  },
+  {
+   "type": "BUTTONS",
+   "buttons": [
+    {
+     "type": "QUICK_REPLY",
+     "text": "Si, quiero que me llamen"
+    }
+   ]
+  }
+ ]
+}

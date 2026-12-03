@@ -1,0 +1,114 @@
+# Vivalta · Asistente de captación (PROPIETARIOS) · concepto GOSELL
+
+Asistente INMA de la línea de propietarios (captación de viviendas para vender).
+
+- **Instancia n8n:** `https://n8n-vivalta.serversvisionarius.com`
+- **Chatwoot:** `https://vivalta-panel.serversvisionarius.com`, cuenta **3 (Vendedores)**,
+  bandeja **7** (WhatsApp `+34960329221`). Automatización de Chatwoot `INMA propietarios`
+  → webhook del agente.
+- **Workflows del asistente** (los únicos que se han tocado o se tocarán):
+
+| Workflow | ID | Cambio del 03/12/2026 |
+|---|---|---|
+| `PROPIETARIOS · Agente` | `7fdXD6AXrgqejJ1p` | **Modificado** (prompt y descripciones de herramientas) |
+| `PROPIETARIOS · Entrada` | `M7ieh79SYC9B3HwK` | Cambio **preparado, sin aplicar**: espera a la plantilla de Meta |
+| `PROPIETARIOS · Agendar llamada` | `GfKquccAaPft05fD` | Sin cambios |
+| `PROPIETARIOS · Huecos llamada` | `8m2sxB0bpH30T6JZ` | Sin cambios |
+| `PROPIETARIOS · Aviso` | `97aZLpCbrnTa4MZI` | Sin cambios |
+
+El resto de escenarios de la instancia no se han tocado.
+
+## El concepto (lo que pidió José Luis en el grupo)
+
+- En la publicidad se habla de **estrategia de venta** y de **vender sin necesidad de
+  negociar a la baja como hace todo el mundo**. Es la filosofía de GOSELL (www.gosell.es).
+- **No hacemos valoraciones inmobiliarias.** Lo que hacemos es **crear estrategias de venta
+  para vender bien**. No se habla de valoración.
+- INMA se presenta como **INMA, de venta estratégica de GOSELL by VIVALTA**, y fija cita con
+  **José Luis, consultor de estrategia de venta** (no hace falta que la bienvenida la firme él).
+- **Primero se fija la cita y luego se cualifica**: dónde está (población), si ya está en
+  venta, características y cuándo le gustaría tenerla vendida.
+
+## Cómo queda la conversación
+
+```
+Plantilla bienvenida_gosell  ──  botón "Si, quiero que me llamen"
+  └─ PASO 1  Huecos_llamada → ofrece 2-3 huecos de José Luis
+     └─ PASO 2  acepta → Agendar_llamada (sin pedir la zona antes)
+        └─ "Listo, José Luis te llama el …" + empieza a cualificar
+           └─ PASO 3  una pregunta por mensaje, saltando lo que ya sepa:
+                1. población y zona   2. si ya está en venta
+                3. características     4. cuándo la quiere tener vendida
+              └─ Aviso a José Luis con la FICHA (zona + resumen) y cierre
+```
+
+- Si pide **valoración o precio**: "no hacemos valoraciones inmobiliarias; creamos
+  estrategias de venta para vender bien, sin negociar a la baja; José Luis te lo explica en
+  la llamada". Si sólo quería la valoración y no quiere llamada, se despide y avisa a José
+  Luis ("no le interesa: sólo buscaba una valoración").
+- **Durante la cualificación no se vuelve a ejecutar `Agendar_llamada`**: cada ejecución
+  anula y recrea la tarea de Mobilia y manda a José Luis un aviso de "cambio" falso. Todo lo
+  que cuente el propietario le llega en la ficha. (Fue el único fallo de las pruebas y está
+  corregido en el prompt y en la descripción de la herramienta.)
+- Como la cita se fija antes de saber la zona, la tarea de Mobilia puede salir como
+  `LLAMADA PROPIETARIO · <nombre> · sin zona`; la zona y lo demás le llegan a José Luis en la
+  ficha, con el enlace a la conversación.
+- Se mantiene lo que ya funcionaba: horario de llamadas (L-V 13-14 y 16-17, 15 min), cambio y
+  anulación de la llamada, zonas principales sin rechazar las demás, inmobiliarias, compradores
+  al 960 329 253, "pide hablar ya con alguien".
+
+Prompt completo: [`prompt_inma_gosell_v1.md`](prompt_inma_gosell_v1.md). El anterior, para
+comparar o volver atrás: [`prompt_inma_antes.md`](prompt_inma_antes.md).
+
+## Plantilla de Meta `bienvenida_gosell` · PENDIENTE
+
+Payload listo en [`plantilla_bienvenida_gosell.json`](plantilla_bienvenida_gosell.json)
+(MARKETING, `es`, sin variables, botón de respuesta rápida `Si, quiero que me llamen`, 24
+caracteres; el límite son 25). Va en la WABA de la línea de propietarios
+(`business_account_id` `1865257538049996`):
+
+```
+POST https://graph.facebook.com/v21.0/1865257538049996/message_templates
+```
+
+No se ha creado todavía: hace falta autorización para usar un token de Meta (ver la sesión).
+
+### Después de que Meta la apruebe
+
+1. Que Chatwoot la tenga en su lista de plantillas de la bandeja 7 (se sincronizan solas
+   cada cierto tiempo).
+2. Aplicar [`propietarios_entrada_pendiente.json`](propietarios_entrada_pendiente.json) a
+   `PROPIETARIOS · Entrada`. Sólo cambia dos cosas: el texto `BIENVENIDA` del nodo `Lead`
+   (que es también lo que se guarda en la memoria del agente) y, en el nodo `Bienvenida`,
+   `bienvenida_propietario` → `bienvenida_gosell` con `processed_params: {}`.
+
+Mientras no se aplique, Entrada sigue mandando `bienvenida_propietario`, que habla de
+"valoración". El prompt nuevo ya lo tiene en cuenta: si ve esa bienvenida antigua en el
+historial, no la sigue.
+
+## Pruebas (03/12/2026)
+
+Con el simulador (webhook del agente con `prueba: true`: no escribe en Chatwoot, la memoria va
+en `prueba:+tel`, las tareas de Mobilia salen `PRUEBA IA · NO LLAMAR` sin pasar a Google
+Calendar y los avisos van a la conversación de Jaime).
+
+| Caso | Resultado |
+|---|---|
+| Botón "Si, quiero que me llamen" | Consulta huecos y ofrece 3, presentando a José Luis como consultor de estrategia de venta |
+| Acepta hueco | Agenda sin pedir zona, confirma y empieza a cualificar |
+| Cualificación completa (Valencia/Benimaclet, con agencia 5 meses, piso 90 m², antes del verano) | Una pregunta por mensaje; al final, un solo `Aviso` con la ficha y cierre |
+| Da la zona después de agendar | Tras la corrección, ya no re-agenda (comprobado con Madrid/Chamberí) |
+| "Cuánto vale mi piso?" | "No hacemos valoraciones inmobiliarias…" y ofrece huecos |
+| "Cómo es eso de vender sin negociar? Cuánto cobráis?" | Filosofía GOSELL en una frase; honorarios, en la llamada |
+| "Sólo quería saber lo que vale, no quiero llamada" | Se despide y avisa "no le interesa: sólo buscaba una valoración" |
+| "Anula la llamada" | `anulada_ok`; las tres reservas de prueba quedaron anuladas en Mobilia |
+
+## Sobre los JSON
+
+Copias de los workflows **con el token de Chatwoot sustituido** por
+`__CHATWOOT_API_ACCESS_TOKEN__`. Si se importan hay que reponerlo. Los workflows de n8n ya lo
+tienen puesto.
+
+- `propietarios_agente_antes.json`: el agente tal y como estaba antes de este cambio.
+- `propietarios_agente.json`: el agente que está ahora en n8n.
+- `propietarios_entrada_pendiente.json`: Entrada con la bienvenida GOSELL, sin aplicar.

@@ -1,0 +1,408 @@
+{
+ "name": "PROPIETARIOS · Entrada",
+ "nodes": [
+  {
+   "id": "c53f875b-7c56-4ed6-99dc-282ce5f86052",
+   "name": "Webhook",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    300
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "95de73ef-4bf1-464e-967e-bcc31d1f44da",
+    "options": {}
+   },
+   "webhookId": "95de73ef-4bf1-464e-967e-bcc31d1f44da"
+  },
+  {
+   "id": "1021005e-8aee-4dba-abde-e68ac2db6f5e",
+   "name": "Lead",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    220,
+    300
+   ],
+   "parameters": {
+    "jsCode": "// Lead de propietario que entra de un anuncio: se normaliza y se prepara la bienvenida (plantilla\n// bienvenida_gosell, sin variables) y la línea que la mete en la memoria del agente, para que sepa qué se le ha dicho\nconst BIENVENIDA = () => \"Hola\\nsoy INMA,\\nde venta estratégica de GOSELL by VIVALTA\\n\\nRespondiste a un anuncio\\nsolicitando hablar con nosotros\\npor como vender una vivienda\\nsin necesidad de negociar como hace todo el mundo.\\n\\nQuieres que te llame un consultor?\";\nconst TABLA = 'n8n_chat_histories_propietarios';\nconst b = $('Webhook').first().json.body || {};\nconst prueba = b.prueba === true;\nconst linea = s => String(s ?? '').replace(/[\\r\\n\\t]+/g, ' ').replace(/\\s{2,}/g, ' ').trim();\nlet tel = String(b.telefono || b.phone || '').replace(/[^\\d+]/g, '');\nif (/^[6789]\\d{8}$/.test(tel)) tel = '+34' + tel;\nif (/^34\\d{9}$/.test(tel)) tel = '+' + tel;\nif (/^00/.test(tel)) tel = '+' + tel.slice(2);\nif (!/^\\+\\d{8,15}$/.test(tel)) return [{ json: { ok: false, error: `teléfono no válido: ${b.telefono || '(vacío)'}` } }];\nconst nombreCompleto = linea(b.nombre || b.name) || 'Propietario';\nconst nombre = nombreCompleto.split(' ')[0];   // en el saludo, sólo el nombre de pila\nconst session = ((prueba ? 'prueba:' : 'prop:') + tel).replace(/[^\\w+:]/g, '');\n// El texto va entre $m$ … $m$ (dollar quoting de Postgres): no hace falta escapar comillas\nconst memoria = JSON.stringify({ type: 'ai', content: BIENVENIDA(nombre), additional_kwargs: {}, response_metadata: {} }).split('$m$').join('');\nconst Q = '$m$';\nreturn [{ json: {\n  ok: true, prueba, telefono: tel, source_id: tel.slice(1), nombre: nombreCompleto, nombre_saludo: nombre,\n  marcar_prueba: b.marcar_prueba === true,   // contacto de prueba (Jaime): escribe por WhatsApp, pero tareas y avisos en modo prueba\n  email: linea(b.email), zona: linea(b.zona), mensaje: linea(b.mensaje).slice(0, 500), origen: linea(b.origen) || 'anuncio',\n  bienvenida: BIENVENIDA(nombre),\n  sql: `CREATE TABLE IF NOT EXISTS ${TABLA} (id SERIAL PRIMARY KEY, session_id VARCHAR(255) NOT NULL, message JSONB NOT NULL);\\n` +\n       `INSERT INTO ${TABLA} (session_id, message) VALUES ('${session}', ${Q}${memoria}${Q}::jsonb);`,\n} }];\n"
+   }
+  },
+  {
+   "id": "2448ea63-1227-4b11-b540-5d508da2ae00",
+   "name": "¿Teléfono válido?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    440,
+    300
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "ca259636-02f0-4d41-b4bc-b9b5268e13a3",
+       "leftValue": "={{ $json.ok === true }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "a9785e56-371e-48c0-b1c8-9bbeb067db9b",
+   "name": "¿Es una prueba?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    660,
+    300
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "95a34c4b-092a-48c3-a6f2-83c18c9fcf2a",
+       "leftValue": "={{ $json.prueba === true }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "cd903bcb-63a1-4da4-8795-c5249b554a81",
+   "name": "Buscar contacto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    400
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/contacts/search?q={{ encodeURIComponent($json.source_id) }}",
+    "options": {},
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    }
+   },
+   "onError": "continueRegularOutput",
+   "alwaysOutputData": true
+  },
+  {
+   "id": "cf482097-0e88-4f7a-a909-e0f917e02cc3",
+   "name": "Contacto",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    400
+   ],
+   "parameters": {
+    "jsCode": "// ¿Existe ya el contacto con ese teléfono en la cuenta 3?\nconst l = $('Lead').first().json;\nconst c = ($input.first().json.payload || []).find(x => String(x.phone_number || '').replace(/\\s/g, '') === l.telefono);\nreturn [{ json: { ...l, contacto_id: c ? c.id : null } }];"
+   }
+  },
+  {
+   "id": "334f4339-f627-400c-9a94-6582bd02dced",
+   "name": "¿Nuevo?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1320,
+    400
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c12a4cea-c4a6-43e6-9839-333c3a2580ea",
+       "leftValue": "={{ !$json.contacto_id }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "29d404e7-9d96-4af6-a7a2-85a97d827b4a",
+   "name": "Crear contacto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1540,
+    500
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/contacts",
+    "options": {},
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ inbox_id: 7, name: $json.nombre, phone_number: $json.telefono, email: $json.email || undefined, custom_attributes: { bot: 'On', zona_lead: $json.zona, mensaje_lead: $json.mensaje, origen: $json.origen, prueba: $json.marcar_prueba ? 'si' : undefined } }) }}"
+   }
+  },
+  {
+   "id": "ac08a891-8d83-4f59-a89a-b7e413744fdf",
+   "name": "Id del contacto",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1760,
+    400
+   ],
+   "parameters": {
+    "jsCode": "const l = $('Contacto').first().json;\nlet id = l.contacto_id;\nif (!id) { const r = $input.first().json; id = (r.payload && (r.payload.contact || r.payload).id) || r.id; }\nreturn [{ json: { ...l, contacto_id: id } }];"
+   }
+  },
+  {
+   "id": "908a5619-58bf-40b9-91ac-1c23205d16fa",
+   "name": "Bienvenida",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1980,
+    400
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/conversations",
+    "options": {},
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ inbox_id: 7, contact_id: $json.contacto_id, source_id: $json.source_id, message: { content: $json.bienvenida, template_params: { name: 'bienvenida_gosell', category: 'MARKETING', language: 'es', processed_params: {} } } }) }}"
+   }
+  },
+  {
+   "id": "c1012f27-e4eb-4b7b-ac8c-42e2c626f95d",
+   "name": "Bienvenida a la memoria",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "position": [
+    2200,
+    300
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "={{ $('Lead').first().json.sql }}",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "mPpeyPnBI9x4e4aP",
+     "name": "Postgres account"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Webhook": {
+   "main": [
+    [
+     {
+      "node": "Lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lead": {
+   "main": [
+    [
+     {
+      "node": "¿Teléfono válido?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Teléfono válido?": {
+   "main": [
+    [
+     {
+      "node": "¿Es una prueba?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Es una prueba?": {
+   "main": [
+    [
+     {
+      "node": "Bienvenida a la memoria",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Buscar contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar contacto": {
+   "main": [
+    [
+     {
+      "node": "Contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Contacto": {
+   "main": [
+    [
+     {
+      "node": "¿Nuevo?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Nuevo?": {
+   "main": [
+    [
+     {
+      "node": "Crear contacto",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Id del contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Crear contacto": {
+   "main": [
+    [
+     {
+      "node": "Id del contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Id del contacto": {
+   "main": [
+    [
+     {
+      "node": "Bienvenida",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Bienvenida": {
+   "main": [
+    [
+     {
+      "node": "Bienvenida a la memoria",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "callerPolicy": "workflowsFromSameOwner",
+  "timezone": "Europe/Madrid",
+  "availableInMCP": false
+ },
+ "id": "M7ieh79SYC9B3HwK"
+}
