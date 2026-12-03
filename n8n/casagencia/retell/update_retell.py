@@ -241,6 +241,10 @@ PRONUNCIACION = [
 AGENTE = {
     # Hablaba demasiado deprisa (Paco, 01/11/2026). 1.0 es la velocidad normal.
     "voice_speed": 1.1,              # antes 1.32
+    # Voz de reserva, por si se cae ElevenLabs (la de Raquel): "Isabel - Teacher" de
+    # Cartesia, mujer con acento castellano (3-12-2026). Retell solo la usa si falla
+    # el proveedor de la principal, y por eso tiene que ser de OTRO proveedor.
+    "fallback_voice_ids": ["custom_voice_cf8782fd856ee90d8f1f5eabc7"],
     "pronunciation_dictionary": PRONUNCIACION,
     "begin_message_delay_ms": 3500,
     "responsiveness": 0.55,          # antes 0.85: arrancaba antes de que el cliente terminara
