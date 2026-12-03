@@ -297,3 +297,5 @@ Los botones del envío masivo de pisos (`Me interesa` / `Ya no busco vivienda`) 
 vendieron, son de alquiler o lo tienen en exclusiva con otra agencia. 53 enviadas: ninguna rechazada por Meta
 (a los 2 min: 38 entregadas, 12 leídas, 3 enviadas). La prueba al teléfono de Jaime la frenó Meta con 131049
 (límite de marketing por usuario); la lógica de María se probó simulando el webhook de Chatwoot.
+- 03/12 (después): a petición de Jaime se mandó también a las 17 apartadas. Total 70 enviadas, ninguna rechazada por Meta.
+  El flujo de envío vuelve a estar inactivo.
