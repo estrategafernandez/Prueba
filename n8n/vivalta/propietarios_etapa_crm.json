@@ -1,0 +1,211 @@
+{
+ "id": "mBvQf7QNwyk8hrfO",
+ "name": "PROPIETARIOS · Etapa CRM",
+ "active": true,
+ "nodes": [
+  {
+   "id": "b59e3cb7-3a11-459d-b823-418d9a5a2fac",
+   "name": "Desde el agente",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    220,
+    0
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "telefono"
+      },
+      {
+       "name": "crm_leads"
+      },
+      {
+       "name": "etapa"
+      },
+      {
+       "name": "nota"
+      },
+      {
+       "name": "forzar"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "eed207ec-1eda-42b3-8a01-e09276b6616e",
+   "name": "Buscar por teléfono",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    440,
+    0
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "=https://crm.vivalta.serversvisionarius.com/api/v1/leads?telefono={{ String($json.telefono || '').replace(/\\D/g, '').slice(-9) || 'x' }}&limite=20",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "Bearer __CRM_API_KEY__"
+      }
+     ]
+    },
+    "options": {
+     "timeout": 20000
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "595ca964-10b7-40e6-a39e-2018dd28ae3f",
+   "name": "Ids",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// Leads del propietario: los que se guardaron en el contacto al mandarle la bienvenida y, por si acaso, los que\n// encuentra el CRM con su teléfono (los «Anteriores» no se tocan)\nconst p = $('Desde el agente').first().json;\nconst ids = new Set(String(p.crm_leads || '').split(',').map(s => s.trim()).filter(Boolean));\nfor (const l of ($input.first().json.datos || [])) if (!l.anterior) ids.add(l.id);\nreturn [...ids].map(id => ({ json: { id } }));"
+   }
+  },
+  {
+   "id": "fb809edd-8be0-403e-a1c2-feebf3e29915",
+   "name": "Lead",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    0
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "=https://crm.vivalta.serversvisionarius.com/api/v1/leads/{{ $json.id }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "Bearer __CRM_API_KEY__"
+      }
+     ]
+    },
+    "options": {
+     "timeout": 20000
+    }
+   },
+   "onError": "continueRegularOutput"
+  },
+  {
+   "id": "f4fa249b-6b14-4219-9c4e-d2d458ddb0a7",
+   "name": "¿Mover?",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1100,
+    0
+   ],
+   "parameters": {
+    "jsCode": "// Reglas: sólo hacia delante (Sin contactar → Contactado → Seguimiento → Interesante) y a Descartado.\n// Valoración y Captado los lleva José Luis: INMA no los toca. De Descartado sólo se sale si agenda una llamada.\n// Si anula la llamada (forzar = si), Interesante vuelve a Seguimiento.\nconst ORDEN = ['Sin contactar', 'Contactado', 'Seguimiento', 'Interesante'];\nconst p = $('Desde el agente').first().json;\nconst t = String(p.etapa || '');\nconst pasa = c => {\n  if (!c || c === t) return false;\n  if (t === 'Descartado') return ORDEN.includes(c);\n  if (t === 'Interesante') return ORDEN.includes(c) || c === 'Descartado';\n  if (t === 'Seguimiento') return ['Sin contactar', 'Contactado'].includes(c) || (p.forzar === 'si' && c === 'Interesante');\n  return false;\n};\nreturn $input.all().map(it => it.json || {}).filter(l => l.id && !l.anterior && pasa(l.estado))\n  .map(l => ({ json: { id: l.id, antes: l.estado, cambio: { estado: t, anadir_nota: 'INMA: ' + String(p.nota || '').slice(0, 400) } } }));"
+   }
+  },
+  {
+   "id": "45dc813f-77b2-4450-aa3a-a735432b4500",
+   "name": "Mover",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1320,
+    0
+   ],
+   "parameters": {
+    "method": "PATCH",
+    "url": "=https://crm.vivalta.serversvisionarius.com/api/v1/leads/{{ $json.id }}",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "Authorization",
+       "value": "Bearer __CRM_API_KEY__"
+      }
+     ]
+    },
+    "options": {
+     "timeout": 20000
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.cambio) }}"
+   },
+   "onError": "continueRegularOutput"
+  }
+ ],
+ "connections": {
+  "Desde el agente": {
+   "main": [
+    [
+     {
+      "node": "Buscar por teléfono",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar por teléfono": {
+   "main": [
+    [
+     {
+      "node": "Ids",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ids": {
+   "main": [
+    [
+     {
+      "node": "Lead",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lead": {
+   "main": [
+    [
+     {
+      "node": "¿Mover?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Mover?": {
+   "main": [
+    [
+     {
+      "node": "Mover",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "executionOrder": "v1",
+  "callerPolicy": "workflowsFromSameOwner",
+  "timezone": "Europe/Madrid",
+  "availableInMCP": false
+ }
+}

@@ -256,6 +256,24 @@ Calendar y los avisos van a la conversación de Jaime).
 | "Sólo quería saber lo que vale, no quiero llamada" | Se despide y avisa "no le interesa: sólo buscaba una valoración" |
 | "Anula la llamada" | `anulada_ok`; las tres reservas de prueba quedaron anuladas en Mobilia |
 
+### Etapas del CRM según la conversación (preparado, pendiente de activar)
+
+`PROPIETARIOS · Etapa CRM` (`mBvQf7QNwyk8hrfO`, activo, pero todavía no lo llama nadie) recibe
+`{telefono, crm_leads, etapa, nota, forzar}`. Busca los leads del propietario por teléfono (además de los ids
+guardados en el contacto) y los mueve con una nota «INMA: …».
+
+**Reglas:**
+
+- Ha contestado → **Seguimiento** (solo desde Sin contactar o Contactado).
+- Llamada agendada o cambiada, o prefiere hablar por WhatsApp → **Interesante**.
+- Anula la llamada → vuelve a **Seguimiento**.
+- No le interesa, ya ha vendido o es una inmobiliaria o un agente → **Descartado**.
+- Solo hacia delante. Valoración y Captado no se tocan nunca (los lleva José Luis), ni los leads «Anteriores».
+
+En el agente, el nodo `Etapa del lead` ([`agente_etapa_del_lead.js`](agente_etapa_del_lead.js)) leerá las
+herramientas que ha usado INMA en el turno y llamará al sub-workflow sin esperar. Se ha probado en seco: encuentra
+el lead y decide bien sin escribir nada. Falta la confirmación para escribir en el CRM real y conectarlo al agente.
+
 ## Sobre los JSON
 
 Copias de los workflows **con el token de Chatwoot sustituido** por
