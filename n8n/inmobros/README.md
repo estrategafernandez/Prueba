@@ -35,7 +35,7 @@ cual:** la versión buena es la que está en n8n.
 | Solicitud de visita, sin agendar | Prompt §7 → `aviso_equipo` tipo `visita` con la disponibilidad del cliente |
 | Derivación al comercial asignado en Inmovilla | `Aviso_Interno`: el comercial se busca por `keyagente`, se le asigna la conversación en Chatwoot, se deja una nota y se le avisa por WhatsApp |
 | Llamadas no comerciales o para una persona concreta | Prompt §9 → `aviso_equipo` tipo `devolver_llamada` |
-| Avisos al equipo | Plantilla de WhatsApp `plantilla_abierta` al comercial y a quien tenga `recibe_todos` |
+| Avisos al equipo | Plantilla de utilidad `aviso_intervencion` al comercial y a quien tenga `recibe_todos`, con botón que abre la conversación en el panel |
 | Panel híbrido: etiquetas y asistente on/off | Etiquetas y atributos de Chatwoot; atributo de contacto `bot` = `Off` apaga la IA para ese cliente |
 | Seguimiento automático de quien no contesta | **Seguimiento leads sin respuesta** |
 | 24/7 | El asistente responde a cualquier hora; captación y seguimiento solo envían dentro de su franja horaria |
@@ -154,7 +154,7 @@ Cada envío deja una nota «SEGUIMIENTO N» en el panel y se guarda en la memori
 |---|---|---|
 | `consultar_inmueble` | Consultar_Inmueble | Busca por referencia (acepta «320» → `BRO00320`) o ID en `cache_inmuebles` y devuelve una ficha legible: precio, metros, habitaciones, zona, extras, certificado, disponibilidad, descripción |
 | `actualizar_ficha_lead` | Etiquetar_conversacion | Guarda la intención (etiqueta `int_*` y atributo), el estado (`conversando`/`no_cualifica`) y el resumen de `cualificacion`. Quita `nuevo_lead` |
-| `aviso_equipo` | Aviso_Interno | Tipos `cualificado`, `visita`, `propietario`, `devolver_llamada` e `intervenir`. Pone la etiqueta del tipo, guarda `comercial` y `disponibilidad_visita`, asigna la conversación al comercial, deja una nota con mención y envía la plantilla `plantilla_abierta` al comercial y a quien tenga `recibe_todos` |
+| `aviso_equipo` | Aviso_Interno | Tipos `cualificado`, `visita`, `propietario`, `devolver_llamada` e `intervenir`. Pone la etiqueta del tipo, guarda `comercial` y `disponibilidad_visita`, asigna la conversación al comercial, deja una nota con mención y envía la plantilla `aviso_intervencion` al comercial y a quien tenga `recibe_todos` |
 
 El token de WhatsApp (Meta) para los avisos no está en n8n: se lee en el momento
 de la configuración de la bandeja de Chatwoot.
@@ -216,16 +216,50 @@ seguimiento leen de ahí los textos al construirse.
 | `bienvenida_lead_alquiler` | Igual que la de compra, pero «en alquiler» | IA de Inmobros. | | Captación (alquiler) |
 | `seguimiento_1` | Hola \*{{1}}\*, ¿Te sigue interesando visitar el inmueble o necesitas más información? | | Me sigue interesando / Necesito más información | Seguimiento, 1.º |
 | `seguimiento_2_oficial` | Hola de nuevo \*{{1}}\*, Hace unos días estamos intentando contactar contigo porque mostraste interés por el inmueble de arriba. \*¿Sigues interesado en este inmueble o quieres que te enseñemos otras alternativas?\* | | Me sigue interesando / Quiero ver otros inmuebles | Seguimiento, 2.º |
-| `plantilla_abierta` | Hola \*{{1}}\*, {{2}} Un saludo, que tengas buen día. | Inmobros | | Avisos al equipo (Aviso_Interno) |
+| `plantilla_abierta` | Hola \*{{1}}\*, {{2}} Un saludo, que tengas buen día. | Inmobros | | Libre. Sirve de alternativa para los avisos si Meta no aprueba `aviso_intervencion` |
 | `confirmacion_visita` | Hola \*{{1}}\*, Tu visita es hoy a las \*{{2}}\* ¿Nos confirmas tu asistencia? | Inmobros | ¡Sí, confirmo! | Ninguno: Inmobros no agenda visitas |
 | `seguimiento_visita` | Hola \*{{1}}\*, Hace unas horas tuvimos una visita. Coméntame, \*¿qué te ha parecido la propiedad?\* | Inmobros | | Ninguno por ahora |
 
-Variables:
+### Plantilla propia de Inmobros: `aviso_intervencion` (Utilidad)
+
+Es para los avisos internos al equipo. No existe en DCano. Se creó el 3-12-2026 en
+categoría **Utilidad**, que es más barata que Marketing y la adecuada para avisos
+internos; está pendiente de revisión.
+
+```
+[Cabecera] Aviso interno
+Hola {{1}}, una conversación de WhatsApp necesita tu intervención.
+
+*Motivo:* {{2}}
+*Cliente:* {{3}}
+*Teléfono:* {{4}}
+*Detalle:* {{5}}
+
+Puedes atenderla desde el panel de Inmobros.
+[Pie] Inmobros
+[Botón URL] Abrir conversación → https://panel-inmobros.serversvisionarius.com/app/accounts/1/conversations/{{1}}
+```
+
+La envía `Aviso_Interno` con estas variables:
+
+| Variable | Contenido |
+|---|---|
+| `{{1}}` | nombre del comercial |
+| `{{2}}` | motivo según el tipo de aviso: «Lead cualificado: contactar con el cliente», «Visita solicitada: confirmar día y hora», «Propietario que quiere vender o alquilar: llamar para valorar», «Devolver la llamada» o «Entrar en la conversación» |
+| `{{3}}` | cliente |
+| `{{4}}` | teléfono del cliente |
+| `{{5}}` | resumen de la IA + disponibilidad + inmueble + comercial |
+| botón | ID de la conversación en Chatwoot |
+
+Si Meta la rechaza o la pasa a Marketing, hay que cambiar el nombre en el nodo
+«Enviar aviso por WhatsApp» de Aviso_Interno. Se puede volver a `plantilla_abierta`,
+que solo tiene 2 variables (nombre y texto).
+
+Variables de las plantillas copiadas de DCano:
 - `{{1}}` es siempre el nombre de pila del cliente o del comercial.
 - En las bienvenidas, `{{2}}` es el título del inmueble con la referencia, por
   ejemplo «Piso en Los Valles (ref. BRO00320)».
-- En `plantilla_abierta`, `{{2}}` es el resumen del aviso en una sola línea:
-  `[VISITA SOLICITADA - CONFIRMAR] … // Disponibilidad: … // Ref: … // Cliente: … // Tel: … // Comercial: …`.
+- En `plantilla_abierta`, `{{2}}` es un texto libre en una sola línea.
 
 `bienvenida_lead_alquiler` no se pudo copiar de DCano: no quedaba su texto en el
 historial de su n8n. Se ha creado igual que la de compra, cambiando «a la venta»
@@ -240,7 +274,7 @@ Plantillas de mensajes, o la bandeja de WhatsApp en Chatwoot cuando las sincroni
 
 1. **Credencial de OpenAI** en n8n. Asignarla a los nodos «Modelo OpenAI» y
    «Transcribir audio» de AsistenteWhatsapp.
-2. **Plantillas de Meta** (§6) aprobadas. Ya están creadas y pendientes de revisión.
+2. **Plantillas de Meta** (§6) aprobadas: las 7 de DCano y `aviso_intervencion`. Ya están creadas y pendientes de revisión.
 3. **Comerciales** en la tabla `ComercialesInmobros`:
    - `keyagente`: la captación da de alta sola a los agentes que encuentra en los
      leads, o se puede rellenar a mano;

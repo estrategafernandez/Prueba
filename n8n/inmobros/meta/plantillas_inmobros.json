@@ -190,5 +190,50 @@
     "text": "Inmobros"
    }
   ]
+ },
+ {
+  "name": "aviso_intervencion",
+  "language": "es",
+  "category": "UTILITY",
+  "parameter_format": "POSITIONAL",
+  "components": [
+   {
+    "type": "HEADER",
+    "format": "TEXT",
+    "text": "Aviso interno"
+   },
+   {
+    "type": "BODY",
+    "text": "Hola {{1}}, una conversación de WhatsApp necesita tu intervención.\n\n*Motivo:* {{2}}\n*Cliente:* {{3}}\n*Teléfono:* {{4}}\n*Detalle:* {{5}}\n\nPuedes atenderla desde el panel de Inmobros.",
+    "example": {
+     "body_text": [
+      [
+       "Luis",
+       "Visita solicitada: confirmar día y hora",
+       "Ana López",
+       "+34611222333",
+       "Quiere ver el piso BRO00320 el martes o el jueves por la tarde. Tiene la hipoteca preaprobada."
+      ]
+     ]
+    }
+   },
+   {
+    "type": "FOOTER",
+    "text": "Inmobros"
+   },
+   {
+    "type": "BUTTONS",
+    "buttons": [
+     {
+      "type": "URL",
+      "text": "Abrir conversación",
+      "url": "https://panel-inmobros.serversvisionarius.com/app/accounts/1/conversations/{{1}}",
+      "example": [
+       "https://panel-inmobros.serversvisionarius.com/app/accounts/1/conversations/1"
+      ]
+     }
+    ]
+   }
+  ]
  }
 ]

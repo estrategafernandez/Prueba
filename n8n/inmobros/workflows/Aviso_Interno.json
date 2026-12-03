@@ -4,7 +4,7 @@
  "active": true,
  "nodes": [
   {
-   "id": "dade0943-1c49-4bd9-9384-9459a540f62a",
+   "id": "d5c8daf2-a2c0-4c3b-b9dc-2ef3a16249a3",
    "name": "Start",
    "type": "n8n-nodes-base.executeWorkflowTrigger",
    "typeVersion": 1.1,
@@ -41,7 +41,7 @@
    }
   },
   {
-   "id": "76107b2c-ac42-4bd1-b23c-54cd0695f4c8",
+   "id": "12911625-a77e-4045-b6c6-07c00db2696c",
    "name": "Conversacion",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -70,7 +70,7 @@
    }
   },
   {
-   "id": "ef8768dd-d1cf-4d00-be10-eb198d01ec3b",
+   "id": "03986ebe-c6b3-4cda-bc8e-af8f136b64bc",
    "name": "Lead",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -100,7 +100,7 @@
    }
   },
   {
-   "id": "1f51ecd2-cfb5-4ef2-a122-e7bf29d035c3",
+   "id": "b86144bb-9131-48d8-9e0f-45ae78a3a3c1",
    "name": "Comerciales",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -121,7 +121,7 @@
    }
   },
   {
-   "id": "fa5107f5-8e81-416b-be67-243b7e9a6de9",
+   "id": "b597fdf2-e852-4c1b-8d55-42e5f2e9db18",
    "name": "Config WhatsApp de Chatwoot",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -149,7 +149,7 @@
    }
   },
   {
-   "id": "86953e4c-71b3-45cd-8cf8-d21ae5b02fb1",
+   "id": "2596cffd-756d-43ba-b389-608b313aec55",
    "name": "Preparar aviso",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -158,11 +158,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "\n// Decide a quién avisar y qué escribir.\n//  - Comercial: el agente de Inmovilla del inmueble por el que entró el lead\n//    (tabla LeadsInmobros) -> su fila en ComercialesInmobros.\n//  - Dirección: las filas con recibe_todos = true reciben todos los avisos.\n//  - Si el comercial tiene usuario en Chatwoot, se le asigna la conversación\n//    (derivación respetando la cartera de cada comercial).\nconst inp = $('Start').first().json;\nconst conv = $('Conversacion').first().json || {};\n\nconst limpia = (t) => String(t ?? '').replace(/[\\r\\n\\t]+/g, ' ').replace(/[\"\\\\]/g, \"'\").replace(/\\s{2,}/g, ' ').trim();\nconst norm = (t) => String(t ?? '').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\n\nconst TIPOS = {\n  cualificado:      { etiqueta: 'cualificado',       cabecera: 'LEAD CUALIFICADO' },\n  visita:           { etiqueta: 'visita_solicitada', cabecera: 'VISITA SOLICITADA - CONFIRMAR' },\n  propietario:      { etiqueta: 'propietario',       cabecera: 'PROPIETARIO - CAPTACION' },\n  devolver_llamada: { etiqueta: 'devolver_llamada',  cabecera: 'DEVOLVER LLAMADA' },\n  intervenir:       { etiqueta: 'intervenir',        cabecera: 'INTERVENIR' },\n};\nconst t = norm(inp.Tipo);\nconst clave = t.includes('visita') ? 'visita' : t.includes('propiet') ? 'propietario'\n  : (t.includes('llamada') || t.includes('persona')) ? 'devolver_llamada'\n  : t.includes('cualific') ? 'cualificado' : 'intervenir';\nconst tipo = TIPOS[clave];\n\n// Lead y comercial\nconst leads = $('Lead').all().map((i) => i.json).filter((j) => j && j.Telefono);\nconst refPedida = limpia(inp.Referencia).toUpperCase();\nconst lead = leads.find((l) => refPedida && String(l.ReferenciaInmueble).toUpperCase() === refPedida)\n  || leads.sort((a, b) => String(b.FechaLead || '').localeCompare(String(a.FechaLead || '')))[0] || null;\nconst equipo = $('Comerciales').all().map((i) => i.json).filter((c) => c && (c.keyagente || c.nombre));\nconst comercial = lead && lead.AgenteID ? equipo.find((c) => Number(c.keyagente) === Number(lead.AgenteID)) : null;\n\nconst tel = (v) => String(v ?? '').replace(/\\D/g, '');\nconst destinatarios = [];\nconst meter = (c) => {\n  const n = tel(c.telefono_whatsapp);\n  if (n.length >= 9 && !destinatarios.some((d) => d.telefono === n)) {\n    destinatarios.push({ nombre: limpia(c.nombre).split(' ')[0] || 'equipo', telefono: n.length === 9 ? '34' + n : n });\n  }\n};\nif (comercial && comercial.recibe_avisos !== false) meter(comercial);\nequipo.filter((c) => c.recibe_todos === true).forEach(meter);\n\n// Texto del aviso (las variables de plantilla de Meta no admiten saltos de línea)\nconst ref = refPedida || (lead && lead.ReferenciaInmueble) || '';\nconst partes = [`[${tipo.cabecera}]`, limpia(inp.Resumen)];\nif (limpia(inp.Disponibilidad)) partes.push(`// Disponibilidad: ${limpia(inp.Disponibilidad)}`);\nif (ref) partes.push(`// Ref: ${ref}`);\npartes.push(`// Cliente: ${limpia(inp.Nombre) || (conv.meta && conv.meta.sender && conv.meta.sender.name) || 'sin nombre'}`);\npartes.push(`// Tel: +${tel(inp.Telefono)}`);\npartes.push(`// Comercial: ${(comercial && comercial.nombre) || (lead && lead.AgenteNombre) || 'sin asignar'}`);\nconst resumen = limpia(partes.join(' ')).slice(0, 900);\n\n// Etiquetas: se añaden, nunca se quitan las que ya tenga (salvo nuevo_lead)\nconst labels = new Set((conv.labels || []).map(String));\nlabels.add(tipo.etiqueta);\nlabels.add('conversando');\nlabels.delete('nuevo_lead');\n\n// Chatwoot SUSTITUYE todos los atributos al guardarlos: se parte de los actuales.\nconst atributos = { ...(conv.custom_attributes || {}) };\nif (clave === 'visita' && limpia(inp.Disponibilidad)) atributos.disponibilidad_visita = limpia(inp.Disponibilidad).slice(0, 300);\nconst nombreComercial = (comercial && comercial.nombre) || (lead && lead.AgenteNombre) || '';\nif (nombreComercial) atributos.comercial = nombreComercial;\n\n// Nota privada en el panel, con mención al comercial si tiene usuario\nconst agenteId = comercial && Number(comercial.chatwoot_agent_id) > 0 ? Number(comercial.chatwoot_agent_id) : 0;\nconst mencion = agenteId ? `[@${comercial.nombre}](mention://user/${agenteId}/${encodeURIComponent(comercial.nombre)}) ` : '';\nconst nota = `${mencion}**${tipo.cabecera}**\\n\\n${String(inp.Resumen ?? '').trim()}`\n  + (limpia(inp.Disponibilidad) ? `\\n\\n**Disponibilidad que propone:** ${limpia(inp.Disponibilidad)}` : '')\n  + (ref ? `\\n\\n**Inmueble:** ${ref}` : '')\n  + `\\n**Comercial:** ${nombreComercial || 'sin asignar'}`\n  + (destinatarios.length ? `\\n**Avisados por WhatsApp:** ${destinatarios.map((d) => d.nombre).join(', ')}` : '\\n**Sin aviso por WhatsApp:** no hay teléfonos en la tabla ComercialesInmobros');\n\n// Token de Meta: se lee en caliente de la bandeja de Chatwoot, dueña del número.\nconst wa = (($('Config WhatsApp de Chatwoot').first().json || {}).payload || []).find((i) => i.channel_type === 'Channel::Whatsapp') || {};\nconst cfg = wa.provider_config || {};\n\nreturn [{ json: {\n  clave, labels: [...labels], atributos, agente_id: agenteId,\n  asignar: agenteId > 0 && !(conv.meta && conv.meta.assignee && Number(conv.meta.assignee.id) === agenteId),\n  nota, resumen, destinatarios,\n  phone_number_id: cfg.phone_number_id || '', wa_token: cfg.api_key || '',\n} }];\n"
+    "jsCode": "\n// Decide a quién avisar y qué escribir.\n//  - Comercial: el agente de Inmovilla del inmueble por el que entró el lead\n//    (tabla LeadsInmobros) -> su fila en ComercialesInmobros.\n//  - Dirección: las filas con recibe_todos = true reciben todos los avisos.\n//  - Si el comercial tiene usuario en Chatwoot, se le asigna la conversación\n//    (derivación respetando la cartera de cada comercial).\nconst inp = $('Start').first().json;\nconst conv = $('Conversacion').first().json || {};\n\nconst limpia = (t) => String(t ?? '').replace(/[\\r\\n\\t]+/g, ' ').replace(/[\"\\\\]/g, \"'\").replace(/\\s{2,}/g, ' ').trim();\nconst norm = (t) => String(t ?? '').trim().toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');\n\nconst TIPOS = {\n  cualificado:      { etiqueta: 'cualificado',       cabecera: 'LEAD CUALIFICADO',              motivo: 'Lead cualificado: contactar con el cliente' },\n  visita:           { etiqueta: 'visita_solicitada', cabecera: 'VISITA SOLICITADA - CONFIRMAR', motivo: 'Visita solicitada: confirmar día y hora' },\n  propietario:      { etiqueta: 'propietario',       cabecera: 'PROPIETARIO - CAPTACION',       motivo: 'Propietario que quiere vender o alquilar: llamar para valorar' },\n  devolver_llamada: { etiqueta: 'devolver_llamada',  cabecera: 'DEVOLVER LLAMADA',              motivo: 'Devolver la llamada' },\n  intervenir:       { etiqueta: 'intervenir',        cabecera: 'INTERVENIR',                    motivo: 'Entrar en la conversación' },\n};\nconst t = norm(inp.Tipo);\nconst clave = t.includes('visita') ? 'visita' : t.includes('propiet') ? 'propietario'\n  : (t.includes('llamada') || t.includes('persona')) ? 'devolver_llamada'\n  : t.includes('cualific') ? 'cualificado' : 'intervenir';\nconst tipo = TIPOS[clave];\n\n// Lead y comercial\nconst leads = $('Lead').all().map((i) => i.json).filter((j) => j && j.Telefono);\nconst refPedida = limpia(inp.Referencia).toUpperCase();\nconst lead = leads.find((l) => refPedida && String(l.ReferenciaInmueble).toUpperCase() === refPedida)\n  || leads.sort((a, b) => String(b.FechaLead || '').localeCompare(String(a.FechaLead || '')))[0] || null;\nconst equipo = $('Comerciales').all().map((i) => i.json).filter((c) => c && (c.keyagente || c.nombre));\nconst comercial = lead && lead.AgenteID ? equipo.find((c) => Number(c.keyagente) === Number(lead.AgenteID)) : null;\n\nconst tel = (v) => String(v ?? '').replace(/\\D/g, '');\nconst destinatarios = [];\nconst meter = (c) => {\n  const n = tel(c.telefono_whatsapp);\n  if (n.length >= 9 && !destinatarios.some((d) => d.telefono === n)) {\n    destinatarios.push({ nombre: limpia(c.nombre).split(' ')[0] || 'equipo', telefono: n.length === 9 ? '34' + n : n });\n  }\n};\nif (comercial && comercial.recibe_avisos !== false) meter(comercial);\nequipo.filter((c) => c.recibe_todos === true).forEach(meter);\n\n// Texto del aviso (las variables de plantilla de Meta no admiten saltos de línea)\nconst ref = refPedida || (lead && lead.ReferenciaInmueble) || '';\nconst partes = [`[${tipo.cabecera}]`, limpia(inp.Resumen)];\nif (limpia(inp.Disponibilidad)) partes.push(`// Disponibilidad: ${limpia(inp.Disponibilidad)}`);\nif (ref) partes.push(`// Ref: ${ref}`);\npartes.push(`// Cliente: ${limpia(inp.Nombre) || (conv.meta && conv.meta.sender && conv.meta.sender.name) || 'sin nombre'}`);\npartes.push(`// Tel: +${tel(inp.Telefono)}`);\npartes.push(`// Comercial: ${(comercial && comercial.nombre) || (lead && lead.AgenteNombre) || 'sin asignar'}`);\nconst resumen = limpia(partes.join(' ')).slice(0, 900);\n\n// Etiquetas: se añaden, nunca se quitan las que ya tenga (salvo nuevo_lead)\nconst labels = new Set((conv.labels || []).map(String));\nlabels.add(tipo.etiqueta);\nlabels.add('conversando');\nlabels.delete('nuevo_lead');\n\n// Chatwoot SUSTITUYE todos los atributos al guardarlos: se parte de los actuales.\nconst atributos = { ...(conv.custom_attributes || {}) };\nif (clave === 'visita' && limpia(inp.Disponibilidad)) atributos.disponibilidad_visita = limpia(inp.Disponibilidad).slice(0, 300);\nconst nombreComercial = (comercial && comercial.nombre) || (lead && lead.AgenteNombre) || '';\nif (nombreComercial) atributos.comercial = nombreComercial;\n\n// Nota privada en el panel, con mención al comercial si tiene usuario\nconst agenteId = comercial && Number(comercial.chatwoot_agent_id) > 0 ? Number(comercial.chatwoot_agent_id) : 0;\nconst mencion = agenteId ? `[@${comercial.nombre}](mention://user/${agenteId}/${encodeURIComponent(comercial.nombre)}) ` : '';\nconst nota = `${mencion}**${tipo.cabecera}**\\n\\n${String(inp.Resumen ?? '').trim()}`\n  + (limpia(inp.Disponibilidad) ? `\\n\\n**Disponibilidad que propone:** ${limpia(inp.Disponibilidad)}` : '')\n  + (ref ? `\\n\\n**Inmueble:** ${ref}` : '')\n  + `\\n**Comercial:** ${nombreComercial || 'sin asignar'}`\n  + (destinatarios.length ? `\\n**Avisados por WhatsApp:** ${destinatarios.map((d) => d.nombre).join(', ')}` : '\\n**Sin aviso por WhatsApp:** no hay teléfonos en la tabla ComercialesInmobros');\n\n// Token de Meta: se lee en caliente de la bandeja de Chatwoot, dueña del número.\nconst wa = (($('Config WhatsApp de Chatwoot').first().json || {}).payload || []).find((i) => i.channel_type === 'Channel::Whatsapp') || {};\nconst cfg = wa.provider_config || {};\n\n// Variables de la plantilla de utilidad aviso_intervencion (sin saltos de línea ni vacías)\nconst nombreCliente = limpia(inp.Nombre) || (conv.meta && conv.meta.sender && limpia(conv.meta.sender.name)) || 'sin nombre';\nconst detalle = [limpia(inp.Resumen) || 'Sin resumen',\n  limpia(inp.Disponibilidad) ? `Disponibilidad: ${limpia(inp.Disponibilidad)}.` : '',\n  ref ? `Inmueble: ${ref}.` : '',\n  `Comercial: ${nombreComercial || 'sin asignar'}.`].filter(Boolean).join(' ');\nconst plantilla = {\n  motivo: tipo.motivo,\n  cliente: nombreCliente.slice(0, 60),\n  telefono: tel(inp.Telefono) ? '+' + tel(inp.Telefono) : 'sin teléfono',\n  detalle: detalle.slice(0, 550),\n  conversacion: String(Number(inp.ConversacionId) || Number(conv.id) || ''),\n};\n\nreturn [{ json: {\n  clave, labels: [...labels], atributos, agente_id: agenteId, plantilla,\n  asignar: agenteId > 0 && !(conv.meta && conv.meta.assignee && Number(conv.meta.assignee.id) === agenteId),\n  nota, resumen, destinatarios,\n  phone_number_id: cfg.phone_number_id || '', wa_token: cfg.api_key || '',\n} }];\n"
    }
   },
   {
-   "id": "d9667dd8-b64b-4da4-9f3d-9aade89fa94f",
+   "id": "fc8ac656-f917-414e-ae70-7e2d179afcef",
    "name": "Marcar etiquetas",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -194,7 +194,7 @@
    }
   },
   {
-   "id": "e0a862b7-4e0f-435a-aedf-5d9f1c495b8d",
+   "id": "eac60d2c-27e1-4133-b2f0-374a22cdcee9",
    "name": "Guardar atributos",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -226,7 +226,7 @@
    }
   },
   {
-   "id": "230e6a6b-175c-4c28-8bb4-2a8be45b8c9e",
+   "id": "3af8aa4b-618c-4c3d-9da2-f21192c81f2a",
    "name": "¿Derivar al comercial?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -244,7 +244,7 @@
      },
      "conditions": [
       {
-       "id": "bf9364a5-4e38-43ff-b342-d57c855819bc",
+       "id": "adb3a940-983e-4502-b88e-c70deb3eddc1",
        "leftValue": "={{ $('Preparar aviso').first().json.asignar }}",
        "rightValue": "",
        "operator": {
@@ -261,7 +261,7 @@
    }
   },
   {
-   "id": "10a8e8b4-df56-454c-87cd-d83fb620f96c",
+   "id": "cf42f360-2a16-46a9-961d-24f6cc3773a3",
    "name": "Asignar al comercial",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -293,7 +293,7 @@
    }
   },
   {
-   "id": "2aaef8be-920e-4dc4-a48b-c60434912e1c",
+   "id": "397ca7ed-c55d-4c2f-af02-2a2ea38f9e9d",
    "name": "Nota interna",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -326,7 +326,7 @@
    }
   },
   {
-   "id": "8acaad9c-6cd1-4ee2-b0b8-6f92cfe6d902",
+   "id": "531a6875-ad02-4580-adab-28cf8371cd0d",
    "name": "Destinatarios",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -339,7 +339,7 @@
    }
   },
   {
-   "id": "31ea1626-2962-40d3-9a03-923de10bf9c2",
+   "id": "cfbbd7df-cec2-46e4-a37c-1c9a076e555a",
    "name": "¿Hay a quién avisar?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -357,7 +357,7 @@
      },
      "conditions": [
       {
-       "id": "9c77e350-6821-4ee1-9f60-801ff7bce85f",
+       "id": "5042fe72-da39-4650-860a-56c6aa549747",
        "leftValue": "={{ $json.saltar !== true }}",
        "rightValue": "",
        "operator": {
@@ -374,7 +374,7 @@
    }
   },
   {
-   "id": "d13919c9-f692-4753-8e53-2fd744d4ab6e",
+   "id": "fab8d01c-c81d-4a9d-b45e-e43f3ad00f27",
    "name": "Enviar aviso por WhatsApp",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -401,12 +401,12 @@
     },
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.telefono, type: 'template', template: { name: 'plantilla_abierta', language: { code: 'es' }, components: [ { type: 'body', parameters: [ { type: 'text', text: $json.nombre }, { type: 'text', text: $('Preparar aviso').first().json.resumen } ] } ] } }) }}",
+    "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json.telefono, type: 'template', template: { name: 'aviso_intervencion', language: { code: 'es' }, components: [ { type: 'body', parameters: [ { type: 'text', text: $json.nombre }, { type: 'text', text: $('Preparar aviso').first().json.plantilla.motivo }, { type: 'text', text: $('Preparar aviso').first().json.plantilla.cliente }, { type: 'text', text: $('Preparar aviso').first().json.plantilla.telefono }, { type: 'text', text: $('Preparar aviso').first().json.plantilla.detalle } ] }, { type: 'button', sub_type: 'url', index: '0', parameters: [ { type: 'text', text: $('Preparar aviso').first().json.plantilla.conversacion } ] } ] } }) }}",
     "options": {}
    }
   },
   {
-   "id": "da56cabe-1d73-4fbe-adba-65ac82388e7a",
+   "id": "cf652f76-04cf-418d-ac7c-ec8bad9620cb",
    "name": "Respuesta al agente",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
