@@ -264,3 +264,36 @@ Subido a n8n el 17/11 a las 11:12 (n8n estuvo caído, con error 503, del 16/11 ~
   cualificación ni se repite. `Marcar aviso enviado` guarda `aviso_insta_llamada_ref`/`_fecha` en los de llamada.
 - **Aviso** (`jjJkk3l6Z6fzW64u`): `Filter` deja pasar `tipo_aviso` = `llamada` aunque el contacto tenga `aviso` = `si`.
   La deduplicación por tipo (`aviso_mobilia_llamada`) ya existía.
+
+## 03/12 — Campaña de vendedores (plantilla `mensaje_etiqueta_vendedores`)
+
+Plantilla de Meta `mensaje_etiqueta_vendedores` (es, MARKETING): cabecera con la foto de Begoña, {{1}} = nombre de pila y
+botones «Valorar mi casa GRATIS» (URL), «Quiero hablar con vosotros» y «Ahora mismo no, Gracias».
+
+**Flujos nuevos**
+| Id | Flujo | Estado |
+|---|---|---|
+| `KSIB5bddcKMx59YW` | BIBAN · Imagen de la campaña vendedores | activo: sirve la foto en `/webhook/biban-campana-vendedores-imagen` (Meta la descarga al mandar) |
+| `GXBCu3EjYXMK0pLl` | BIBAN · Campaña vendedores · un contacto | **inactivo** tras el envío. POST `{conversacion_id}` con la credencial «Campaña vendedores · webhook interno» |
+| `4ibxlSwN2BXZqs77` | BIBAN · Campaña vendedores · deshacer | activo: quita atributos, etiqueta y la plantilla de la memoria si Meta la rechaza |
+| `e3TH46Jo4tlhntXG` | Aviso_vendedores | tool: `plantilla_aviso_interno` a la oficina (+34 977 873 404), tipos `llamada` y `compra`, una vez por tipo (`aviso_vend_<tipo>`), etiqueta 4-intevenir |
+| `dyxqYGiMyFFtfZJb` | Cartera venta | tool: viviendas en venta publicadas en propietats.bibangestio.com/es/venta |
+
+**Envío por contacto**: guardia (buzón 2, baja de envíos masivos / `ya_no_busca`, bot Off, atributo `campana_vendedores`,
+plantilla ya en los últimos mensajes, candado Redis 48 h). Manda por Chatwoot con
+`processed_params: {header: {media_url, media_type: 'image'}, body: {'1': nombre}}`, comprueba el estado a los 6 s y deja
+`campana_vendedores` (fecha), `campana_vendedores_msg`, la etiqueta `campana_vendedores` y el texto de la plantilla en
+`n8n_chat_histories` (mensaje `ai`, session_id = teléfono) para que María sepa que se mandó.
+
+**Agente AT** (copia previa: `ZJXsOa8a0M9VOeJk` «BACKUP Agente AT 03-12 (no activar)»): tools `Aviso_vendedores` y
+`Cartera`, y bloque «CAMPAÑA DE VENDEDORES» que el nodo PROMPT añade al final si la conversación tiene
+`campana_vendedores` de los últimos 30 días:
+- «Quiero hablar con vosotros» → pregunta cuándo le viene bien que le llame el equipo de Biban Asesores → aviso `llamada` → confirma.
+- «Ahora mismo no, Gracias» → pregunta si ya vendió y si necesita comprar → «perfecto, el equipo lo tiene en cuenta»;
+  si quiere comprar, aviso `compra` y le ofrece viviendas de la cartera (solo las que devuelve `Cartera`).
+Los botones del envío masivo de pisos (`Me interesa` / `Ya no busco vivienda`) siguen igual: estos textos no los activan.
+
+**Envío del 03/12**: 70 conversaciones con la etiqueta `vendedores`; 17 apartadas porque dijeron que no venden, ya
+vendieron, son de alquiler o lo tienen en exclusiva con otra agencia. 53 enviadas: ninguna rechazada por Meta
+(a los 2 min: 38 entregadas, 12 leídas, 3 enviadas). La prueba al teléfono de Jaime la frenó Meta con 131049
+(límite de marketing por usuario); la lógica de María se probó simulando el webhook de Chatwoot.
