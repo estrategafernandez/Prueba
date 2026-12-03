@@ -11,7 +11,7 @@ Asistente INMA de la línea de propietarios (captación de viviendas para vender
 | Workflow | ID | Cambio del 03/12/2026 |
 |---|---|---|
 | `PROPIETARIOS · Agente` | `7fdXD6AXrgqejJ1p` | **Modificado** (prompt y descripciones de herramientas) |
-| `PROPIETARIOS · Entrada` | `M7ieh79SYC9B3HwK` | Cambio **preparado, sin aplicar**: espera a que Meta apruebe la plantilla |
+| `PROPIETARIOS · Entrada` | `M7ieh79SYC9B3HwK` | **Modificado**: manda la plantilla `bienvenida_gosell` |
 | `PROPIETARIOS · Agendar llamada` | `GfKquccAaPft05fD` | Sin cambios |
 | `PROPIETARIOS · Huecos llamada` | `8m2sxB0bpH30T6JZ` | Sin cambios |
 | `PROPIETARIOS · Aviso` | `97aZLpCbrnTa4MZI` | Sin cambios |
@@ -72,20 +72,18 @@ POST https://graph.facebook.com/v21.0/1865257538049996/message_templates
 ```
 
 **Creada el 03/12/2026** con el token de WhatsApp de la bandeja 7 de Chatwoot (con
-autorización expresa): id de Meta `2606549306436456`, enviada a revisión (`PENDING`).
+autorización expresa): id de Meta `2606549306436456`. **Aprobada** por Meta a los pocos
+minutos y sincronizada en Chatwoot con `POST /api/v1/accounts/3/inboxes/7/sync_templates`.
 
-### Después de que Meta la apruebe
+### Activada en `PROPIETARIOS · Entrada`
 
-1. Que Chatwoot la tenga en su lista de plantillas de la bandeja 7 (se sincronizan solas
-   cada cierto tiempo).
-2. Aplicar [`propietarios_entrada_pendiente.json`](propietarios_entrada_pendiente.json) a
-   `PROPIETARIOS · Entrada`. Sólo cambia dos cosas: el texto `BIENVENIDA` del nodo `Lead`
-   (que es también lo que se guarda en la memoria del agente) y, en el nodo `Bienvenida`,
-   `bienvenida_propietario` → `bienvenida_gosell` con `processed_params: {}`.
+Aplicada tras la aprobación. Sólo cambian dos cosas: el texto `BIENVENIDA` del nodo `Lead`
+(que es también lo que se guarda en la memoria del agente) y, en el nodo `Bienvenida`,
+`bienvenida_propietario` → `bienvenida_gosell` con `processed_params: {}` (no tiene
+variables, así que el saludo ya no lleva el nombre).
 
-Mientras no se aplique, Entrada sigue mandando `bienvenida_propietario`, que habla de
-"valoración". El prompt nuevo ya lo tiene en cuenta: si ve esa bienvenida antigua en el
-historial, no la sigue.
+Probado en modo `prueba` (sólo memoria, sin WhatsApp): la bienvenida nueva queda en la memoria
+y el agente responde al botón ofreciendo huecos. Queda por ver un envío real por WhatsApp.
 
 ## Pruebas (03/12/2026)
 
@@ -112,4 +110,5 @@ tienen puesto.
 
 - `propietarios_agente_antes.json`: el agente tal y como estaba antes de este cambio.
 - `propietarios_agente.json`: el agente que está ahora en n8n.
-- `propietarios_entrada_pendiente.json`: Entrada con la bienvenida GOSELL, sin aplicar.
+- `propietarios_entrada_antes.json`: Entrada antes del cambio (bienvenida `bienvenida_propietario`).
+- `propietarios_entrada.json`: Entrada que está ahora en n8n (bienvenida `bienvenida_gosell`).
