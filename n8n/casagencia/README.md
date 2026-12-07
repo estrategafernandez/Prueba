@@ -231,17 +231,30 @@ cuenta 1, inbox 1 *WhatsApp*.
 > copia con el mismo formato (`aviso_equipo`) Meta la pasó a *Marketing*, porque
 > casi todo era un texto libre. Después se creó **`aviso_interno`**: la misma
 > información por campos (tipo, cliente, detalle) y con un botón *Abrir chat* a
-> la conversación del panel. Meta también la clasificó como *Marketing*, así que
-> **los avisos siguen saliendo con `plantilla_aviso`**. El código de
-> `aviso_interno` está listo: si Meta la pasa a *Utilidad* (se puede pedir que
+> la conversación del panel. Meta también la clasificó como *Marketing*. El código
+> de `aviso_interno` está listo: si Meta la pasa a *Utilidad* (se puede pedir que
 > revise la categoría en WhatsApp Manager), basta con activarla en
 > `PLANTILLAS.aviso` de `wa/config.js`.
+>
+> **Desde el 7-12-2026 los avisos de VISITAS van con dos plantillas que Meta sí
+> aprobó como *Utilidad*** (texto fijo con los datos de la cita, que es lo que Meta
+> considera utilidad), así que esos sí le llegan al equipo:
+>
+> | Plantilla | Idioma | Cuándo | Campos |
+> |---|---|---|---|
+> | `visita_agendada_equipo` | `es` | pre-reserva y visita agendada | agendada / pre-reservada · fecha y hora · inmueble · cliente · teléfono · notas |
+> | `recordatorio_visita_equipo` | `es` | recordatorio de 24 h (`[WA] 3`) | fecha y hora · inmueble · cliente · teléfono · notas |
+>
+> Las dos llevan el botón *Ver conversación* (al chat del panel). El resto de
+> avisos (llamadas, recados, intervenir, lo que Sara no resuelve) sigue con
+> `plantilla_aviso`.
 
 ### Avisos al equipo: SOLO por WhatsApp (desde el 2-10-2026)
 
 Todos los avisos, del asistente de WhatsApp **y del telefónico**, salen por
-`[WA][SUB] AvisoEquipo`, con la `plantilla_aviso`, **a la comercial que toca y
-a Paco** (`DIRECCION` en `wa/config.js`). Ya no se manda ningún correo.
+`[WA][SUB] AvisoEquipo` (las visitas con sus plantillas de utilidad; el resto con
+`plantilla_aviso`), **a la comercial que toca y a Paco** (`DIRECCION` en
+`wa/config.js`). Ya no se manda ningún correo.
 
 - Empiezan diciendo de dónde vienen: **📞 ASISTENTE TELEFÓNICO** o **💬 ASISTENTE
   WHATSAPP**, y qué es (PRE-RESERVA, LLAMADA, AVISO, INTERVENIR, RECORDATORIO).

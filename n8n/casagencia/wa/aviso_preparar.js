@@ -6,14 +6,15 @@
 //
 // SOLO por WhatsApp (sin correo), directo a Meta (no por Chatwoot, para no abrir
 // una conversacion de cliente con el comercial), a la comercial que toca Y a
-// Paco (DIRECCION), con la plantilla aviso_interno (de UTILIDAD), por campos:
-//   {{1}} el nombre de quien lo recibe
-//   {{2}} tipo: de donde viene (telefono o WhatsApp) + que es + la cita
-//   {{3}} el cliente (nombre y telefono) y el inmueble
-//   {{4}} el resumen CORTO + que tiene que hacer
-//   boton "Abrir chat": la conversacion en el panel
-// "aviso" sigue siendo todo en una linea: es lo que se apunta y lo que llevaba
-// la plantilla antigua (plantilla_aviso), por si se vuelve a ella.
+// Paco (DIRECCION):
+//   - las VISITAS (pre-reserva, visita agendada, recordatorio de 24 h) con su
+//     plantilla de UTILIDAD (visita_agendada_equipo / recordatorio_visita_equipo,
+//     aprobadas el 7-12-2026): texto fijo con fecha y hora, inmueble, cliente,
+//     telefono y notas, y el boton al chat. Estas si le llegan al equipo;
+//   - lo demas, con PLANTILLAS.aviso (plantilla_aviso, de MARKETING: {{1}} quien lo
+//     recibe, {{2}} el aviso en una linea), o aviso_interno por campos si algun dia
+//     Meta la pasa a utilidad.
+// "aviso" es todo en una linea: es lo que se apunta y lo que lleva plantilla_aviso.
 // Lo que llega por Start pasa antes por ResolverReferencia: la referencia de la
 // cartera (si el agente mando el numero del enlace de la web), su municipio y la
 // referencia del lead de ese telefono.
@@ -74,11 +75,33 @@ const campoDetalle = paramPlantilla([recortar(j.resumen, AVISO_RESUMEN_MAX), que
 // El boton "Abrir chat" completa <panel>/app/accounts/1/ con esto
 const botonChat = conv ? `conversations/${conv}` : 'dashboard';
 
+// Las VISITAS, con su plantilla de UTILIDAD. Ningun campo puede ir vacio
+// (paramPlantilla pone '-'). En pruebas, el primero dice a quien le habria llegado.
+const pVisita = ACCION === 'RECORDATORIO' ? PLANTILLAS.recordatorio_equipo
+  : (ACCION === 'PRE-RESERVA' || ACCION === 'VISITA AGENDADA') ? PLANTILLAS.visita_equipo : null;
+const marcaPrueba = prueba ? `[PRUEBA para ${quien} y ${DIRECCION.nombre}] ` : '';
+const datosCita = [
+  j.cita ? String(j.cita) : 'sin fecha',
+  referencia || String(j.municipio ?? '').trim(),
+  String(j.cliente_nombre ?? '').trim() || 'sin nombre',
+  tel.e164,
+  recortar(j.resumen, AVISO_RESUMEN_MAX),
+];
+const paramsVisita = (ACCION === 'RECORDATORIO'
+  ? [marcaPrueba + datosCita[0], ...datosCita.slice(1)]
+  : [marcaPrueba + (ACCION === 'PRE-RESERVA' ? 'pre-reservada' : 'agendada'), ...datosCita])
+  .map((x, k, todos) => paramPlantilla(x, k === todos.length - 1 ? AVISO_MAX : 160));
+
 const plantilla = (nombre, movil) => ({
   messaging_product: 'whatsapp',
   to: movil,
   type: 'template',
-  template: {
+  template: pVisita ? {
+    name: pVisita.nombre,
+    language: { code: pVisita.idioma },
+    components: [{ type: 'body', parameters: paramsVisita.map(text => ({ type: 'text', text })) },
+                 { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: botonChat }] }],
+  } : {
     name: PLANTILLAS.aviso.nombre,
     language: { code: PLANTILLAS.aviso.idioma },
     components: PLANTILLAS.aviso.por_campos

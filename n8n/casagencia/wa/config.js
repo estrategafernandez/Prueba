@@ -36,6 +36,9 @@ const META_WABA_ID    = '1791979752043585';
 // MARKETING el 3-12-2026; se puede pedir que revise la categoria):
 //   {{1}} quien lo recibe · {{2}} tipo (de donde viene, que es y la cita) ·
 //   {{3}} cliente e inmueble · {{4}} resumen y que hacer · boton "Abrir chat".
+// Las VISITAS (pre-reserva, visita agendada y recordatorio de 24 h) van desde el
+// 7-12-2026 con dos plantillas propias que Meta SI aprobo como UTILIDAD: texto fijo
+// con los datos de la cita (es lo que Meta considera utilidad). Lo demas, con aviso.
 // Todas usan parametros por posicion: {{1}}, {{2}} y, en alquiler, {{3}}.
 const PLANTILLAS = {
   compra:   { nombre: 'bienvenida_compra',   idioma: 'es' },  // {{1}} nombre, {{2}} enlace del inmueble
@@ -44,6 +47,12 @@ const PLANTILLAS = {
   // clasificado como MARKETING: no se usa hasta que pase a UTILIDAD. Para usarla:
   //   aviso: { nombre: 'aviso_interno', idioma: 'es', por_campos: true },
   aviso:    { nombre: 'plantilla_aviso',     idioma: 'en' },  // {{1}} comercial, {{2}} el aviso (una linea)
+  // De UTILIDAD (aprobadas el 7-12-2026), con boton "Ver conversación" (conversations/<id>):
+  //   recordatorio: {{1}} fecha y hora · {{2}} inmueble · {{3}} cliente · {{4}} telefono · {{5}} notas
+  //   visita: {{1}} agendada / pre-reservada · {{2}} fecha y hora · {{3}} inmueble · {{4}} cliente ·
+  //           {{5}} telefono · {{6}} notas
+  recordatorio_equipo: { nombre: 'recordatorio_visita_equipo', idioma: 'es' },
+  visita_equipo:       { nombre: 'visita_agendada_equipo',     idioma: 'es' },
   abierta:  { nombre: 'plantilla_abierta',   idioma: 'en' },  // {{1}} nombre, {{2}} texto libre (una linea)
 };
 
@@ -74,6 +83,10 @@ const TEXTO_PLANTILLA = {
     'Hola *{{1}}*, soy Sara de Casagencia.\nHemos recibido tu solicitud de información por este inmueble de *alquiler {{3}}*: {{2}}\n*Quieres visitar la vivienda?*',
   aviso_interno:
     'Nuevo aviso del asistente de Casagencia para *{{1}}*.\nTipo: {{2}}\nCliente: {{3}}\nDetalle: {{4}}\nRevisa la conversación en el panel para atenderlo.',
+  recordatorio_visita_equipo:
+    'Recordatorio de una visita agendada por el asistente de Casagencia.\nFecha y hora: {{1}}\nInmueble: {{2}}\nCliente: {{3}} (teléfono {{4}})\nNotas: {{5}}\nSi todavía no has confirmado la visita con el cliente, llámale antes de la cita.',
+  visita_agendada_equipo:
+    'Nueva visita {{1}} por el asistente de Casagencia.\nFecha y hora: {{2}}\nInmueble: {{3}}\nCliente: {{4}} (teléfono {{5}})\nNotas: {{6}}\nRevisa la cita en tu calendario y confírmasela al cliente.',
   // La de antes (MARKETING), para leer los envios antiguos
   plantilla_aviso:
     'Hola *{{1}}*,\n*{{2}}*\nUn saludo. Tenga un buen día.',

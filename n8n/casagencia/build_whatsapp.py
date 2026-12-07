@@ -842,7 +842,7 @@ def wf_confirmar(ids):
         nota("Nota2", "## PRE-RESERVA\n1. Se escribe en la agenda de la asesora como *PRE-RESERVA* "
              "(en amarillo), con lo que sabemos del cliente y la marca *%s*. El hueco queda "
              "bloqueado: no se pueden dar dos citas a la misma hora.\n2. Le llega el aviso por "
-             "WhatsApp (plantilla_aviso) y por correo: que llame al cliente para confirmarla.\n3. Al "
+             "WhatsApp (visita_agendada_equipo, de utilidad): que llame al cliente para confirmarla.\n3. Al "
              "cliente se le dice que NO esta confirmada hasta que le llame la asesora.\n4. La "
              "conversacion pasa a *3-agendada_ia*.\n\n24 horas antes, recordatorio a la asesora: "
              "[WA] 3." % MARCA, [1740, -500], 500, 330),
@@ -949,10 +949,13 @@ def wf_aviso(ids):
         nota("Nota", "## Todos los avisos al equipo salen de aqui (solo WhatsApp)\nDel asistente de "
              "WhatsApp (pre-reserva, recordatorio de 24 h, alquiler cualificado, lo que Sara no pueda "
              "resolver) y del asistente telefonico (llamada recibida, pre-reserva por telefono, recado).\n\n"
-             "plantilla_aviso directa a Meta (no por Chatwoot, para no abrir una conversacion de cliente con "
-             "el comercial), a **la comercial y a Paco**. {{1}} = quien lo recibe, {{2}} = de donde viene "
-             "(📞 telefono / 💬 WhatsApp), que, quien, un resumen corto, que tiene que hacer y el enlace al "
-             "chat.\n\n**La comercial de la referencia manda siempre** (BN/OR Carmen, CS/VR Gisela): antes se "
+             "Directo a Meta (no por Chatwoot, para no abrir una conversacion de cliente con "
+             "el comercial), a **la comercial y a Paco**.\n- **Visitas** (pre-reserva, visita agendada y "
+             "recordatorio de 24 h): plantillas de UTILIDAD *visita_agendada_equipo* y "
+             "*recordatorio_visita_equipo* (fecha y hora, inmueble, cliente, telefono, notas y boton al chat). "
+             "Estas si le llegan al equipo.\n- **Lo demas**: *plantilla_aviso* (de marketing): {{1}} = quien lo "
+             "recibe, {{2}} = de donde viene (📞 telefono / 💬 WhatsApp), que, quien, un resumen corto, que "
+             "tiene que hacer y el enlace al chat.\n\n**La comercial de la referencia manda siempre** (BN/OR Carmen, CS/VR Gisela): antes se "
              "comprueba la referencia en la cartera (aunque llegue el numero del enlace de la web) y, si no "
              "hay, la del lead de ese telefono. Laurence solo si no se sabe ni inmueble ni zona.\n\nSi hay "
              "que pasar a una persona, pone 4-intervenir (la IA sigue contestando: solo se calla con bot = "
@@ -1500,7 +1503,8 @@ def wf_recordatorio(ids):
                  cada_uno=True, onError="continueRegularOutput"),
         nota("Nota", "## Recordatorio al comercial\nCada hora mira las agendas de Carmen y Gisela y, a "
              "las visitas que agendo el asistente de WhatsApp (llevan *%s* en la descripcion) y "
-             "empiezan en unas %d horas, les manda el recordatorio con la plantilla_aviso.\n\nCada "
+             "empiezan en unas %d horas, les manda el recordatorio con recordatorio_visita_equipo (de "
+             "utilidad: si llega).\n\nCada "
              "visita se avisa una sola vez (tabla wa_avisos). Las visitas del telefono no se tocan."
              % (MARCA, RECORDAR_H), [180, -320], 500, 260),
     ], conn(("CadaHora", 0, "Ventana", 0), ("Ventana", 0, "LeerAgendaCarmen", 0),

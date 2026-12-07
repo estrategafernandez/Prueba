@@ -372,12 +372,14 @@ console.log('\n== 6b. Sin numeros con emoticono en las preguntas ==');
   ck('los numeros normales y los demas emojis se quedan', normal === 'Son 2 habitaciones y 1 baño, 85 m² 😊', normal);
 }
 
-console.log('\n== 7. El aviso al comercial (plantilla_aviso; aviso_interno preparada) ==');
+console.log('\n== 7. El aviso al comercial (visitas: plantillas de utilidad; lo demas: plantilla_aviso) ==');
 const ENTRADA_AVISO = { accion: 'VISITA AGENDADA', destinatario: 'Carmen',
   referencia: 'BN-1547-V', cliente_nombre: 'Jaime', cliente_telefono: '600000001',
   cita: 'viernes 2 de octubre a las 17:00', resumen: 'Lleva seis meses buscando.\nNo necesita vender.',
   conversacion_id: 1, pasar_a_humano: false, etiqueta: '3-agendada_ia' };
-r = wa('aviso_preparar.js', inp([{ json: ENTRADA_AVISO }]))[0].json;
+// Un aviso que NO es de una visita: sigue con plantilla_aviso
+const ENTRADA_AVISO_GEN = { ...ENTRADA_AVISO, accion: 'AVISO' };
+r = wa('aviso_preparar.js', inp([{ json: ENTRADA_AVISO_GEN }]))[0].json;
 const [aCarmen, aPaco] = r.envios;
 const t = aCarmen.meta_body.template;
 ck('la activa: plantilla_aviso en ingles (aviso_interno es de MARKETING para Meta)', t.name === 'plantilla_aviso' && t.language.code === 'en', t.name + '/' + t.language.code);
@@ -387,8 +389,8 @@ ck('SOLO WhatsApp, a Carmen y a Paco (sin correo)', r.envios.length === 2 && aCa
 ck('{{1}} = el nombre de la comercial', t.components[0].parameters[0].text === 'Carmen');
 const p2 = t.components[0].parameters[1].text;
 ck('{{2}} en UNA linea (Meta rechaza saltos de linea)', !/[\n\t]/.test(p2) && !/ {5,}/.test(p2), p2.slice(0, 80));
-ck('{{2}} empieza diciendo que viene del asistente de WhatsApp', p2.startsWith('💬 ASISTENTE WHATSAPP · VISITA AGENDADA'), p2.slice(0, 50));
-ck('{{2}} dice que tiene que hacer', /Confírmale la visita/.test(p2));
+ck('{{2}} empieza diciendo que viene del asistente de WhatsApp', p2.startsWith('💬 ASISTENTE WHATSAPP · AVISO'), p2.slice(0, 50));
+ck('{{2}} dice que tiene que hacer', /Revísalo y contéstale/.test(p2));
 ck('{{2}} lleva la cita, el cliente y el resumen',
    ['2 de octubre', 'Jaime', '+34600000001', 'seis meses'].every(x => p2.includes(x)), p2);
 ck('{{2}} lleva el enlace al chat',
@@ -400,16 +402,16 @@ ck('Carmen y Paco reciben el mismo texto', aPaco.meta_body.template.components[0
                               "aviso: { nombre: 'aviso_interno', idioma: 'es', por_campos: true },");
   ck('(la configuracion de prueba de aviso_interno se aplica)', CFG_INT !== CFG);
   const waInt = (f, $input, $) => correr(CFG_INT + '\n' + fs.readFileSync(B + 'wa/' + f, 'utf8'), $input, $);
-  const ri = waInt('aviso_preparar.js', inp([{ json: ENTRADA_AVISO }]))[0].json;
+  const ri = waInt('aviso_preparar.js', inp([{ json: ENTRADA_AVISO_GEN }]))[0].json;
   const ti = ri.envios[0].meta_body.template;
   const [, q2, q3, q4] = ti.components[0].parameters.map(x => x.text);
   ck('aviso_interno: en espanol, cuatro campos sin saltos de linea', ti.name === 'aviso_interno' && ti.language.code === 'es'
      && ti.components[0].parameters.length === 4 && [q2, q3, q4].every(x => x && !/[\n\t]/.test(x) && !/ {5,}/.test(x)),
      JSON.stringify([q2, q3, q4]).slice(0, 120));
   ck('aviso_interno {{2}} tipo: de donde viene, que es y la cita',
-     q2 === '💬 ASISTENTE WHATSAPP · VISITA AGENDADA · viernes 2 de octubre a las 17:00', q2);
+     q2 === '💬 ASISTENTE WHATSAPP · AVISO · viernes 2 de octubre a las 17:00', q2);
   ck('aviso_interno {{3}} el cliente y el inmueble', q3 === 'Jaime +34600000001 · Inmueble BN-1547-V', q3);
-  ck('aviso_interno {{4}} el resumen y lo que tiene que hacer', /seis meses/.test(q4) && /Confírmale la visita$/.test(q4), q4);
+  ck('aviso_interno {{4}} el resumen y lo que tiene que hacer', /seis meses/.test(q4) && /Revísalo y contéstale$/.test(q4), q4);
   const boton = ti.components[1];
   ck('aviso_interno: boton "Abrir chat" a la conversacion', boton.type === 'button' && boton.sub_type === 'url'
      && boton.index === '0' && boton.parameters[0].text === 'conversations/1', JSON.stringify(boton));
@@ -421,6 +423,46 @@ ck('Carmen y Paco reciben el mismo texto', aPaco.meta_body.template.components[0
      && m.components[1].parameters[0].text === 'dashboard', JSON.stringify(m.components));
 }
 ck('pone 3-agendada_ia', r.etiquetas === '3-agendada_ia', r.etiquetas);
+{
+  // Las VISITAS, con sus plantillas de UTILIDAD (Meta las aprobo como utilidad el 7-12-2026)
+  const rv = wa('aviso_preparar.js', inp([{ json: ENTRADA_AVISO }]))[0].json;   // VISITA AGENDADA
+  const tv = rv.envios[0].meta_body.template;
+  const pv = tv.components[0].parameters.map(x => x.text);
+  ck('visita agendada: visita_agendada_equipo en espanol, seis campos', tv.name === 'visita_agendada_equipo'
+     && tv.language.code === 'es' && pv.length === 6, tv.name + ' ' + JSON.stringify(pv));
+  ck('visita agendada: agendada · fecha y hora · inmueble · cliente · telefono · notas', pv[0] === 'agendada'
+     && pv[1] === 'viernes 2 de octubre a las 17:00' && pv[2] === 'BN-1547-V' && pv[3] === 'Jaime' && pv[4] === '+34600000001'
+     && /seis meses/.test(pv[5]) && pv.every(x => x && !/[\n\t]/.test(x) && !/ {5,}/.test(x)), JSON.stringify(pv));
+  ck('visita: boton al chat de la conversacion', JSON.stringify(tv.components[1])
+     === JSON.stringify({ type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: 'conversations/1' }] }));
+  ck('visita: a Carmen y a Paco, el mismo mensaje', rv.destinos.join() === 'Carmen,Paco'
+     && JSON.stringify(rv.envios[1].meta_body.template) === JSON.stringify(tv));
+  const pre = wa('aviso_preparar.js', inp([{ json: { ...ENTRADA_AVISO, accion: 'PRE-RESERVA' } }]))[0].json.envios[0].meta_body.template;
+  ck('pre-reserva: visita_agendada_equipo con "pre-reservada"', pre.name === 'visita_agendada_equipo'
+     && pre.components[0].parameters[0].text === 'pre-reservada', pre.components[0].parameters[0].text);
+  const rec = wa('aviso_preparar.js', inp([{ json: { accion: 'RECORDATORIO', destinatario: 'Gisela', referencia: 'CS-G-413-V',
+    cliente_nombre: 'laia tirado', cliente_telefono: '600000003', cita: 'lunes 7 de diciembre a las 17:30',
+    resumen: 'Quiere ver el piso del Grao', conversacion_id: 694 } }]))[0].json;
+  const tr = rec.envios[0].meta_body.template;
+  ck('recordatorio de 24 h: recordatorio_visita_equipo (fecha y hora, inmueble, cliente, telefono, notas) y boton',
+     tr.name === 'recordatorio_visita_equipo' && tr.language.code === 'es'
+     && JSON.stringify(tr.components[0].parameters.map(x => x.text)) === JSON.stringify(['lunes 7 de diciembre a las 17:30',
+       'CS-G-413-V', 'laia tirado', '+34600000003', 'Quiere ver el piso del Grao'])
+     && tr.components[1].parameters[0].text === 'conversations/694', JSON.stringify(tr.components));
+  ck('recordatorio: a Gisela y a Paco', rec.destinos.join() === 'Gisela,Paco', rec.destinos.join());
+  const vacio = wa('aviso_preparar.js', inp([{ json: { accion: 'PRE-RESERVA' } }]))[0].json.envios[0].meta_body.template;
+  ck('visita sin datos: ningun campo vacio (Meta lo rechazaria) y el boton va al panel',
+     vacio.components[0].parameters.length === 6 && vacio.components[0].parameters.every(x => String(x.text).trim())
+     && vacio.components[1].parameters[0].text === 'dashboard', JSON.stringify(vacio.components));
+  ck('el resto de avisos (llamada, intervenir, aviso) sigue con plantilla_aviso', ['LLAMADA', 'INTERVENIR', 'AVISO'].every(a =>
+     wa('aviso_preparar.js', inp([{ json: { accion: a, referencia: 'CS-1479-A', resumen: 'x' } }]))[0].json
+       .envios[0].meta_body.template.name === 'plantilla_aviso'));
+  const TXT = Function('DateTime', CFG + '; return TEXTO_PLANTILLA;')(DateTime);
+  ck('el texto de las dos plantillas, tal cual estan aprobadas', /\{\{5\}\}\nSi todavía no has confirmado la visita/.test(TXT.recordatorio_visita_equipo)
+     && /^Nueva visita \{\{1\}\} por el asistente de Casagencia\./.test(TXT.visita_agendada_equipo)
+     && (TXT.visita_agendada_equipo.match(/\{\{\d\}\}/g) || []).length === 6
+     && (TXT.recordatorio_visita_equipo.match(/\{\{\d\}\}/g) || []).length === 5);
+}
 r = wa('aviso_preparar.js', inp([{ json: { accion: 'INTERVENIR', referencia: 'CS-1479-A',
   resumen: 'x', conversacion_id: 7, pasar_a_humano: true } }]))[0].json;
 ck('pasar a humano pone 4-intervenir', r.etiquetas === '4-intervenir', r.etiquetas);
@@ -744,7 +786,8 @@ r = waP('aviso_preparar.js', inp([{ json: { accion: 'VISITA AGENDADA', destinata
 ck('prueba: UN solo WhatsApp, al que prueba (ni a Carmen ni a Paco)', r.envios.length === 1
    && r.envios[0].meta_body.to === '34600000009', JSON.stringify(r.envios.map(e => e.meta_body.to)));
 ck('prueba: marcado [PRUEBA]', r.aviso.startsWith('[PRUEBA]'));
-ck('prueba: el texto dice a quien le habria llegado', r.envios[0].meta_body.template.components[0].parameters[0].text === 'Carmen y Paco');
+ck('prueba: el texto dice a quien le habria llegado', r.envios[0].meta_body.template.components[0].parameters[0].text
+   === '[PRUEBA para Carmen y Paco] agendada', r.envios[0].meta_body.template.components[0].parameters[0].text);
 r = waP('aviso_preparar.js', inp([{ json: { accion: 'VISITA AGENDADA', destinatario: 'Carmen', referencia: 'BN-1528-V',
   cliente_telefono: '+34 611 111 111', resumen: 'test' } }]))[0].json;
 ck('un cliente normal sigue avisando a Carmen y a Paco', r.envios.map(e => e.meta_body.to).join() === '34654907386,34662052387'
