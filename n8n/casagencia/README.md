@@ -554,6 +554,11 @@ fichas de visita, leads) y solo se **escribe** la nota del historial.
   bienvenida con el enlace de la web (o la referencia si no está en la web);
   reservado, vendido, alquilado o retirado → `plantilla_abierta` (ya no está,
   ¿te enseño otros?) en el idioma del mensaje.
+  A quien deja correo se le manda además la ficha desde el Gmail de su asesora,
+  con Paco en copia. Al cliente no se le repite la misma ficha en 30 días, pero
+  **a Paco le llega siempre**: si al cliente no se le manda (ya la tenía, o es
+  `cliente@fotocasa.pro`, la dirección que Fotocasa pone en todas las llamadas),
+  le llega solo a él con `[Solo control: …]` en el asunto (7-12-2026).
 - `[EGO][SUB] FichaCRM`: por la referencia (`CheckRealestateReference`), el
   **estado**, las **llaves** (llavero del inmueble en la agencia;
   `ListRealestateKeyGroup`) y las **fichas de visita** (hechas, programadas,

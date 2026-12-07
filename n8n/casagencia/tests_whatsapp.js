@@ -1326,7 +1326,20 @@ const datosLead = { nombre: 'Ana Belen Marti', idioma: 'es', referencia: 'bn-152
   asesora: 'Carmen', email_cliente: 'ana@ejemplo.com' };
 const waTexto = (c) => decodeURIComponent(c.whatsapp_url.split('?text=')[1]);
 r = correo(datosLead, { ficha: piso, parecidos: [], ya_enviado: true });
-ck('correo: ya se le mando el de este inmueble a esta direccion (30 dias) -> no se repite', r.enviar === false && r.ya_enviado === true);
+ck('correo: ya se le mando el de este inmueble a esta direccion (30 dias) -> al cliente no se le repite, a Paco SI (solo control)',
+   r.enviar === true && r.ya_enviado === true && r.solo_control === true && r.para === 'paco@casagencia.com' && r.copia === ''
+   && /^\[Solo control: el cliente ya tenía esta ficha\] /.test(r.asunto), JSON.stringify([r.enviar, r.para, r.copia, r.asunto]));
+r = correo({ ...datosLead, email_cliente: 'Cliente@Fotocasa.pro ' }, { ficha: piso, parecidos: [] });
+ck('correo: llamada de Fotocasa (cliente@fotocasa.pro, la de todos) -> no va a esa direccion, solo a Paco',
+   r.enviar === true && r.solo_control === true && r.para === 'paco@casagencia.com' && r.copia === ''
+   && /^\[Solo control: Fotocasa no da el correo del cliente\] /.test(r.asunto), JSON.stringify([r.para, r.asunto]));
+r = correo({ ...datosLead, email_cliente: 'cliente@fotocasa.pro' }, { ficha: piso, parecidos: [], ya_enviado: true });
+ck('correo: la de Fotocasa aunque "ya se le mandara" (el caso de Alejandra, 7-12) -> a Paco le llega igual',
+   r.enviar === true && r.para === 'paco@casagencia.com', JSON.stringify([r.enviar, r.para]));
+r = correo({ ...datosLead, email_cliente: 'contacto-abc123@chat.fotocasa.es' }, { ficha: piso, parecidos: [] });
+ck('correo: el chat de Fotocasa (uno por cliente) si es del cliente -> a el, con Paco en copia',
+   r.solo_control === false && r.para === 'contacto-abc123@chat.fotocasa.es' && r.copia === 'paco@casagencia.com'
+   && !/Solo control/.test(r.asunto));
 r = correo({ ...datosLead, portal: 'Web', accion: 'bienvenida' }, { ficha: piso, parecidos: [] });
 ck('correo de la web con inmueble: "en nuestra web", no "en Web"', r.modo === 'ficha' && /en nuestra web por este inmueble/.test(r.texto)
    && !/en Web/.test(r.texto) && /nos escribiste desde nuestra web/.test(r.texto), r.texto.split('\n')[2]);
@@ -1364,6 +1377,10 @@ ck('correo: Paco va en copia', r.copia === 'paco@casagencia.com');
      && /returning id/.test(q(w5, 'ApuntarCorreoEnviado')) && /ya_enviado/.test(q(w5, 'FichaParaCorreo')));
   ck('el estado del correo no pisa el del WhatsApp (va en detalle.correo_estado)', /correo_estado/.test(q(w5, 'ApuntarCorreoEnviado'))
      && /when estado in \('sin_telefono', 'correo_preparado'\)/.test(q(w5, 'ApuntarCorreoEnviado')));
+  ck('correo de solo control (a Paco): queda como "control" y no cuenta como enviado al cliente',
+     /when \$3 then 'control'/.test(q(w5, 'ApuntarCorreoEnviado')) && /and not \$3/.test(q(w5, 'ApuntarCorreoEnviado'))
+     && ['WA_5_Leads_de_eGO_portales.json', 'WA_SUB_LeadDeLaWeb.json'].every(f => /solo_control/.test(JSON.stringify(
+       leerWf(f).nodes.find(x => x.name === 'ApuntarCorreoEnviado').parameters))));
   ck('[WA] 5: el lead se marca enviado en el mismo paso que wa_leads, y los repetidos como repetido',
      /update leads_entrantes set estado = 'enviado'/.test(q(w5, 'MarcarPlantillaEnviada')) && !w5.nodes.some(x => x.name === 'ApuntarEnviado')
      && /as nuevo/.test(q(w5, 'AltaDelLead')) && (w5.connections['¿Lead nuevo?'].main[1] || []).some(c => c.node === 'MarcarRepetido'));

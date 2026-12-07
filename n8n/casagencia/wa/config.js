@@ -227,6 +227,10 @@ const RECORDAR_PRERESERVAS = true;
 // o Gisela, credenciales "Conexión Correo ..." en n8n), con respuesta a ella.
 // Activo desde el 6-10-2026. Paco va en copia de todos.
 const CORREO_LEADS = { activo: true, nombre: 'Sara · Casagencia', copia: 'paco@casagencia.com' };
+// Direcciones que NO son del cliente sino del portal: en las LLAMADAS de Fotocasa
+// todos los leads llegan con cliente@fotocasa.pro (34 telefonos distintos hasta el
+// 7-12-2026). A esa direccion no se le manda el correo: le llega solo a Paco.
+const CORREOS_GENERICOS = /^cliente@fotocasa\.pro$/i;
 
 // --- Leads entrantes ------------------------------------------------------------
 // De la WEB salen del buzon formularioscasagencia@gmail.com (credencial "Correo

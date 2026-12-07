@@ -2847,10 +2847,13 @@ SQL_GUARDAR_CORREO = """update leads_entrantes set correo_html = $2,
        detalle = detalle || $4::jsonb
  where id = $1
 returning id;"""
+# $3: el correo fue SOLO a Paco (control). Entonces el cliente no lo ha recibido:
+# no cuenta como enviado (ni para su estado ni para no repetirselo).
 SQL_CORREO_ENVIADO = """update leads_entrantes set
-       estado = case when estado in ('sin_telefono', 'correo_preparado')
+       estado = case when estado in ('sin_telefono', 'correo_preparado') and not $3
                      then (case when $2 then 'correo_enviado' else 'correo_fallido' end) else estado end,
-       detalle = detalle || jsonb_build_object('correo_estado', case when $2 then 'enviado' else 'fallido' end)
+       detalle = detalle || jsonb_build_object('correo_estado',
+                 case when not $2 then 'fallido' when $3 then 'control' else 'enviado' end)
  where id = $1
 returning id;"""
 
@@ -2889,7 +2892,8 @@ def rama_correo(x, y):
             [x + 1320, y + dy], 2.1, credentials=CRED_CORREO[quien], onError="continueRegularOutput", alwaysOutputData=True)
         for quien, dy in (("Gisela", -160), ("Carmen", 0))] + [
         pg_query("ApuntarCorreoEnviado", SQL_CORREO_ENVIADO,
-                 "={{ [ $('ComponerCorreo').item.json.registro_id, !!$json.id ] }}", [x + 1540, y - 80],
+                 "={{ [ $('ComponerCorreo').item.json.registro_id, !!$json.id, "
+                 "!!$('ComponerCorreo').item.json.solo_control ] }}", [x + 1540, y - 80],
                  onError="continueRegularOutput", alwaysOutputData=True),
         noop("Correo preparado (no se envia)", [x + 1100, y + 100]),
     ]
@@ -3035,8 +3039,10 @@ def wf_leads_ego(ids):
              "(wa/correo_lead.js) con la **ficha del inmueble** (foto, precio, habitaciones, banos, metros, lo "
              "destacado), un boton **Escribenos por WhatsApp** con la referencia ya escrita y otro a la ficha de "
              "la web. Si ya no esta disponible: 3 parecidos.\n\nSale del **Gmail de su asesora** (Gisela para "
-             "CS/VR, Carmen para el resto), con respuesta a ella y Paco en copia. Una vez por direccion e "
-             "inmueble cada 30 dias. En *leads_entrantes*: detalle.correo_estado (enviado / fallido / repetido).",
+             "CS/VR, Carmen para el resto), con respuesta a ella y Paco en copia. Al cliente, una vez por "
+             "direccion e inmueble cada 30 dias; a Paco le llega SIEMPRE: si al cliente no se le manda (ya lo "
+             "tenia, o es la direccion generica de las llamadas de Fotocasa) le llega solo a el, *[Solo control]* "
+             "en el asunto. En *leads_entrantes*: detalle.correo_estado (enviado / control / fallido / repetido).",
              [2380, 720], 640, 300),
         nota("Nota", "## Todas las solicitudes de los portales, desde eGO\nCada 5 minutos, los leads que han "
              "entrado en eGO en las ultimas 3 horas y vienen de un portal (Idealista, Fotocasa, "
