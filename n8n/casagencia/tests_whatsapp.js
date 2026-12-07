@@ -372,17 +372,21 @@ console.log('\n== 6b. Sin numeros con emoticono en las preguntas ==');
   ck('los numeros normales y los demas emojis se quedan', normal === 'Son 2 habitaciones y 1 baño, 85 m² 😊', normal);
 }
 
-console.log('\n== 7. El aviso al comercial (visitas: plantillas de utilidad; lo demas: plantilla_aviso) ==');
+console.log('\n== 7. El aviso al comercial (cada tipo con su plantilla de utilidad; si no, plantilla_aviso) ==');
 const ENTRADA_AVISO = { accion: 'VISITA AGENDADA', destinatario: 'Carmen',
   referencia: 'BN-1547-V', cliente_nombre: 'Jaime', cliente_telefono: '600000001',
   cita: 'viernes 2 de octubre a las 17:00', resumen: 'Lleva seis meses buscando.\nNo necesita vender.',
   conversacion_id: 1, pasar_a_humano: false, etiqueta: '3-agendada_ia' };
-// Un aviso que NO es de una visita: sigue con plantilla_aviso
+// plantilla_aviso: la que sale si un tipo de aviso no tiene su plantilla (si Meta rechazara alguna)
 const ENTRADA_AVISO_GEN = { ...ENTRADA_AVISO, accion: 'AVISO' };
-r = wa('aviso_preparar.js', inp([{ json: ENTRADA_AVISO_GEN }]))[0].json;
+const CFG_SIN = CFG.replace(/^  (intervencion|consulta|llamada|recado|datos_visita)_equipo:\s+\{.*$\n?/gm, '');
+ck('(la configuracion de prueba sin las plantillas por tipo se aplica)', CFG_SIN !== CFG && !/consulta_equipo:/.test(CFG_SIN)
+   && /visita_equipo:/.test(CFG_SIN));
+const waSin = (f, $input, $) => correr(CFG_SIN + '\n' + fs.readFileSync(B + 'wa/' + f, 'utf8'), $input, $);
+r = waSin('aviso_preparar.js', inp([{ json: ENTRADA_AVISO_GEN }]))[0].json;
 const [aCarmen, aPaco] = r.envios;
 const t = aCarmen.meta_body.template;
-ck('la activa: plantilla_aviso en ingles (aviso_interno es de MARKETING para Meta)', t.name === 'plantilla_aviso' && t.language.code === 'en', t.name + '/' + t.language.code);
+ck('sin plantilla para su tipo: plantilla_aviso en ingles (aviso_interno es de MARKETING para Meta)', t.name === 'plantilla_aviso' && t.language.code === 'en', t.name + '/' + t.language.code);
 ck('SOLO WhatsApp, a Carmen y a Paco (sin correo)', r.envios.length === 2 && aCarmen.meta_body.to === '34654907386'
    && aPaco.meta_body.to === '34662052387' && aPaco.meta_body.template.components[0].parameters[0].text === 'Paco'
    && !('email_para' in r) && !('enviar_correo' in r), JSON.stringify(r.destinos));
@@ -398,9 +402,9 @@ ck('{{2}} lleva el enlace al chat',
 ck('Carmen y Paco reciben el mismo texto', aPaco.meta_body.template.components[0].parameters[1].text === p2);
 {
   // aviso_interno (por campos y con boton): lista para cuando Meta la de por utilidad
-  const CFG_INT = CFG.replace("aviso:    { nombre: 'plantilla_aviso',     idioma: 'en' },",
-                              "aviso: { nombre: 'aviso_interno', idioma: 'es', por_campos: true },");
-  ck('(la configuracion de prueba de aviso_interno se aplica)', CFG_INT !== CFG);
+  const CFG_INT = CFG_SIN.replace("aviso:    { nombre: 'plantilla_aviso',     idioma: 'en' },",
+                                  "aviso: { nombre: 'aviso_interno', idioma: 'es', por_campos: true },");
+  ck('(la configuracion de prueba de aviso_interno se aplica)', CFG_INT !== CFG_SIN);
   const waInt = (f, $input, $) => correr(CFG_INT + '\n' + fs.readFileSync(B + 'wa/' + f, 'utf8'), $input, $);
   const ri = waInt('aviso_preparar.js', inp([{ json: ENTRADA_AVISO_GEN }]))[0].json;
   const ti = ri.envios[0].meta_body.template;
@@ -454,14 +458,37 @@ ck('pone 3-agendada_ia', r.etiquetas === '3-agendada_ia', r.etiquetas);
   ck('visita sin datos: ningun campo vacio (Meta lo rechazaria) y el boton va al panel',
      vacio.components[0].parameters.length === 6 && vacio.components[0].parameters.every(x => String(x.text).trim())
      && vacio.components[1].parameters[0].text === 'dashboard', JSON.stringify(vacio.components));
-  ck('el resto de avisos (llamada, intervenir, aviso) sigue con plantilla_aviso', ['LLAMADA', 'INTERVENIR', 'AVISO'].every(a =>
-     wa('aviso_preparar.js', inp([{ json: { accion: a, referencia: 'CS-1479-A', resumen: 'x' } }]))[0].json
-       .envios[0].meta_body.template.name === 'plantilla_aviso'));
+  const tipo = (entrada) => wa('aviso_preparar.js', inp([{ json: entrada }]))[0].json.envios[0].meta_body.template;
+  const base = { referencia: 'CS-1479-A', cliente_nombre: 'Ana', cliente_telefono: '600000004',
+    resumen: 'Pregunta por la comunidad', conversacion_id: 9 };
+  const casos = [
+    [{ ...base, accion: 'INTERVENIR' }, 'intervencion_chat_equipo'],
+    [{ ...base, accion: 'AVISO' }, 'consulta_cliente_equipo'],
+    [{ ...base, accion: 'LLAMADA' }, 'llamada_atendida_equipo'],
+    [{ ...base, accion: 'AVISO', origen: 'telefono' }, 'recado_llamada_equipo'],
+    [{ ...base, accion: 'DATOS PARA LA VISITA' }, 'datos_visita_equipo'],
+    [{ ...base, accion: 'PRE-RESERVA', origen: 'telefono', cita: 'martes 6 de octubre a las 17:00' }, 'visita_agendada_equipo'],
+    [{ ...base, accion: 'OTRA COSA' }, 'consulta_cliente_equipo'],
+  ];
+  ck('cada tipo de aviso con su plantilla de utilidad (intervenir, consulta, llamada, recado, datos, visitas)',
+     casos.every(([e, n]) => tipo(e).name === n),
+     casos.map(([e]) => e.accion + (e.origen ? '/' + e.origen : '') + '=' + tipo(e).name).join(' '));
+  const tc = tipo({ ...base, accion: 'INTERVENIR' });
+  ck('intervencion: cliente · telefono · inmueble · motivo, en espanol, y boton al chat', tc.language.code === 'es'
+     && JSON.stringify(tc.components[0].parameters.map(x => x.text)) === JSON.stringify(['Ana', '+34600000004', 'CS-1479-A',
+       'Pregunta por la comunidad']) && tc.components[1].parameters[0].text === 'conversations/9', JSON.stringify(tc.components));
+  const ts = tipo({ accion: 'AVISO', origen: 'telefono', resumen: 'Que le llamen' });
+  ck('recado sin nombre, telefono ni inmueble: ningun campo vacio y el boton va al panel', ts.components[0].parameters.length === 4
+     && ts.components[0].parameters.map(x => x.text).join('|') === 'sin nombre|sin teléfono|sin inmueble concreto|Que le llamen'
+     && ts.components[1].parameters[0].text === 'dashboard', JSON.stringify(ts.components));
   const TXT = Function('DateTime', CFG + '; return TEXTO_PLANTILLA;')(DateTime);
   ck('el texto de las dos plantillas, tal cual estan aprobadas', /\{\{5\}\}\nSi todavía no has confirmado la visita/.test(TXT.recordatorio_visita_equipo)
      && /^Nueva visita \{\{1\}\} por el asistente de Casagencia\./.test(TXT.visita_agendada_equipo)
      && (TXT.visita_agendada_equipo.match(/\{\{\d\}\}/g) || []).length === 6
      && (TXT.recordatorio_visita_equipo.match(/\{\{\d\}\}/g) || []).length === 5);
+  ck('el texto de las otras cinco (cliente, telefono, inmueble y el detalle)', ['intervencion_chat_equipo', 'consulta_cliente_equipo',
+     'llamada_atendida_equipo', 'recado_llamada_equipo', 'datos_visita_equipo'].every(n => (TXT[n].match(/\{\{\d\}\}/g) || []).length === 4
+       && /^[^{]+\nCliente: \{\{1\}\} \(teléfono \{\{2\}\}\)\nInmueble: \{\{3\}\}\n[^:]+: \{\{4\}\}\n[^{]+$/.test(TXT[n])));
 }
 r = wa('aviso_preparar.js', inp([{ json: { accion: 'INTERVENIR', referencia: 'CS-1479-A',
   resumen: 'x', conversacion_id: 7, pasar_a_humano: true } }]))[0].json;
@@ -489,8 +516,8 @@ ck('el recordatorio y las llamadas no ponen nota en eGO desde aqui', ['RECORDATO
 }
 r = wa('aviso_preparar.js', inp([{ json: { accion: 'LLAMADA', destinatario: 'Gisela', cliente_telefono: '600000002',
   resumen: 'Pregunta por el CS-1479-A', conversacion_id: 5 } }]))[0].json;
-ck('llamada: viene del asistente telefonico, a Gisela y a Paco', r.envios[0].meta_body.template.components[0].parameters[1]
-   .text.startsWith('📞 ASISTENTE TELEFÓNICO · LLAMADA') && r.destinos.join() === 'Gisela,Paco' && r.origen === 'telefono');
+ck('llamada: viene del asistente telefonico, a Gisela y a Paco', r.envios[0].meta_body.template.name === 'llamada_atendida_equipo'
+   && r.aviso.startsWith('📞 ASISTENTE TELEFÓNICO · LLAMADA') && r.destinos.join() === 'Gisela,Paco' && r.origen === 'telefono');
 r = wa('aviso_preparar.js', inp([{ json: { accion: 'PRE-RESERVA', origen: 'telefono', destinatario: 'Carmen',
   referencia: 'BN-1528-V', cliente_telefono: '600000002', cita: 'martes 6 de octubre a las 17:00',
   resumen: 'Pre-reservada por telefono (compra). Falta confirmarla con el cliente.' } }]))[0].json;

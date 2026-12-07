@@ -36,9 +36,9 @@ const META_WABA_ID    = '1791979752043585';
 // MARKETING el 3-12-2026; se puede pedir que revise la categoria):
 //   {{1}} quien lo recibe · {{2}} tipo (de donde viene, que es y la cita) ·
 //   {{3}} cliente e inmueble · {{4}} resumen y que hacer · boton "Abrir chat".
-// Las VISITAS (pre-reserva, visita agendada y recordatorio de 24 h) van desde el
-// 7-12-2026 con dos plantillas propias que Meta SI aprobo como UTILIDAD: texto fijo
-// con los datos de la cita (es lo que Meta considera utilidad). Lo demas, con aviso.
+// Desde el 7-12-2026 CADA TIPO de aviso tiene su plantilla de UTILIDAD (texto fijo con
+// los datos del cliente, que es lo que Meta considera utilidad; las genericas las pasa a
+// marketing). Un tipo sin plantilla aqui sale con aviso (plantilla_aviso).
 // Todas usan parametros por posicion: {{1}}, {{2}} y, en alquiler, {{3}}.
 const PLANTILLAS = {
   compra:   { nombre: 'bienvenida_compra',   idioma: 'es' },  // {{1}} nombre, {{2}} enlace del inmueble
@@ -53,6 +53,13 @@ const PLANTILLAS = {
   //           {{5}} telefono · {{6}} notas
   recordatorio_equipo: { nombre: 'recordatorio_visita_equipo', idioma: 'es' },
   visita_equipo:       { nombre: 'visita_agendada_equipo',     idioma: 'es' },
+  // El resto, con {{1}} cliente · {{2}} telefono · {{3}} inmueble · {{4}} motivo / consulta /
+  // resumen / recado / datos, y el mismo boton al chat:
+  intervencion_equipo: { nombre: 'intervencion_chat_equipo', idioma: 'es' },  // INTERVENIR: entra tu en el chat
+  consulta_equipo:     { nombre: 'consulta_cliente_equipo',  idioma: 'es' },  // AVISO de WhatsApp: contestale
+  llamada_equipo:      { nombre: 'llamada_atendida_equipo',  idioma: 'es' },  // LLAMADA atendida por el telefono
+  recado_equipo:       { nombre: 'recado_llamada_equipo',    idioma: 'es' },  // recado del telefono: devuelvele la llamada
+  datos_visita_equipo: { nombre: 'datos_visita_equipo',      idioma: 'es' },  // DATOS PARA LA VISITA ya pre-reservada
   abierta:  { nombre: 'plantilla_abierta',   idioma: 'en' },  // {{1}} nombre, {{2}} texto libre (una linea)
 };
 
@@ -87,6 +94,16 @@ const TEXTO_PLANTILLA = {
     'Recordatorio de una visita agendada por el asistente de Casagencia.\nFecha y hora: {{1}}\nInmueble: {{2}}\nCliente: {{3}} (teléfono {{4}})\nNotas: {{5}}\nSi todavía no has confirmado la visita con el cliente, llámale antes de la cita.',
   visita_agendada_equipo:
     'Nueva visita {{1}} por el asistente de Casagencia.\nFecha y hora: {{2}}\nInmueble: {{3}}\nCliente: {{4}} (teléfono {{5}})\nNotas: {{6}}\nRevisa la cita en tu calendario y confírmasela al cliente.',
+  intervencion_chat_equipo:
+    'Un cliente necesita que una persona le atienda en el chat de WhatsApp de Casagencia.\nCliente: {{1}} (teléfono {{2}})\nInmueble: {{3}}\nMotivo: {{4}}\nEntra en la conversación y continúala tú.',
+  consulta_cliente_equipo:
+    'Un cliente ha escrito a Casagencia y necesita una respuesta tuya.\nCliente: {{1}} (teléfono {{2}})\nInmueble: {{3}}\nConsulta: {{4}}\nRevisa la conversación y contesta al cliente.',
+  llamada_atendida_equipo:
+    'El asistente telefónico de Casagencia ha atendido una llamada de un cliente.\nCliente: {{1}} (teléfono {{2}})\nInmueble: {{3}}\nResumen de la llamada: {{4}}\nRevisa la llamada en el panel y llama al cliente si hace falta.',
+  recado_llamada_equipo:
+    'El asistente telefónico de Casagencia ha tomado un recado de un cliente.\nCliente: {{1}} (teléfono {{2}})\nInmueble: {{3}}\nRecado: {{4}}\nDevuélvele la llamada al cliente lo antes posible.',
+  datos_visita_equipo:
+    'Datos de un cliente para una visita ya pre-reservada por el asistente de Casagencia.\nCliente: {{1}} (teléfono {{2}})\nInmueble: {{3}}\nDatos: {{4}}\nTenlos en cuenta al confirmar la visita con el cliente.',
   // La de antes (MARKETING), para leer los envios antiguos
   plantilla_aviso:
     'Hola *{{1}}*,\n*{{2}}*\nUn saludo. Tenga un buen día.',

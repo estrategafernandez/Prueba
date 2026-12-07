@@ -6,14 +6,17 @@
 //
 // SOLO por WhatsApp (sin correo), directo a Meta (no por Chatwoot, para no abrir
 // una conversacion de cliente con el comercial), a la comercial que toca Y a
-// Paco (DIRECCION):
-//   - las VISITAS (pre-reserva, visita agendada, recordatorio de 24 h) con su
-//     plantilla de UTILIDAD (visita_agendada_equipo / recordatorio_visita_equipo,
-//     aprobadas el 7-12-2026): texto fijo con fecha y hora, inmueble, cliente,
-//     telefono y notas, y el boton al chat. Estas si le llegan al equipo;
-//   - lo demas, con PLANTILLAS.aviso (plantilla_aviso, de MARKETING: {{1}} quien lo
-//     recibe, {{2}} el aviso en una linea), o aviso_interno por campos si algun dia
-//     Meta la pasa a utilidad.
+// Paco (DIRECCION), cada tipo con su plantilla de UTILIDAD (Meta si las entrega al
+// equipo; las de marketing no): texto fijo, los datos del cliente y el boton al chat.
+//   pre-reserva y visita agendada -> visita_agendada_equipo
+//   recordatorio de 24 h          -> recordatorio_visita_equipo
+//   INTERVENIR (entra tu en el chat) -> intervencion_chat_equipo
+//   AVISO de WhatsApp (contestale)   -> consulta_cliente_equipo
+//   LLAMADA atendida por el telefono -> llamada_atendida_equipo
+//   recado del telefono              -> recado_llamada_equipo
+//   DATOS PARA LA VISITA             -> datos_visita_equipo
+// Un tipo sin plantilla en PLANTILLAS sale con PLANTILLAS.aviso (plantilla_aviso, de
+// MARKETING: {{1}} quien lo recibe, {{2}} el aviso en una linea).
 // "aviso" es todo en una linea: es lo que se apunta y lo que lleva plantilla_aviso.
 // Lo que llega por Start pasa antes por ResolverReferencia: la referencia de la
 // cartera (si el agente mando el numero del enlace de la web), su municipio y la
@@ -75,31 +78,34 @@ const campoDetalle = paramPlantilla([recortar(j.resumen, AVISO_RESUMEN_MAX), que
 // El boton "Abrir chat" completa <panel>/app/accounts/1/ con esto
 const botonChat = conv ? `conversations/${conv}` : 'dashboard';
 
-// Las VISITAS, con su plantilla de UTILIDAD. Ningun campo puede ir vacio
+// Cada tipo de aviso con su plantilla de UTILIDAD. Ningun campo puede ir vacio
 // (paramPlantilla pone '-'). En pruebas, el primero dice a quien le habria llegado.
-const pVisita = ACCION === 'RECORDATORIO' ? PLANTILLAS.recordatorio_equipo
-  : (ACCION === 'PRE-RESERVA' || ACCION === 'VISITA AGENDADA') ? PLANTILLAS.visita_equipo : null;
+const TIPO = ACCION === 'RECORDATORIO' ? 'recordatorio'
+  : (ACCION === 'PRE-RESERVA' || ACCION === 'VISITA AGENDADA') ? 'visita'
+  : ACCION === 'DATOS PARA LA VISITA' ? 'datos_visita'
+  : ACCION === 'LLAMADA' ? 'llamada'
+  : telefonico ? 'recado'
+  : ACCION === 'INTERVENIR' ? 'intervencion' : 'consulta';
+const pTipo = PLANTILLAS[TIPO + '_equipo'] || null;
 const marcaPrueba = prueba ? `[PRUEBA para ${quien} y ${DIRECCION.nombre}] ` : '';
-const datosCita = [
-  j.cita ? String(j.cita) : 'sin fecha',
-  referencia || String(j.municipio ?? '').trim(),
-  String(j.cliente_nombre ?? '').trim() || 'sin nombre',
-  tel.e164,
-  recortar(j.resumen, AVISO_RESUMEN_MAX),
-];
-const paramsVisita = (ACCION === 'RECORDATORIO'
-  ? [marcaPrueba + datosCita[0], ...datosCita.slice(1)]
-  : [marcaPrueba + (ACCION === 'PRE-RESERVA' ? 'pre-reservada' : 'agendada'), ...datosCita])
+const cliente = String(j.cliente_nombre ?? '').trim() || 'sin nombre';
+const inmueble = referencia || String(j.municipio ?? '').trim();
+const notas = recortar(j.resumen, AVISO_RESUMEN_MAX);
+const fechaHora = j.cita ? String(j.cita) : 'sin fecha';
+const paramsTipo = (TIPO === 'recordatorio' ? [marcaPrueba + fechaHora, inmueble, cliente, tel.e164, notas]
+  : TIPO === 'visita' ? [marcaPrueba + (ACCION === 'PRE-RESERVA' ? 'pre-reservada' : 'agendada'),
+                         fechaHora, inmueble, cliente, tel.e164, notas]
+  : [marcaPrueba + cliente, tel.e164 || 'sin teléfono', inmueble || 'sin inmueble concreto', notas || 'sin detalle'])
   .map((x, k, todos) => paramPlantilla(x, k === todos.length - 1 ? AVISO_MAX : 160));
 
 const plantilla = (nombre, movil) => ({
   messaging_product: 'whatsapp',
   to: movil,
   type: 'template',
-  template: pVisita ? {
-    name: pVisita.nombre,
-    language: { code: pVisita.idioma },
-    components: [{ type: 'body', parameters: paramsVisita.map(text => ({ type: 'text', text })) },
+  template: pTipo ? {
+    name: pTipo.nombre,
+    language: { code: pTipo.idioma },
+    components: [{ type: 'body', parameters: paramsTipo.map(text => ({ type: 'text', text })) },
                  { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: botonChat }] }],
   } : {
     name: PLANTILLAS.aviso.nombre,
