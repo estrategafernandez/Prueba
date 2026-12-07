@@ -236,25 +236,29 @@ cuenta 1, inbox 1 *WhatsApp*.
 > revise la categoría en WhatsApp Manager), basta con activarla en
 > `PLANTILLAS.aviso` de `wa/config.js`.
 >
-> **Desde el 7-12-2026 los avisos de VISITAS van con dos plantillas que Meta sí
-> aprobó como *Utilidad*** (texto fijo con los datos de la cita, que es lo que Meta
-> considera utilidad), así que esos sí le llegan al equipo:
+> **Desde el 7-12-2026 cada tipo de aviso va con su propia plantilla, que Meta sí
+> aprobó como *Utilidad*** (texto fijo con los datos del cliente o de la cita, que
+> es lo que Meta considera utilidad), así que le llegan al equipo:
 >
 > | Plantilla | Idioma | Cuándo | Campos |
 > |---|---|---|---|
-> | `visita_agendada_equipo` | `es` | pre-reserva y visita agendada | agendada / pre-reservada · fecha y hora · inmueble · cliente · teléfono · notas |
+> | `visita_agendada_equipo` | `es` | pre-reserva (WhatsApp y teléfono) y visita agendada | agendada / pre-reservada · fecha y hora · inmueble · cliente · teléfono · notas |
 > | `recordatorio_visita_equipo` | `es` | recordatorio de 24 h (`[WA] 3`) | fecha y hora · inmueble · cliente · teléfono · notas |
+> | `intervencion_chat_equipo` | `es` | INTERVENIR: tiene que entrar una persona en el chat (también el alquiler cualificado) | cliente · teléfono · inmueble · motivo |
+> | `consulta_cliente_equipo` | `es` | AVISO de WhatsApp: contéstale (propietario de la web, vuelve a preguntar, fallo de la IA) | cliente · teléfono · inmueble · consulta |
+> | `llamada_atendida_equipo` | `es` | LLAMADA atendida por el asistente telefónico | cliente · teléfono · inmueble · resumen de la llamada |
+> | `recado_llamada_equipo` | `es` | recado del asistente telefónico: devuélvele la llamada | cliente · teléfono · inmueble · recado |
+> | `datos_visita_equipo` | `es` | DATOS PARA LA VISITA ya pre-reservada | cliente · teléfono · inmueble · datos |
 >
-> Las dos llevan el botón *Ver conversación* (al chat del panel). El resto de
-> avisos (llamadas, recados, intervenir, lo que Sara no resuelve) sigue con
-> `plantilla_aviso`.
+> Todas llevan el botón *Ver conversación* (al chat del panel). Un tipo de aviso
+> que no tenga plantilla en `PLANTILLAS` (`wa/config.js`) sale con `plantilla_aviso`.
 
 ### Avisos al equipo: SOLO por WhatsApp (desde el 2-10-2026)
 
 Todos los avisos, del asistente de WhatsApp **y del telefónico**, salen por
-`[WA][SUB] AvisoEquipo` (las visitas con sus plantillas de utilidad; el resto con
-`plantilla_aviso`), **a la comercial que toca y a Paco** (`DIRECCION` en
-`wa/config.js`). Ya no se manda ningún correo.
+`[WA][SUB] AvisoEquipo` (cada tipo con su plantilla de utilidad, ver arriba),
+**a la comercial que toca y a Paco** (`DIRECCION` en `wa/config.js`). Ya no se
+manda ningún correo.
 
 - Empiezan diciendo de dónde vienen: **📞 ASISTENTE TELEFÓNICO** o **💬 ASISTENTE
   WHATSAPP**, y qué es (PRE-RESERVA, LLAMADA, AVISO, INTERVENIR, RECORDATORIO).
