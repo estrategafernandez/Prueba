@@ -1,10 +1,10 @@
 {
  "id": "RRoEt9KDqneZJWvY",
  "name": "Seguimiento leads sin respuesta",
- "active": false,
+ "active": true,
  "nodes": [
   {
-   "id": "dcf878c7-9356-4fb1-aedf-17d0fc14c83b",
+   "id": "25e937aa-5b61-425b-a346-abc00cd520be",
    "name": "Cada hora",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.2,
@@ -24,7 +24,7 @@
    }
   },
   {
-   "id": "9e7afaf5-b0a2-4a68-994a-187bcd637a1d",
+   "id": "b9e45957-933e-4245-bc25-81644904ae0d",
    "name": "Prueba manual",
    "type": "n8n-nodes-base.manualTrigger",
    "typeVersion": 1,
@@ -35,7 +35,7 @@
    "parameters": {}
   },
   {
-   "id": "f6759f89-afd3-443d-ac04-d35aef3d8619",
+   "id": "27232398-f662-464e-9b2f-8112eaf5aaa2",
    "name": "Configuracion",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -44,11 +44,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "\n// ================== AJUSTES ==================\n// Calendario: horas que se espera, desde nuestro último mensaje, antes de\n// mandar el siguiente seguimiento. La fase la marca la etiqueta.\nconst FASES = [\n  { etiqueta: 'nuevo_lead',     espera_horas: 24, plantilla: 'seguimiento_1',         siguiente: 'z_seguimiento1', numero: 1 },\n  { etiqueta: 'z_seguimiento1', espera_horas: 48, plantilla: 'seguimiento_2_oficial', siguiente: 'z_seguimiento2', numero: 2 },\n];\n// Franja de envío (hora de Madrid), ambas horas incluidas.\nconst FRANJA_ACTIVA = true, PRIMERA_HORA = 10, ULTIMA_HORA = 20;\n// MODO PRUEBA: solo se escribe a estos teléfonos (34600111222). Producción: false.\nconst MODO_PRUEBA = true;\nconst TELEFONOS_PRUEBA = [];\n// Con cualquiera de estas etiquetas la secuencia se para.\nconst PARAR_CON = ['conversando', 'cualificado', 'no_cualifica', 'visita_solicitada', 'propietario',\n                   'devolver_llamada', 'intervenir', 'revisar_telefono', 'z_seguimiento2', 'z_seguimiento3'];\nconst PLANTILLAS = {\"seguimiento_1\": \"Hola *{{1}}*,\\n¿Te sigue interesando visitar el inmueble o necesitas más información?\", \"seguimiento_2_oficial\": \"Hola de nuevo *{{1}}*, \\nHace unos días estamos intentando contactar contigo porque mostraste interés por el inmueble de arriba.\\n*¿Sigues interesado en este inmueble o quieres que te enseñemos otras alternativas?*\"};\n// =============================================\nconst h = Number(new Date().toLocaleString('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hour12: false }));\nconst manual = (() => { try { return $('Prueba manual').isExecuted; } catch (e) { return false; } })();\nif (FRANJA_ACTIVA && !manual && (h < PRIMERA_HORA || h > ULTIMA_HORA)) return [];\nreturn [{ json: { FASES, MODO_PRUEBA, TELEFONOS_PRUEBA, PARAR_CON, PLANTILLAS } }];\n"
+    "jsCode": "\n// ================== AJUSTES ==================\n// Calendario: horas que se espera, desde nuestro último mensaje, antes de\n// mandar el siguiente seguimiento. La fase la marca la etiqueta.\nconst FASES = [\n  { etiqueta: 'nuevo_lead',     espera_horas: 24, plantilla: 'seguimiento_1',         siguiente: 'z_seguimiento1', numero: 1 },\n  { etiqueta: 'z_seguimiento1', espera_horas: 48, plantilla: 'seguimiento_2_oficial', siguiente: 'z_seguimiento2', numero: 2 },\n];\n// Franja de envío (hora de Madrid), ambas horas incluidas.\nconst FRANJA_ACTIVA = true, PRIMERA_HORA = 10, ULTIMA_HORA = 20;\n// MODO PRUEBA: solo se escribe a estos teléfonos (34600111222). Producción: false.\nconst MODO_PRUEBA = true;\nconst TELEFONOS_PRUEBA = ['34608563923'];\n// Con cualquiera de estas etiquetas la secuencia se para.\nconst PARAR_CON = ['conversando', 'cualificado', 'no_cualifica', 'visita_solicitada', 'propietario',\n                   'devolver_llamada', 'intervenir', 'revisar_telefono', 'z_seguimiento2', 'z_seguimiento3'];\nconst PLANTILLAS = {\"seguimiento_1\": \"Hola *{{1}}*,\\n¿Te sigue interesando visitar el inmueble o necesitas más información?\", \"seguimiento_2_oficial\": \"Hola de nuevo *{{1}}*, \\nHace unos días estamos intentando contactar contigo porque mostraste interés por el inmueble de arriba.\\n*¿Sigues interesado en este inmueble o quieres que te enseñemos otras alternativas?*\"};\n// =============================================\nconst h = Number(new Date().toLocaleString('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hour12: false }));\nconst manual = (() => { try { return $('Prueba manual').isExecuted; } catch (e) { return false; } })();\nif (FRANJA_ACTIVA && !manual && (h < PRIMERA_HORA || h > ULTIMA_HORA)) return [];\nreturn [{ json: { FASES, MODO_PRUEBA, TELEFONOS_PRUEBA, PARAR_CON, PLANTILLAS } }];\n"
    }
   },
   {
-   "id": "d87bed87-0d3b-4cf0-875e-de394b41a059",
+   "id": "ba8693aa-ad90-4ec6-92a0-22579171ed7d",
    "name": "Buscar conversaciones",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -99,7 +99,7 @@
    }
   },
   {
-   "id": "dce6d9fa-0cb3-4259-a6f8-a404008196d2",
+   "id": "d0ea3906-d90e-465e-a37c-d7e8eb830746",
    "name": "Candidatas",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -112,7 +112,7 @@
    }
   },
   {
-   "id": "029d1c2e-4c51-4c8b-9866-fa6cb30c9e71",
+   "id": "278d3edf-8aa1-427b-80f4-1b3394b7ecc4",
    "name": "Por cada conversación",
    "type": "n8n-nodes-base.splitInBatches",
    "typeVersion": 3,
@@ -125,7 +125,7 @@
    }
   },
   {
-   "id": "17bd447d-cac6-4643-936b-cdf347ec41f7",
+   "id": "fe9eaa3a-5b11-4304-a7f2-13054bf85012",
    "name": "Fin",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,
@@ -136,7 +136,7 @@
    "parameters": {}
   },
   {
-   "id": "4399fecd-66a9-45ed-9b7a-d46eef1899b3",
+   "id": "dcbc2a56-1f46-416b-a7a5-c517154d9fda",
    "name": "Mensajes",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -164,7 +164,7 @@
    }
   },
   {
-   "id": "5c20f817-2cb9-4fc8-9714-0999fc7da572",
+   "id": "5016079a-2b0f-4c95-bc0f-c58ee529e0e4",
    "name": "Decidir",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -177,7 +177,7 @@
    }
   },
   {
-   "id": "5f7d8bbf-b08f-44e7-9ad0-8e5c2930d34e",
+   "id": "137a28a5-9f6e-4cee-91a6-6c807d1da49c",
    "name": "¿Toca seguimiento?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -195,7 +195,7 @@
      },
      "conditions": [
       {
-       "id": "0cedfb1d-d7a2-40dd-84cd-fed519c77b29",
+       "id": "d549011d-277e-4f1e-97d5-3967ee85fa28",
        "leftValue": "={{ $json.enviar }}",
        "rightValue": "",
        "operator": {
@@ -212,7 +212,7 @@
    }
   },
   {
-   "id": "71d88a6c-0a9d-4e0c-a75a-c4c5dd835eaa",
+   "id": "9324e4c5-fdb2-4b3a-9a41-694922960ab1",
    "name": "Enviar plantilla",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -244,7 +244,7 @@
    }
   },
   {
-   "id": "c51a9199-14e9-4f2d-837a-4f790b4d9d8b",
+   "id": "699ec4e9-6752-4741-a2e8-d13ded6288f5",
    "name": "Avanzar etiqueta",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -276,7 +276,7 @@
    }
   },
   {
-   "id": "61c350a4-9eb5-41d9-bcc3-4e915ceb0a63",
+   "id": "b3ae41d7-7113-473b-9fee-017ba56b453b",
    "name": "Nota de seguimiento",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -308,7 +308,7 @@
    }
   },
   {
-   "id": "160f8ac5-e704-41ac-84a2-33f6eb78f5fe",
+   "id": "39c57d3b-9bc9-4a66-93be-bff78b49bd8a",
    "name": "Guardar en memoria",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -368,7 +368,7 @@
    }
   },
   {
-   "id": "72287926-dba4-43c8-9e75-bb1287f1f096",
+   "id": "6cd29b81-97f1-4cf8-81b8-38631c2b802c",
    "name": "Siguiente",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,

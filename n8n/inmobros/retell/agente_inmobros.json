@@ -1,0 +1,232 @@
+{
+ "1_create_retell_llm": {
+  "model": "gpt-4.1",
+  "model_config": {
+   "temperature": 0.2
+  },
+  "start_speaker": "agent",
+  "begin_message": "{{saludo}}, has llamado a Inmobros. Soy la asistente virtual de la inmobiliaria, una inteligencia artificial. ¿En qué puedo ayudarte?",
+  "general_prompt": "<contenido de prompts/asistente_telefono_v1.md>",
+  "general_tools": [
+   {
+    "type": "end_call",
+    "name": "end_call",
+    "description": "Cuelga la llamada cuando la conversación ha terminado y ya te has despedido."
+   },
+   {
+    "type": "custom",
+    "name": "consultar_inmueble",
+    "url": "https://n8n-inmobros.serversvisionarius.com/webhook/inmobros-voz-herramientas-7e3a91c4",
+    "method": "POST",
+    "timeout_ms": 20000,
+    "description": "Datos reales de un inmueble de Inmobros (precio, metros, habitaciones, zona, estado, extras) a partir de su referencia (BRO00320) o su ID de Inmovilla.",
+    "speak_during_execution": true,
+    "execution_message_type": "static_text",
+    "execution_message_description": "Un momento, que lo miro.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "referencia": {
+       "type": "string",
+       "description": "Referencia del inmueble, por ejemplo BRO00320 o solo el número 320."
+      },
+      "id_inmueble": {
+       "type": "string",
+       "description": "ID numérico de Inmovilla, si lo hay."
+      }
+     }
+    }
+   },
+   {
+    "type": "custom",
+    "name": "actualizar_ficha_lead",
+    "url": "https://n8n-inmobros.serversvisionarius.com/webhook/inmobros-voz-herramientas-7e3a91c4",
+    "method": "POST",
+    "timeout_ms": 20000,
+    "description": "Guarda en la ficha del cliente su intención, su estado y el resumen de cualificación. Úsala en silencio cada vez que sepas algo nuevo.",
+    "speak_during_execution": false,
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "intencion": {
+       "type": "string",
+       "enum": [
+        "compra",
+        "alquiler",
+        "local",
+        "terreno",
+        "propietario_venta",
+        "propietario_alquiler",
+        "otro"
+       ]
+      },
+      "estado": {
+       "type": "string",
+       "enum": [
+        "conversando",
+        "no_cualifica"
+       ]
+      },
+      "cualificacion": {
+       "type": "string",
+       "description": "Resumen breve de lo que ha respondido (presupuesto, plazo, financiación…), o el motivo si no cualifica."
+      },
+      "nombre": {
+       "type": "string",
+       "description": "Nombre del cliente, si lo ha dicho."
+      }
+     }
+    }
+   },
+   {
+    "type": "custom",
+    "name": "aviso_equipo",
+    "url": "https://n8n-inmobros.serversvisionarius.com/webhook/inmobros-voz-herramientas-7e3a91c4",
+    "method": "POST",
+    "timeout_ms": 30000,
+    "description": "Avisa al comercial asignado (y a dirección) por WhatsApp, deja nota en el panel y le asigna el cliente. Úsala una vez por motivo.",
+    "speak_during_execution": true,
+    "execution_message_type": "static_text",
+    "execution_message_description": "Perfecto, se lo dejo anotado ahora mismo.",
+    "parameters": {
+     "type": "object",
+     "required": [
+      "tipo",
+      "resumen"
+     ],
+     "properties": {
+      "tipo": {
+       "type": "string",
+       "enum": [
+        "cualificado",
+        "visita",
+        "propietario",
+        "devolver_llamada",
+        "intervenir"
+       ]
+      },
+      "resumen": {
+       "type": "string",
+       "description": "Resumen para alguien que no ha oído la llamada: quién es, qué inmueble, qué quiere, qué ha respondido y qué hay que hacer."
+      },
+      "nombre": {
+       "type": "string",
+       "description": "Nombre del cliente."
+      },
+      "referencia": {
+       "type": "string",
+       "description": "Referencia del inmueble, si la hay."
+      },
+      "disponibilidad": {
+       "type": "string",
+       "description": "Días y franjas que propone para la visita (solo tipo visita)."
+      }
+     }
+    }
+   }
+  ],
+  "default_dynamic_variables": {
+   "saludo": "Hola",
+   "nombre_cliente": "",
+   "telefono_cliente": "",
+   "contexto_cliente": "No consta información previa del cliente.",
+   "fecha_hora": ""
+  }
+ },
+ "2_create_agent": {
+  "agent_name": "Inmobros · Asistente telefónico",
+  "response_engine": {
+   "type": "retell-llm",
+   "llm_id": "<llm_id que devuelve create-retell-llm>"
+  },
+  "voice_id": "<voice_id en español de España>",
+  "language": "es-ES",
+  "timezone": "Europe/Madrid",
+  "webhook_url": "https://n8n-inmobros.serversvisionarius.com/webhook/inmobros-voz-fin-llamada-9d4c17a5",
+  "webhook_events": [
+   "call_analyzed"
+  ],
+  "data_storage_setting": "everything",
+  "end_call_after_silence_ms": 30000,
+  "max_call_duration_ms": 1200000,
+  "interruption_sensitivity": 0.8,
+  "enable_backchannel": true,
+  "backchannel_words": [
+   "vale",
+   "ajá",
+   "claro",
+   "entiendo"
+  ],
+  "boosted_keywords": [
+   "Inmobros",
+   "Guadalajara",
+   "BRO",
+   "Idealista",
+   "Fotocasa",
+   "Indomio",
+   "Pisos.com",
+   "traspaso",
+   "Azuqueca",
+   "Cabanillas",
+   "Marchamalo"
+  ],
+  "post_call_analysis_model": "gpt-4.1-mini",
+  "post_call_analysis_data": [
+   {
+    "type": "system-presets",
+    "name": "call_summary",
+    "description": "Resumen de la llamada en español, en 2 o 3 frases."
+   },
+   {
+    "type": "system-presets",
+    "name": "user_sentiment",
+    "description": "Tono del cliente."
+   },
+   {
+    "type": "string",
+    "name": "nombre_cliente",
+    "description": "Nombre del cliente si lo dijo; vacío si no.",
+    "required": false
+   },
+   {
+    "type": "enum",
+    "name": "intencion",
+    "description": "Intención principal de quien llama.",
+    "choices": [
+     "compra",
+     "alquiler",
+     "local",
+     "terreno",
+     "propietario_venta",
+     "propietario_alquiler",
+     "otro"
+    ],
+    "required": false
+   },
+   {
+    "type": "string",
+    "name": "motivo",
+    "description": "Motivo de la llamada en una frase, en español.",
+    "required": false
+   },
+   {
+    "type": "boolean",
+    "name": "hay_que_llamar",
+    "description": "True si alguien del equipo tiene que devolver la llamada.",
+    "required": false
+   }
+  ]
+ },
+ "3_import_phone_number": {
+  "phone_number": "+34949174032",
+  "termination_uri": "<dominio del SIP trunk de Twilio>.pstn.twilio.com",
+  "nickname": "Inmobros (fijo desviado)",
+  "inbound_agents": [
+   {
+    "agent_id": "<agent_id>",
+    "weight": 1
+   }
+  ],
+  "inbound_webhook_url": "https://n8n-inmobros.serversvisionarius.com/webhook/inmobros-voz-contexto-2b6f80d1"
+ }
+}

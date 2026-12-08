@@ -1,0 +1,305 @@
+{
+ "id": "VdgPSyr0kRqun5kX",
+ "name": "AsistenteTelefonico_Contexto",
+ "active": true,
+ "nodes": [
+  {
+   "id": "623329b2-1b12-4aa3-a23c-5175ff005307",
+   "name": "Webhook",
+   "webhookId": "2b6f80d1-9c4a-4e7b-b351-6d0e8a2f4c19",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "inmobros-voz-contexto-2b6f80d1",
+    "responseMode": "responseNode",
+    "options": {}
+   }
+  },
+  {
+   "id": "e179d6e4-4009-4d12-864b-42b00f7c4795",
+   "name": "Llamada",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\nconst b = $('Webhook').first().json.body || {};\nconst c = b.call_inbound || b.call || b;\nlet tel = String(c.from_number || '').replace(/\\D/g, '');\nif (/^[6789]\\d{8}$/.test(tel)) tel = '34' + tel;\nreturn [{ json: { telefono: tel, to_number: c.to_number || '' } }];\n"
+   }
+  },
+  {
+   "id": "00bea6e5-e44f-4499-a87d-aec2c58ca3d0",
+   "name": "Buscar contacto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/contacts/search",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "q",
+       "value": "={{ '+' + $json.telefono }}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "5ca88347-afe4-4070-a11f-d9780049dfeb",
+   "name": "Contacto",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\nconst tel = $('Llamada').first().json.telefono;\nconst c = tel ? (($input.first().json.payload) || []).find((x) => String(x.phone_number || '').replace(/\\D/g, '') === tel) : null;\nreturn [{ json: { contact_id: c ? c.id : 0, nombre: c && String(c.name || '').replace(/\\D/g, '') !== tel ? c.name : '' } }];\n"
+   }
+  },
+  {
+   "id": "05eee1a2-fe2b-4e97-bdf7-b235439c2bcc",
+   "name": "¿Lo conocemos?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "b5706db8-ac89-42a8-8dc0-0cc97b11a498",
+       "leftValue": "={{ $json.contact_id > 0 }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "188b2ef0-68a3-4396-83a3-280e56fd90b0",
+   "name": "Conversaciones",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    1200,
+    -150
+   ],
+   "parameters": {
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/contacts/{{ $json.contact_id }}/conversations",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "ab7de141-459a-46a8-8a04-639423fb5d21",
+   "name": "Leads",
+   "type": "n8n-nodes-base.dataTable",
+   "typeVersion": 1.1,
+   "executeOnce": true,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "operation": "get",
+    "dataTableId": {
+     "__rl": true,
+     "value": "9zZbESiywwwxNh5Q",
+     "mode": "id"
+    },
+    "returnAll": true
+   }
+  },
+  {
+   "id": "67050cf2-4aa4-4a6b-962c-d266503c84f3",
+   "name": "Variables",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1680,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// Variables dinámicas para el prompt de Retell (todas texto).\nconst tel = $('Llamada').first().json.telefono;\nconst contacto = $('Contacto').first().json;\nlet convs = [];\ntry { convs = ($('Conversaciones').first().json.payload || []).filter((c) => Number(c.inbox_id) === 1); } catch (e) {}\nconst conv = convs.sort((a, b) => (b.last_activity_at || 0) - (a.last_activity_at || 0))[0] || null;\nconst leads = $('Leads').all().map((i) => i.json)\n  .filter((l) => l && String(l.Telefono || '').replace(/\\D/g, '') === tel)\n  .sort((a, b) => String(b.FechaLead || '').localeCompare(String(a.FechaLead || '')));\n\nconst partes = [];\nfor (const l of leads.slice(0, 3)) {\n  partes.push(`Pidió información del inmueble ${l.ReferenciaInmueble || 'sin referencia'}`\n    + (l.Operacion ? ` (${l.Operacion})` : '') + (l.Portal ? ` desde ${l.Portal}` : '')\n    + (l.FechaLead ? ` el ${String(l.FechaLead).slice(0, 10)}` : '')\n    + (l.AgenteNombre && l.AgenteNombre !== 'Sin asignar' ? `; su comercial es ${l.AgenteNombre}` : '') + '.');\n}\nif (conv) {\n  const a = conv.custom_attributes || {};\n  if (a.intencion) partes.push(`Intención: ${a.intencion}.`);\n  if (a.cualificacion) partes.push(`Cualificación: ${a.cualificacion}.`);\n  if (a.disponibilidad_visita) partes.push(`Disponibilidad para visitas que nos dio: ${a.disponibilidad_visita}.`);\n  if (a.comercial && !partes.some((p) => p.includes(a.comercial))) partes.push(`Comercial: ${a.comercial}.`);\n  const estados = (conv.labels || []).filter((l) => ['cualificado', 'no_cualifica', 'visita_solicitada', 'propietario', 'devolver_llamada', 'intervenir'].includes(l));\n  if (estados.length) partes.push(`Estado en el panel: ${estados.join(', ')}.`);\n  partes.push('Ya ha hablado antes con nosotros por WhatsApp.');\n}\nconst ahora = new Date();\nconst fecha = ahora.toLocaleString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });\nconst h = Number(ahora.toLocaleString('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hour12: false }));\nconst saludoHora = h < 14 ? 'Buenos días' : h < 21 ? 'Buenas tardes' : 'Buenas noches';\nconst nombre = String(contacto.nombre || '').trim();\nconst pila = nombre.split(' ')[0];\nconst dynamic_variables = {\n  saludo: pila ? `${saludoHora}, ${pila}` : saludoHora,\n  nombre_cliente: nombre,\n  telefono_cliente: tel ? '+' + tel : '',\n  contexto_cliente: partes.length ? partes.join(' ') : 'No consta en nuestro sistema: es la primera vez que contacta.',\n  fecha_hora: fecha,\n};\nreturn [{ json: { call_inbound: { dynamic_variables, metadata: { conversacion_id: conv ? String(conv.id) : '', contact_id: String(contacto.contact_id || '') } } } }];\n"
+   }
+  },
+  {
+   "id": "41c2f7dc-db32-433f-8c6c-bcd971143e3d",
+   "name": "Responder",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.4,
+   "position": [
+    1920,
+    0
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify($json) }}",
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "Webhook": {
+   "main": [
+    [
+     {
+      "node": "Llamada",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Llamada": {
+   "main": [
+    [
+     {
+      "node": "Buscar contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar contacto": {
+   "main": [
+    [
+     {
+      "node": "Contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Contacto": {
+   "main": [
+    [
+     {
+      "node": "¿Lo conocemos?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Lo conocemos?": {
+   "main": [
+    [
+     {
+      "node": "Conversaciones",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Leads",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conversaciones": {
+   "main": [
+    [
+     {
+      "node": "Leads",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leads": {
+   "main": [
+    [
+     {
+      "node": "Variables",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Variables": {
+   "main": [
+    [
+     {
+      "node": "Responder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "timezone": "Europe/Madrid",
+  "executionOrder": "v1",
+  "callerPolicy": "workflowsFromSameOwner",
+  "availableInMCP": true
+ }
+}

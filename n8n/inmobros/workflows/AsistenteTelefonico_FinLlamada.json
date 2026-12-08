@@ -1,0 +1,464 @@
+{
+ "id": "SXO9bS0rgseBuo8w",
+ "name": "AsistenteTelefonico_FinLlamada",
+ "active": true,
+ "nodes": [
+  {
+   "id": "26c750e9-b1c2-4631-94c7-f52f07fb60f5",
+   "name": "Webhook",
+   "webhookId": "9d4c17a5-3e6b-4a0f-8c27-5b1d9e4f6a83",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "inmobros-voz-fin-llamada-9d4c17a5",
+    "responseMode": "onReceived",
+    "responseCode": 204,
+    "options": {}
+   }
+  },
+  {
+   "id": "dbf0c1b4-e91d-4641-a63a-bc39669f9d4d",
+   "name": "Llamada analizada",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// Solo interesa el evento final (call_analyzed): trae transcripción, resumen y grabación.\nconst b = $('Webhook').first().json.body || {};\nif (b.event !== 'call_analyzed') return [];\nconst c = b.call || {};\nconst tel = String((c.direction === 'outbound' ? c.to_number : c.from_number) || '').replace(/[^\\d+]/g, '');\nif (!tel) return [];\nconst an = c.call_analysis || {};\nconst custom = an.custom_analysis_data || {};\nconst seg = Math.round((Number(c.duration_ms) || (Number(c.end_timestamp) - Number(c.start_timestamp)) || 0) / 1000);\nconst dur = seg >= 60 ? `${Math.floor(seg / 60)} min ${seg % 60} s` : `${seg} s`;\nconst ini = c.start_timestamp ? new Date(Number(c.start_timestamp)) : new Date();\nconst fecha = ini.toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });\n\n// Transcripción legible\nlet trans = '';\nif (Array.isArray(c.transcript_object) && c.transcript_object.length) {\n  trans = c.transcript_object.map((t) => `${t.role === 'agent' ? 'IA' : 'Cliente'}: ${String(t.content || '').trim()}`).join('\\n');\n} else {\n  trans = String(c.transcript || '').replace(/^Agent:/gm, 'IA:').replace(/^User:/gm, 'Cliente:');\n}\nif (trans.length > 12000) trans = trans.slice(0, 12000) + '\\n[…transcripción recortada]';\n\nconst resumen = String(an.call_summary || '').trim();\nconst sentimiento = { Positive: 'positivo', Negative: 'negativo', Neutral: 'neutro' }[an.user_sentiment] || (an.user_sentiment || '');\nconst extra = Object.entries(custom).filter(([, v]) => v !== null && v !== '' && v !== undefined)\n  .map(([k, v]) => `**${k.replace(/_/g, ' ')}:** ${v}`).join('\\n');\nconst nota = [\n  `📞 **LLAMADA ATENDIDA POR LA IA** · ${fecha} · ${dur}`,\n  resumen ? `\\n**Resumen:** ${resumen}` : '',\n  sentimiento ? `**Tono del cliente:** ${sentimiento}` : '',\n  extra,\n  trans ? `\\n**Transcripción:**\\n${trans}` : '\\n(Sin transcripción)',\n  c.recording_url ? '\\n🎧 Grabación adjunta.' : '',\n].filter(Boolean).join('\\n');\nconst memoria = `[Nota interna: el cliente llamó por teléfono el ${fecha} y le atendió la IA. Resumen de la llamada: ${resumen || 'sin resumen'}]`;\nreturn [{ json: { telefono: tel, call_id: c.call_id || '', grabacion_url: c.recording_url || '', nota, memoria,\n  nombre: String(custom.nombre_cliente || '').trim() } }];\n"
+   }
+  },
+  {
+   "id": "e140f961-fd42-452d-8bdb-5f695d4bc0ea",
+   "name": "Conversación",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "value": "97Y5xR5AmixZDP46",
+     "mode": "id"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Telefono": "={{ $json.telefono }}",
+      "Nombre": "={{ $json.nombre }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "Telefono",
+       "displayName": "Telefono",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Nombre",
+       "displayName": "Nombre",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": true,
+     "convertFieldsToString": true
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "85c458bf-22be-4c2f-a3e3-b9f8b635faae",
+   "name": "¿Hay grabación?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "c5c04318-0989-4b23-bf2d-208155e474bf",
+       "leftValue": "={{ !!$('Llamada analizada').first().json.grabacion_url }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "032ad24c-38bd-4a32-86a6-e203d90efd8a",
+   "name": "Descargar grabación",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "onError": "continueErrorOutput",
+   "position": [
+    960,
+    -150
+   ],
+   "parameters": {
+    "url": "={{ $('Llamada analizada').first().json.grabacion_url }}",
+    "options": {
+     "response": {
+      "response": {
+       "responseFormat": "file",
+       "outputPropertyName": "data"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "744cc3ac-7213-4b04-8116-993653f8917e",
+   "name": "Nombrar audio",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    -150
+   ],
+   "parameters": {
+    "jsCode": "\nconst items = $input.all();\nfor (const item of items) {\n  const bin = item.binary && item.binary.data;\n  if (!bin) continue;\n  const ext = (String(bin.mimeType || '').includes('mpeg') || String(bin.fileName || '').endsWith('.mp3')) ? 'mp3' : 'wav';\n  bin.fileName = `llamada-${$('Llamada analizada').first().json.call_id || 'ia'}.${ext}`;\n  bin.fileExtension = ext;\n  bin.mimeType = ext === 'mp3' ? 'audio/mpeg' : 'audio/wav';\n}\nreturn items;\n"
+   }
+  },
+  {
+   "id": "00bc068d-2dfa-4f38-93ca-fa72d84c62ba",
+   "name": "Nota con audio",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueErrorOutput",
+   "position": [
+    1440,
+    -150
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "sendBody": true,
+    "contentType": "multipart-form-data",
+    "bodyParameters": {
+     "parameters": [
+      {
+       "name": "content",
+       "value": "={{ $('Llamada analizada').first().json.nota }}"
+      },
+      {
+       "name": "message_type",
+       "value": "outgoing"
+      },
+      {
+       "name": "private",
+       "value": "true"
+      },
+      {
+       "parameterType": "formBinaryData",
+       "name": "attachments[]",
+       "inputDataFieldName": "data"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "1a94e1fd-fba1-4acd-b792-ecf4958bbfa7",
+   "name": "Nota sin audio",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    1440,
+    150
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ content: $('Llamada analizada').first().json.nota, message_type: 'outgoing', private: true }) }}"
+   }
+  },
+  {
+   "id": "a90dec30-b07b-4523-89ae-c4af69d63e31",
+   "name": "Etiqueta llamada",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "executeOnce": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    1680,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/labels",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ labels: [...new Set(($('Conversación').first().json.labels || []).concat(['llamada_ia']))] }) }}"
+   }
+  },
+  {
+   "id": "f243dc0e-62b5-4579-89b5-2603b9e38f03",
+   "name": "Guardar en memoria",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "onError": "continueRegularOutput",
+   "position": [
+    1920,
+    0
+   ],
+   "parameters": {
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "session_id": "={{ '+' + $('Conversación').first().json.telefono }}",
+      "message": "={{ JSON.stringify({ type: 'ai', content: $('Llamada analizada').first().json.memoria, tool_calls: [], additional_kwargs: {}, response_metadata: {}, invalid_tool_calls: [] }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "session_id",
+       "displayName": "session_id",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "message",
+       "displayName": "message",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "object",
+       "canBeUsedToMatch": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  }
+ ],
+ "connections": {
+  "Webhook": {
+   "main": [
+    [
+     {
+      "node": "Llamada analizada",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Llamada analizada": {
+   "main": [
+    [
+     {
+      "node": "Conversación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conversación": {
+   "main": [
+    [
+     {
+      "node": "¿Hay grabación?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Hay grabación?": {
+   "main": [
+    [
+     {
+      "node": "Descargar grabación",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Nota sin audio",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Descargar grabación": {
+   "main": [
+    [
+     {
+      "node": "Nombrar audio",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Nota sin audio",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nombrar audio": {
+   "main": [
+    [
+     {
+      "node": "Nota con audio",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nota con audio": {
+   "main": [
+    [
+     {
+      "node": "Etiqueta llamada",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Nota sin audio",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nota sin audio": {
+   "main": [
+    [
+     {
+      "node": "Etiqueta llamada",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Etiqueta llamada": {
+   "main": [
+    [
+     {
+      "node": "Guardar en memoria",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "timezone": "Europe/Madrid",
+  "executionOrder": "v1",
+  "callerPolicy": "workflowsFromSameOwner",
+  "availableInMCP": true
+ }
+}

@@ -1,0 +1,608 @@
+{
+ "id": "XIWv954lWDSUqxwS",
+ "name": "AsistenteTelefonico_Herramientas",
+ "active": true,
+ "nodes": [
+  {
+   "id": "e50961e8-92f8-4c26-92af-5b1ecfe59202",
+   "name": "Webhook",
+   "webhookId": "7e3a91c4-5f0b-4d8e-a2c6-1b9f3e7d5a20",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "httpMethod": "POST",
+    "path": "inmobros-voz-herramientas-7e3a91c4",
+    "responseMode": "responseNode",
+    "options": {}
+   }
+  },
+  {
+   "id": "d4a02ce1-ff75-4f5e-8ccf-a37312acb7fa",
+   "name": "Leer petición",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// Retell manda { name, args, call }. El cliente es quien llama (o a quien se llama si es saliente).\nconst b = $('Webhook').first().json.body || {};\nconst call = b.call || {};\nconst args = b.args || {};\nconst dv = call.retell_llm_dynamic_variables || {};\nconst telefono = String((call.direction === 'outbound' ? call.to_number : call.from_number) || dv.telefono_cliente || '').replace(/[^\\d+]/g, '');\nconst limpia = (v) => String(v ?? '').replace(/\\s+/g, ' ').trim();\nreturn [{ json: {\n  herramienta: String(b.name || '').trim(),\n  telefono, call_id: call.call_id || '',\n  nombre: limpia(args.nombre) || limpia(dv.nombre_cliente),\n  referencia: limpia(args.referencia), id_inmueble: limpia(args.id_inmueble),\n  tipo: limpia(args.tipo), resumen: limpia(args.resumen), disponibilidad: limpia(args.disponibilidad),\n  estado: limpia(args.estado), intencion: limpia(args.intencion), cualificacion: limpia(args.cualificacion),\n} }];\n"
+   }
+  },
+  {
+   "id": "da4d2c99-11c8-4453-beee-ef9d3e0ed0e3",
+   "name": "Qué herramienta",
+   "type": "n8n-nodes-base.switch",
+   "typeVersion": 3.2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "rules": {
+     "values": [
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "r0",
+          "leftValue": "={{ $json.herramienta }}",
+          "rightValue": "consultar_inmueble",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "consultar_inmueble"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "r1",
+          "leftValue": "={{ $json.herramienta }}",
+          "rightValue": "actualizar_ficha_lead",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "actualizar_ficha_lead"
+      },
+      {
+       "conditions": {
+        "options": {
+         "caseSensitive": true,
+         "leftValue": "",
+         "typeValidation": "strict",
+         "version": 2
+        },
+        "conditions": [
+         {
+          "id": "r2",
+          "leftValue": "={{ $json.herramienta }}",
+          "rightValue": "aviso_equipo",
+          "operator": {
+           "type": "string",
+           "operation": "equals"
+          }
+         }
+        ],
+        "combinator": "and"
+       },
+       "renameOutput": true,
+       "outputKey": "aviso_equipo"
+      }
+     ]
+    },
+    "options": {
+     "fallbackOutput": "extra",
+     "renameFallbackOutput": "otra"
+    }
+   }
+  },
+  {
+   "id": "4d6f2674-be43-4bbe-ad3d-6caa3db35cf8",
+   "name": "Consultar inmueble",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    720,
+    -300
+   ],
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "value": "qlVERR7yNPRcBtQ1",
+     "mode": "id"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Referencia": "={{ $('Leer petición').first().json.referencia }}",
+      "IdInmueble": "={{ $('Leer petición').first().json.id_inmueble }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "Referencia",
+       "displayName": "Referencia",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "IdInmueble",
+       "displayName": "IdInmueble",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": true,
+     "convertFieldsToString": true
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "b11553d6-113d-43be-a908-97a70d818403",
+   "name": "Conversación (ficha)",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    720,
+    -100
+   ],
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "value": "97Y5xR5AmixZDP46",
+     "mode": "id"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Telefono": "={{ $('Leer petición').first().json.telefono }}",
+      "Nombre": "={{ $('Leer petición').first().json.nombre }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "Telefono",
+       "displayName": "Telefono",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Nombre",
+       "displayName": "Nombre",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": true,
+     "convertFieldsToString": true
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "12175620-f9ba-49e9-9833-d428600250ab",
+   "name": "Actualizar ficha",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    960,
+    -100
+   ],
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "value": "MbcCRP41S1pHjApt",
+     "mode": "id"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "ConversacionId": "={{ $json.conversacion_id }}",
+      "Estado": "={{ $('Leer petición').first().json.estado || \"conversando\" }}",
+      "Intencion": "={{ $('Leer petición').first().json.intencion }}",
+      "Cualificacion": "={{ $('Leer petición').first().json.cualificacion }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "ConversacionId",
+       "displayName": "ConversacionId",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Estado",
+       "displayName": "Estado",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Intencion",
+       "displayName": "Intencion",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Cualificacion",
+       "displayName": "Cualificacion",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": true,
+     "convertFieldsToString": true
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "65555648-08b3-4869-842c-603f5d301f8a",
+   "name": "Conversación (aviso)",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    720,
+    100
+   ],
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "value": "97Y5xR5AmixZDP46",
+     "mode": "id"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Telefono": "={{ $('Leer petición').first().json.telefono }}",
+      "Nombre": "={{ $('Leer petición').first().json.nombre }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "Telefono",
+       "displayName": "Telefono",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Nombre",
+       "displayName": "Nombre",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": true,
+     "convertFieldsToString": true
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "e8df368b-e134-49b8-9a9d-542026716b64",
+   "name": "Aviso al equipo",
+   "type": "n8n-nodes-base.executeWorkflow",
+   "typeVersion": 1.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    960,
+    100
+   ],
+   "parameters": {
+    "workflowId": {
+     "__rl": true,
+     "value": "U1CmFsOEPppHczD9",
+     "mode": "id"
+    },
+    "workflowInputs": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "Tipo": "={{ $('Leer petición').first().json.tipo }}",
+      "Resumen": "={{ '[Llamada telefónica] ' + $('Leer petición').first().json.resumen }}",
+      "Nombre": "={{ $('Leer petición').first().json.nombre || $json.nombre }}",
+      "Telefono": "={{ $('Leer petición').first().json.telefono }}",
+      "Referencia": "={{ $('Leer petición').first().json.referencia }}",
+      "ConversacionId": "={{ $json.conversacion_id }}",
+      "Disponibilidad": "={{ $('Leer petición').first().json.disponibilidad }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "Tipo",
+       "displayName": "Tipo",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Resumen",
+       "displayName": "Resumen",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Nombre",
+       "displayName": "Nombre",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Telefono",
+       "displayName": "Telefono",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Referencia",
+       "displayName": "Referencia",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "ConversacionId",
+       "displayName": "ConversacionId",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      },
+      {
+       "id": "Disponibilidad",
+       "displayName": "Disponibilidad",
+       "required": false,
+       "defaultMatch": false,
+       "display": true,
+       "canBeUsedToMatch": true,
+       "type": "string",
+       "removed": false
+      }
+     ],
+     "attemptToConvertTypes": true,
+     "convertFieldsToString": true
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "01f39403-be0a-419b-9354-30a1afb43285",
+   "name": "Responder",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.4,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ result: $json.response || ($json.error ? 'No se ha podido completar ahora mismo. Dile al cliente que el equipo le llamará y sigue con la conversación.' : 'Hecho.') }) }}",
+    "options": {}
+   }
+  },
+  {
+   "id": "da5c4b2f-ea12-4e21-ab44-63ab64085079",
+   "name": "Herramienta desconocida",
+   "type": "n8n-nodes-base.respondToWebhook",
+   "typeVersion": 1.4,
+   "position": [
+    720,
+    300
+   ],
+   "parameters": {
+    "respondWith": "json",
+    "responseBody": "={{ JSON.stringify({ result: \"Herramienta desconocida.\" }) }}",
+    "options": {}
+   }
+  }
+ ],
+ "connections": {
+  "Webhook": {
+   "main": [
+    [
+     {
+      "node": "Leer petición",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leer petición": {
+   "main": [
+    [
+     {
+      "node": "Qué herramienta",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Qué herramienta": {
+   "main": [
+    [
+     {
+      "node": "Consultar inmueble",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Conversación (ficha)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Conversación (aviso)",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Herramienta desconocida",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Consultar inmueble": {
+   "main": [
+    [
+     {
+      "node": "Responder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conversación (ficha)": {
+   "main": [
+    [
+     {
+      "node": "Actualizar ficha",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Actualizar ficha": {
+   "main": [
+    [
+     {
+      "node": "Responder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conversación (aviso)": {
+   "main": [
+    [
+     {
+      "node": "Aviso al equipo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Aviso al equipo": {
+   "main": [
+    [
+     {
+      "node": "Responder",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "timezone": "Europe/Madrid",
+  "executionOrder": "v1",
+  "callerPolicy": "workflowsFromSameOwner",
+  "availableInMCP": true
+ }
+}

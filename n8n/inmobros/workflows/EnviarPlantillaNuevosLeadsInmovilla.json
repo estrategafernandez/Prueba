@@ -1,10 +1,10 @@
 {
  "id": "U5VaJ5KLcyGsj9s2",
  "name": "EnviarPlantillaNuevosLeadsInmovilla",
- "active": false,
+ "active": true,
  "nodes": [
   {
-   "id": "38fdda27-17c3-4e65-9054-0e1189ca46fc",
+   "id": "d8e4834f-9f73-42fd-859e-f4653aaac8e6",
    "name": "Cada 10 minutos",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.2,
@@ -24,7 +24,7 @@
    }
   },
   {
-   "id": "233b5496-fd9a-4881-bebd-46505550228a",
+   "id": "43a6b054-d255-4810-9ab7-e1f4e9112029",
    "name": "Prueba manual",
    "type": "n8n-nodes-base.manualTrigger",
    "typeVersion": 1,
@@ -35,7 +35,7 @@
    "parameters": {}
   },
   {
-   "id": "00cbe99e-381b-4f2c-a801-6c2feef44497",
+   "id": "843c223f-3b5c-4647-bf75-d2143e54db1c",
    "name": "Configuracion",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -44,11 +44,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "\n// ================== AJUSTES ==================\n// Franja en la que se escribe a los leads (hora de Madrid). Lo que entra de\n// noche se envía al abrir la franja: la búsqueda mira 36 h hacia atrás y la\n// tabla LeadsInmobros evita repetir.\nconst FRANJA_ACTIVA = true;\nconst HORA_INICIO = 9;   // incluida\nconst HORA_FIN = 21;     // hasta las 21:00 (no incluida)\n\n// MODO PRUEBA: solo se escribe a los teléfonos de esta lista (sin +, con\n// prefijo: 34600111222). El resto de leads se ignoran sin tocar Chatwoot.\n// Para producción: MODO_PRUEBA = false.\nconst MODO_PRUEBA = true;\nconst TELEFONOS_PRUEBA = [];\n\nconst MAX_LEADS_POR_PASADA = 15;\n// =============================================\n\nconst ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));\nconst h = ahora.getHours();\nconst dentro = !FRANJA_ACTIVA || (h >= HORA_INICIO && h < HORA_FIN);\nconst manual = (() => { try { return $('Prueba manual').isExecuted; } catch (e) { return false; } })();\nif (!dentro && !manual) return [];\nreturn [{ json: { MODO_PRUEBA, TELEFONOS_PRUEBA, MAX_LEADS_POR_PASADA } }];\n"
+    "jsCode": "\n// ================== AJUSTES ==================\n// Franja en la que se escribe a los leads (hora de Madrid). Lo que entra de\n// noche se envía al abrir la franja: la búsqueda mira 36 h hacia atrás y la\n// tabla LeadsInmobros evita repetir.\nconst FRANJA_ACTIVA = true;\nconst HORA_INICIO = 9;   // incluida\nconst HORA_FIN = 21;     // hasta las 21:00 (no incluida)\n\n// MODO PRUEBA: solo se escribe a los teléfonos de esta lista (sin +, con\n// prefijo: 34600111222). El resto de leads se ignoran sin tocar Chatwoot.\n// Para producción: MODO_PRUEBA = false.\nconst MODO_PRUEBA = true;\nconst TELEFONOS_PRUEBA = ['34608563923'];\n\n// LEAD DE PRUEBA (solo con MODO_PRUEBA): se añade este lead ficticio como si\n// hubiera llegado de un portal, para probar el circuito completo con un\n// teléfono propio. Se trata una sola vez: para repetir la prueba, borra su fila\n// de la tabla LeadsInmobros. null = desactivado.\nconst LEAD_PRUEBA = { telefono: '608563923', nombre: 'Prueba', apellido: 'Visionarius', ref: 'BRO00320' };\n\nconst MAX_LEADS_POR_PASADA = 15;\n// Horas hacia atrás en que se buscan leads en Inmovilla.\nconst HORAS_ATRAS = 36;\n// =============================================\n\nconst ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));\nconst h = ahora.getHours();\nconst dentro = !FRANJA_ACTIVA || (h >= HORA_INICIO && h < HORA_FIN);\nconst manual = (() => { try { return $('Prueba manual').isExecuted; } catch (e) { return false; } })();\nif (!dentro && !manual) return [];\nreturn [{ json: { MODO_PRUEBA, TELEFONOS_PRUEBA, LEAD_PRUEBA: MODO_PRUEBA ? LEAD_PRUEBA : null, MAX_LEADS_POR_PASADA, HORAS_ATRAS } }];\n"
    }
   },
   {
-   "id": "9c2801fe-1cad-4d1e-9b4a-c7dcb4662952",
+   "id": "78d784a5-09d4-4d68-bc7d-da1d58c6f3c9",
    "name": "Leads de Inmovilla",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -98,7 +98,7 @@
      "parameters": [
       {
        "name": "dateStart",
-       "value": "={{ $now.setZone('Europe/Madrid').minus({hours: 36}).startOf('hour').toFormat('yyyy-MM-dd HH:mm:ss') }}"
+       "value": "={{ $now.setZone('Europe/Madrid').minus({hours: $('Configuracion').first().json.HORAS_ATRAS || 36}).startOf('hour').toFormat('yyyy-MM-dd HH:mm:ss') }}"
       },
       {
        "name": "dateEnd",
@@ -109,7 +109,7 @@
    }
   },
   {
-   "id": "8782fb8e-85c3-41ce-a793-018942a89d2c",
+   "id": "a442383f-f1b3-4933-aba0-bbf8209bbca1",
    "name": "Ya procesados",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -130,7 +130,7 @@
    }
   },
   {
-   "id": "8f335c89-0c6f-4be5-bd98-71f8e46e49eb",
+   "id": "9e2df073-b09e-4d6d-a6c2-d611b2622267",
    "name": "Leads nuevos",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -139,11 +139,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "\n// Une las páginas de Inmovilla, normaliza el teléfono y descarta lo ya tratado.\nfunction normalizarTelefono(raw) {\n  // Longitudes válidas del número nacional (sin el prefijo del país)\n  const P = {\n    '34':[9,9], '33':[9,9], '44':[10,10], '49':[7,11], '31':[9,9], '32':[8,9], '39':[6,11],\n    '351':[9,9], '41':[9,9], '43':[7,13], '353':[7,9], '376':[6,6], '1':[10,10], '7':[10,10],\n    '61':[9,9], '63':[10,10], '212':[9,9], '213':[9,9], '216':[8,8], '45':[8,8], '46':[7,9],\n    '47':[8,8], '358':[6,10], '48':[9,9], '40':[9,9], '420':[9,9], '421':[9,9], '36':[8,9],\n    '30':[10,10], '352':[6,11], '354':[7,7], '356':[8,8], '357':[8,8], '359':[8,9], '385':[8,9],\n    '386':[8,8], '370':[8,8], '371':[8,8], '372':[7,8], '380':[9,9], '375':[9,9], '90':[10,10],\n    '971':[8,9], '972':[8,9], '27':[9,9], '55':[10,11], '52':[10,10], '54':[10,10], '57':[10,10],\n    '58':[10,10], '56':[9,9], '51':[9,9], '593':[8,9], '598':[8,8], '595':[9,9], '591':[8,8],\n    '53':[8,8], '506':[8,8], '507':[8,8], '502':[8,8], '503':[8,8], '504':[8,8], '505':[8,8],\n    '86':[11,11], '81':[10,10], '82':[9,10], '91':[10,10], '65':[8,8], '66':[9,9], '60':[9,10],\n    '62':[9,12], '64':[8,10], '20':[10,10], '234':[10,10], '221':[9,9], '973':[8,8], '974':[8,8],\n  };\n  const pais = (d) => { for (const n of [3,2,1]) if (P[d.slice(0,n)]) return d.slice(0,n); return null; };\n  const valido = (cc, nac) => !!P[cc] && nac.length >= P[cc][0] && nac.length <= P[cc][1]\n                               && !(cc === '34' && !/^[6789]/.test(nac));\n  // Quita el 0 nacional que algunos portales dejan detrás del prefijo (+33 06…, +61 04…). Italia lo conserva.\n  const sinCero = (cc, nac) => (cc !== '39' && nac.startsWith('0')) ? nac.replace(/^0+/, '') : nac;\n\n  const original = String(raw || '').trim();\n  let s = original.replace(/[^\\d+]/g, '');\n  if (!s.replace(/\\D/g, '')) return { numero: '', estado: 'dudoso', original, nota: 'sin teléfono' };\n  let intl;\n  if (s.startsWith('+')) intl = s.replace(/\\D/g, '');\n  else if (s.startsWith('00')) intl = s.slice(2).replace(/\\D/g, '');\n  else {\n    const d = s.replace(/\\D/g, '');\n    if (/^[6789]\\d{8}$/.test(d)) return { numero: '34' + d, estado: 'ok', original, nota: '' };\n    intl = d.replace(/^0+/, '');\n  }\n\n  // 1) Lectura directa\n  let cc = pais(intl);\n  if (cc) {\n    const nac = sinCero(cc, intl.slice(cc.length));\n    // +44 0447… : el número traía repetido el prefijo del país detrás del 0\n    if (!valido(cc, nac) && nac.startsWith(cc) && valido(cc, nac.slice(cc.length))) {\n      const num = cc + nac.slice(cc.length);\n      return { numero: num, estado: 'corregido', original, nota: 'prefijo del país repetido' };\n    }\n    if (valido(cc, nac)) {\n      const num = cc + nac;\n      return { numero: num, estado: num === intl ? 'ok' : 'corregido', original, nota: num === intl ? '' : 'quitado el 0 detrás del prefijo' };\n    }\n    // 2) El portal puso +34 delante de un número que ya era internacional (+34 376… = Andorra)\n    if (cc === '34') {\n      const resto = intl.slice(2), cc2 = pais(resto);\n      if (cc2 && cc2 !== '34') {\n        const nac2 = sinCero(cc2, resto.slice(cc2.length));\n        if (valido(cc2, nac2)) return { numero: cc2 + nac2, estado: 'corregido', original, nota: 'sobraba el +34 delante' };\n      }\n    }\n  }\n  // 3) El portal cambió el 0 inicial por '+': 07xxx… (Reino Unido) quedaba como +7…, 017x… (Alemania) como +17…\n  const cand = [];\n  if (/^7\\d{9}$/.test(intl)) cand.push(['44', 'móvil de Reino Unido (07…)']);\n  if (/^1[5-7]\\d{8,9}$/.test(intl)) cand.push(['49', 'móvil de Alemania (015/016/017…)']);\n  if (/^7\\d{8}$/.test(intl)) cand.push(['33', 'móvil de Francia (07…)']);\n  if (/^4\\d{8}$/.test(intl)) cand.push(['32', 'móvil de Bélgica (04…)']);\n  if (cand.length === 1) return { numero: cand[0][0] + intl, estado: 'corregido', original, nota: 'el portal quitó el 0 inicial; es un ' + cand[0][1] };\n\n  return { numero: intl, estado: 'dudoso', original, nota: 'no cuadra con el formato de ningún país' };\n}\n\nconst cfg = $('Configuracion').first().json;\nconst hechos = new Set($('Ya procesados').all().map((i) => i.json)\n  .filter((r) => r && r.Telefono)\n  .map((r) => String(r.Telefono).replace(/\\D/g, '') + '|' + String(r.ReferenciaInmueble || '').toUpperCase()));\n\nconst todos = [];\nfor (const it of $('Leads de Inmovilla').all()) {\n  for (const l of (it.json.leads || [])) todos.push(l);\n}\n\nconst vistos = new Set();\nconst salida = [];\nfor (const l of todos) {\n  const tel = normalizarTelefono(l.contact_mobile || l.contact_phone);\n  const ref = String(l.property_ref || '').trim().toUpperCase();\n  const clave = tel.numero + '|' + ref;\n  if (!tel.numero || hechos.has(clave) || vistos.has(clave)) continue;\n  vistos.add(clave);\n  if (cfg.MODO_PRUEBA && !cfg.TELEFONOS_PRUEBA.map(String).includes(tel.numero)) continue;\n  salida.push({\n    telefono: tel.numero, tel_estado: tel.estado, tel_original: tel.original, tel_nota: tel.nota,\n    nombre: String(l.contact_firstname || '').trim(), apellido: String(l.contact_lastname || '').trim(),\n    email: String(l.contact_email || '').trim(), ref, id_inmueble: String(l.property_id || '').replace(/\\D/g, ''),\n    portal: String(l.source || '').trim(), fecha: l.date || '', mensaje: String(l.message || '').trim().slice(0, 1500),\n  });\n}\n// Lo más antiguo primero, para respetar el orden de llegada.\nsalida.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\nreturn salida.slice(0, cfg.MAX_LEADS_POR_PASADA).map((json) => ({ json }));\n"
+    "jsCode": "\n// Une las páginas de Inmovilla, normaliza el teléfono y descarta lo ya tratado.\nfunction normalizarTelefono(raw) {\n  // Longitudes válidas del número nacional (sin el prefijo del país)\n  const P = {\n    '34':[9,9], '33':[9,9], '44':[10,10], '49':[7,11], '31':[9,9], '32':[8,9], '39':[6,11],\n    '351':[9,9], '41':[9,9], '43':[7,13], '353':[7,9], '376':[6,6], '1':[10,10], '7':[10,10],\n    '61':[9,9], '63':[10,10], '212':[9,9], '213':[9,9], '216':[8,8], '45':[8,8], '46':[7,9],\n    '47':[8,8], '358':[6,10], '48':[9,9], '40':[9,9], '420':[9,9], '421':[9,9], '36':[8,9],\n    '30':[10,10], '352':[6,11], '354':[7,7], '356':[8,8], '357':[8,8], '359':[8,9], '385':[8,9],\n    '386':[8,8], '370':[8,8], '371':[8,8], '372':[7,8], '380':[9,9], '375':[9,9], '90':[10,10],\n    '971':[8,9], '972':[8,9], '27':[9,9], '55':[10,11], '52':[10,10], '54':[10,10], '57':[10,10],\n    '58':[10,10], '56':[9,9], '51':[9,9], '593':[8,9], '598':[8,8], '595':[9,9], '591':[8,8],\n    '53':[8,8], '506':[8,8], '507':[8,8], '502':[8,8], '503':[8,8], '504':[8,8], '505':[8,8],\n    '86':[11,11], '81':[10,10], '82':[9,10], '91':[10,10], '65':[8,8], '66':[9,9], '60':[9,10],\n    '62':[9,12], '64':[8,10], '20':[10,10], '234':[10,10], '221':[9,9], '973':[8,8], '974':[8,8],\n  };\n  const pais = (d) => { for (const n of [3,2,1]) if (P[d.slice(0,n)]) return d.slice(0,n); return null; };\n  const valido = (cc, nac) => !!P[cc] && nac.length >= P[cc][0] && nac.length <= P[cc][1]\n                               && !(cc === '34' && !/^[6789]/.test(nac));\n  // Quita el 0 nacional que algunos portales dejan detrás del prefijo (+33 06…, +61 04…). Italia lo conserva.\n  const sinCero = (cc, nac) => (cc !== '39' && nac.startsWith('0')) ? nac.replace(/^0+/, '') : nac;\n\n  const original = String(raw || '').trim();\n  let s = original.replace(/[^\\d+]/g, '');\n  if (!s.replace(/\\D/g, '')) return { numero: '', estado: 'dudoso', original, nota: 'sin teléfono' };\n  let intl;\n  if (s.startsWith('+')) intl = s.replace(/\\D/g, '');\n  else if (s.startsWith('00')) intl = s.slice(2).replace(/\\D/g, '');\n  else {\n    const d = s.replace(/\\D/g, '');\n    if (/^[6789]\\d{8}$/.test(d)) return { numero: '34' + d, estado: 'ok', original, nota: '' };\n    intl = d.replace(/^0+/, '');\n  }\n\n  // 1) Lectura directa\n  let cc = pais(intl);\n  if (cc) {\n    const nac = sinCero(cc, intl.slice(cc.length));\n    // +44 0447… : el número traía repetido el prefijo del país detrás del 0\n    if (!valido(cc, nac) && nac.startsWith(cc) && valido(cc, nac.slice(cc.length))) {\n      const num = cc + nac.slice(cc.length);\n      return { numero: num, estado: 'corregido', original, nota: 'prefijo del país repetido' };\n    }\n    if (valido(cc, nac)) {\n      const num = cc + nac;\n      return { numero: num, estado: num === intl ? 'ok' : 'corregido', original, nota: num === intl ? '' : 'quitado el 0 detrás del prefijo' };\n    }\n    // 2) El portal puso +34 delante de un número que ya era internacional (+34 376… = Andorra)\n    if (cc === '34') {\n      const resto = intl.slice(2), cc2 = pais(resto);\n      if (cc2 && cc2 !== '34') {\n        const nac2 = sinCero(cc2, resto.slice(cc2.length));\n        if (valido(cc2, nac2)) return { numero: cc2 + nac2, estado: 'corregido', original, nota: 'sobraba el +34 delante' };\n      }\n    }\n  }\n  // 3) El portal cambió el 0 inicial por '+': 07xxx… (Reino Unido) quedaba como +7…, 017x… (Alemania) como +17…\n  const cand = [];\n  if (/^7\\d{9}$/.test(intl)) cand.push(['44', 'móvil de Reino Unido (07…)']);\n  if (/^1[5-7]\\d{8,9}$/.test(intl)) cand.push(['49', 'móvil de Alemania (015/016/017…)']);\n  if (/^7\\d{8}$/.test(intl)) cand.push(['33', 'móvil de Francia (07…)']);\n  if (/^4\\d{8}$/.test(intl)) cand.push(['32', 'móvil de Bélgica (04…)']);\n  if (cand.length === 1) return { numero: cand[0][0] + intl, estado: 'corregido', original, nota: 'el portal quitó el 0 inicial; es un ' + cand[0][1] };\n\n  return { numero: intl, estado: 'dudoso', original, nota: 'no cuadra con el formato de ningún país' };\n}\n\nconst cfg = $('Configuracion').first().json;\nconst hechos = new Set($('Ya procesados').all().map((i) => i.json)\n  .filter((r) => r && r.Telefono)\n  .map((r) => String(r.Telefono).replace(/\\D/g, '') + '|' + String(r.ReferenciaInmueble || '').toUpperCase()));\n\nconst todos = [];\nfor (const it of $('Leads de Inmovilla').all()) {\n  for (const l of (it.json.leads || [])) todos.push(l);\n}\nif (cfg.LEAD_PRUEBA) {\n  const p = cfg.LEAD_PRUEBA;\n  todos.push({ property_id: '', property_ref: p.ref, date: $now.setZone('Europe/Madrid').toFormat('yyyy-MM-dd HH:mm:ss'),\n    source: 'prueba', contact_firstname: p.nombre, contact_lastname: p.apellido, contact_mobile: p.telefono,\n    contact_email: '', message: 'Lead de prueba generado por el modo prueba de la captación.' });\n}\n\nconst vistos = new Set();\nconst salida = [];\nfor (const l of todos) {\n  const tel = normalizarTelefono(l.contact_mobile || l.contact_phone);\n  const ref = String(l.property_ref || '').trim().toUpperCase();\n  const clave = tel.numero + '|' + ref;\n  if (!tel.numero || hechos.has(clave) || vistos.has(clave)) continue;\n  vistos.add(clave);\n  if (cfg.MODO_PRUEBA && !cfg.TELEFONOS_PRUEBA.map(String).includes(tel.numero)) continue;\n  salida.push({\n    telefono: tel.numero, tel_estado: tel.estado, tel_original: tel.original, tel_nota: tel.nota,\n    nombre: String(l.contact_firstname || '').trim(), apellido: String(l.contact_lastname || '').trim(),\n    email: String(l.contact_email || '').trim(), ref, id_inmueble: String(l.property_id || '').replace(/\\D/g, ''),\n    portal: String(l.source || '').trim(), fecha: l.date || '', mensaje: String(l.message || '').trim().slice(0, 1500),\n  });\n}\n// Lo más antiguo primero, para respetar el orden de llegada.\nsalida.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\nreturn salida.slice(0, cfg.MAX_LEADS_POR_PASADA).map((json) => ({ json }));\n"
    }
   },
   {
-   "id": "604dafcc-72ea-433e-9940-8e4f64976126",
+   "id": "92e92933-1566-4bf1-955e-155151f4543a",
    "name": "Por cada lead",
    "type": "n8n-nodes-base.splitInBatches",
    "typeVersion": 3,
@@ -156,7 +156,7 @@
    }
   },
   {
-   "id": "e7f25eee-b1df-4000-9c44-7f116414c83b",
+   "id": "02a62a0a-a07c-4944-b9e8-03a3528cf349",
    "name": "Fin",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,
@@ -167,7 +167,7 @@
    "parameters": {}
   },
   {
-   "id": "05662c1a-9942-4b33-8717-6d6db8cecc0f",
+   "id": "7f5ec6c5-0c21-46ad-98d5-8fe03fcf4e4c",
    "name": "Inmueble",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -190,7 +190,7 @@
    }
   },
   {
-   "id": "612c16f3-8918-4c0e-bc71-acbcfcabe30a",
+   "id": "553fa031-ec8e-40ed-8a90-3beae85a32f5",
    "name": "Agente del inmueble",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -220,7 +220,7 @@
    }
   },
   {
-   "id": "ea07b1a0-b974-4e04-bb56-4b02d28224e4",
+   "id": "b57e9c1c-c3ac-4477-988f-b22190c3b387",
    "name": "Comerciales",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -240,7 +240,7 @@
    }
   },
   {
-   "id": "b8cd5cb7-6360-445c-9714-3aca48170707",
+   "id": "d0547a84-4552-42a7-a4bb-ee1f2ec0c7c5",
    "name": "Preparar lead",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -253,7 +253,7 @@
    }
   },
   {
-   "id": "0bbe8199-c64e-4758-b6d9-5d4b26c10ca3",
+   "id": "3d3f906e-3fda-40fb-9625-6992e6380d2b",
    "name": "¿Comercial nuevo?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -271,7 +271,7 @@
      },
      "conditions": [
       {
-       "id": "5ecd8468-0f9f-4865-87b4-f844c2dad9a6",
+       "id": "7d08d885-a6e4-462c-b52f-374bb25d6d6d",
        "leftValue": "={{ $json.alta_comercial }}",
        "rightValue": "",
        "operator": {
@@ -288,7 +288,7 @@
    }
   },
   {
-   "id": "6a53770c-2f88-47f2-84b3-a2e84d99ac76",
+   "id": "096ce27b-5b4c-4f32-a5e7-5dd436973972",
    "name": "Alta del comercial",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -373,7 +373,7 @@
    }
   },
   {
-   "id": "a9663d6a-9e83-4015-b6cf-56b1eacdc0e1",
+   "id": "fcfb4bee-3ae9-4ef9-af8b-f09938ff3566",
    "name": "Buscar contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -410,7 +410,7 @@
    }
   },
   {
-   "id": "dc95dd62-94b1-40aa-b954-d970c2f1166d",
+   "id": "c1a07c86-36d6-46eb-88c4-b84b71eb0c5b",
    "name": "¿Existe el contacto?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -428,7 +428,7 @@
      },
      "conditions": [
       {
-       "id": "edc8e2d5-c3b6-48a7-9622-f8a56f926bc8",
+       "id": "9c471ffc-4d68-4920-bc3c-fc44652e5398",
        "leftValue": "={{ ($json.payload || []).some(c => String(c.phone_number || '').replace(/\\D/g, '') === $('Preparar lead').first().json.telefono) }}",
        "rightValue": "",
        "operator": {
@@ -445,7 +445,7 @@
    }
   },
   {
-   "id": "ca2d6473-3ea3-42be-a986-cf6aca5fc825",
+   "id": "64d85610-0dee-420c-9d21-9504439bd49b",
    "name": "Crear contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -477,7 +477,7 @@
    }
   },
   {
-   "id": "1cc65af8-6b1d-4b73-8ce3-7f20fa872bae",
+   "id": "720c70a1-bca6-4278-9fd2-af92d326cc8e",
    "name": "Contacto",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -490,7 +490,7 @@
    }
   },
   {
-   "id": "c3aedced-918b-4cc3-a7ed-431c559c256f",
+   "id": "83c2327e-5a50-4c91-b363-02ae6562cc06",
    "name": "Conversaciones del contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -518,7 +518,7 @@
    }
   },
   {
-   "id": "25cf674e-5320-4043-9ab6-ff8acfb2f15d",
+   "id": "c141caff-6ccf-4ee1-b3b9-06a344063942",
    "name": "Elegir conversación",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -531,7 +531,7 @@
    }
   },
   {
-   "id": "9fa8aaa9-f10d-4def-a830-4375cc8a14f4",
+   "id": "84543535-5fe2-4163-afad-d4701061e25a",
    "name": "¿Hay conversación?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -549,7 +549,7 @@
      },
      "conditions": [
       {
-       "id": "43b9ebb8-6054-4c0a-ae80-811976a6dff1",
+       "id": "05da934b-845a-467a-8038-46657745555a",
        "leftValue": "={{ $json.conversacion_id > 0 }}",
        "rightValue": "",
        "operator": {
@@ -566,7 +566,7 @@
    }
   },
   {
-   "id": "fd1383ac-55da-46ab-9f26-f303ed4cfa03",
+   "id": "cca2e710-690d-4c0f-a02c-310bf48b47da",
    "name": "Crear conversación",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -598,7 +598,7 @@
    }
   },
   {
-   "id": "43b5f50f-3e7e-43a4-bed5-bfccbae7812b",
+   "id": "0c0f917b-7baf-4721-8ac6-fd5924aee738",
    "name": "Conversación",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -611,7 +611,7 @@
    }
   },
   {
-   "id": "b2b5fb5c-5ee2-420e-bb0c-d65104064f2c",
+   "id": "66f7557e-7798-4760-8e56-0262bf11b019",
    "name": "Etiquetas",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -643,7 +643,7 @@
    }
   },
   {
-   "id": "3cfc7ad4-77a1-4a09-8025-db28c7b1acd9",
+   "id": "466a716b-1300-4254-8011-a6ee3469f820",
    "name": "Ficha de la conversación",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -675,7 +675,7 @@
    }
   },
   {
-   "id": "097bf1df-812e-4405-8374-b6d9849a1ad7",
+   "id": "f379d75a-332d-434a-8434-27d78d1d7b5c",
    "name": "¿Asignar al comercial?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -693,7 +693,7 @@
      },
      "conditions": [
       {
-       "id": "22b985ae-53c7-479e-b8b1-72e1d65bac6a",
+       "id": "cdf203c3-4390-415a-ae26-8f8f0ff50dad",
        "leftValue": "={{ $('Preparar lead').first().json.chatwoot_agent_id > 0 }}",
        "rightValue": "",
        "operator": {
@@ -710,7 +710,7 @@
    }
   },
   {
-   "id": "157ca45d-1265-49ec-becf-b1f2b78d8895",
+   "id": "05cfe9e1-3a67-49ed-b648-e0fe9735f7cc",
    "name": "Asignar al comercial",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -742,7 +742,7 @@
    }
   },
   {
-   "id": "e4ad8ff7-bace-4219-9cb2-2edae9a0e197",
+   "id": "7824fc55-88de-484d-9161-3e2c64df5ef5",
    "name": "Nota del lead",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -774,7 +774,7 @@
    }
   },
   {
-   "id": "62a47c3c-659d-4e85-a445-79f85707f898",
+   "id": "64b49f21-3df8-43f6-8e41-eef6a898bfc0",
    "name": "¿Se envía?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -792,7 +792,7 @@
      },
      "conditions": [
       {
-       "id": "43ed6517-388d-46e4-aa2b-318747da80ad",
+       "id": "1a511cf7-0eb8-4b37-a527-ca31829d50c8",
        "leftValue": "={{ $('Preparar lead').first().json.enviar }}",
        "rightValue": "",
        "operator": {
@@ -809,7 +809,7 @@
    }
   },
   {
-   "id": "8e71d83f-bff3-44af-98aa-3b57b0b529fa",
+   "id": "13892b03-85e1-4b81-9960-41dba90044ba",
    "name": "¿Ventana de 24 h abierta?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -827,7 +827,7 @@
      },
      "conditions": [
       {
-       "id": "aca7ed7f-59e0-4f22-88e6-e6d31a363949",
+       "id": "37e38f70-ce74-4b7a-9f43-01148d800bfb",
        "leftValue": "={{ $('Conversación').first().json.can_reply === true }}",
        "rightValue": "",
        "operator": {
@@ -844,7 +844,7 @@
    }
   },
   {
-   "id": "736c9e09-482f-4f1e-bb23-a6100f1f2c74",
+   "id": "f2289dfe-7a4f-4296-8ee1-337062515140",
    "name": "Plantilla de bienvenida",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -876,7 +876,7 @@
    }
   },
   {
-   "id": "6f28b4e4-66bc-49b3-96fd-64b954aa6ea9",
+   "id": "ce86babb-e329-49f3-b05b-b233e22f42ee",
    "name": "Mensaje libre",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -908,7 +908,7 @@
    }
   },
   {
-   "id": "22772a4b-dfbb-4df6-af8a-1c94f49b62ec",
+   "id": "8fd440d5-cf56-4d0a-8ee1-5f1e53127ccb",
    "name": "Esperar estado del envío",
    "webhookId": "0f3f6b0a-2c1d-4a77-9a39-6b7f3e9d1c20",
    "type": "n8n-nodes-base.wait",
@@ -923,7 +923,7 @@
    }
   },
   {
-   "id": "003d5a5f-282b-4f7d-9be3-addef1c295d8",
+   "id": "8a13ad2c-c0b4-4ba2-b3a6-ddc04da0c879",
    "name": "Estado del envío",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -952,7 +952,7 @@
    }
   },
   {
-   "id": "32a282be-fed2-4091-ad0f-26c0884264d7",
+   "id": "28284e5f-e3c2-4f48-9993-5bd10fb98595",
    "name": "Resultado del envío",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -961,11 +961,11 @@
     160
    ],
    "parameters": {
-    "jsCode": "\n// ¿Ha llegado el WhatsApp? Se busca el último mensaje saliente no privado.\nconst msgs = ($input.first().json.payload || []).filter((m) => m.message_type === 1 && !m.private);\nconst m = msgs.sort((a, b) => (b.created_at || 0) - (a.created_at || 0))[0];\nconst fallido = !m || m.status === 'failed';\nconst error = m && m.content_attributes ? (m.content_attributes.external_error || '') : '';\nreturn [{ json: { fallido, error: fallido ? (error || 'el envío no se ha podido confirmar') : '' } }];\n"
+    "jsCode": "\n// ¿Ha llegado el WhatsApp? Se busca el último mensaje saliente no privado.\nconst msgs = ($input.first().json.payload || []).filter((m) => m.message_type === 1 && !m.private);\nconst m = msgs.sort((a, b) => (b.created_at || 0) - (a.created_at || 0))[0];\nconst fallido = !m || m.status === 'failed';\nconst error = m && m.content_attributes ? (m.content_attributes.external_error || '') : '';\n// 131049/131050: Meta frena los mensajes de marketing a ese usuario. El teléfono\n// está bien: no se marca para revisar, sino para que le llame una persona.\nconst limitado_meta = fallido && /131049|131050/.test(error);\nreturn [{ json: { fallido, limitado_meta, error: fallido ? (error || 'el envío no se ha podido confirmar') : '' } }];\n"
    }
   },
   {
-   "id": "00b79666-9907-463a-ba92-5c8dcd237bb3",
+   "id": "c6610513-5f7e-4295-a437-8be49c8c9278",
    "name": "¿Envío fallido?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -983,7 +983,7 @@
      },
      "conditions": [
       {
-       "id": "572f6834-284b-4c70-bd3d-53b46cf0d52d",
+       "id": "27ff470b-de8e-4f96-a0c4-3667e196bbd6",
        "leftValue": "={{ $json.fallido }}",
        "rightValue": "",
        "operator": {
@@ -1000,7 +1000,7 @@
    }
   },
   {
-   "id": "96fa3901-6b42-492e-9864-840111e245a7",
+   "id": "36a6f9af-ce09-4a94-a1c2-e9ac49b48406",
    "name": "Marcar revisar teléfono",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1028,11 +1028,11 @@
     "options": {},
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({ labels: [...new Set($('Conversación').first().json.labels.concat(['revisar_telefono']))] }) }}"
+    "jsonBody": "={{ JSON.stringify({ labels: [...new Set($('Conversación').first().json.labels.concat([(() => { try { return $('Resultado del envío').first().json.limitado_meta; } catch (e) { return false; } })() ? 'intervenir' : 'revisar_telefono']))] }) }}"
    }
   },
   {
-   "id": "bba99dd0-dae5-4c01-94c7-5cefd256d9d4",
+   "id": "16b78315-0bc5-4c98-810f-f6ca1f1811a7",
    "name": "Nota a revisar",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1060,11 +1060,11 @@
     "options": {},
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({ message_type: 'outgoing', private: true, content: '⚠️ **LEAD A REVISAR**\\n' + ($('Preparar lead').first().json.enviar ? ('No se ha podido entregar el WhatsApp de bienvenida: ' + $('Resultado del envío').first().json.error) : 'No se ha enviado el WhatsApp de bienvenida porque el teléfono que dio el portal no parece válido.') + '\\n\\nTeléfono del portal: ' + ($('Preparar lead').first().json.tel_original || '(ninguno)') + '\\nNúmero usado: +' + $('Preparar lead').first().json.telefono + '\\n\\nQué hacer: corrige el teléfono del contacto o llama al cliente.' }) }}"
+    "jsonBody": "={{ JSON.stringify({ message_type: 'outgoing', private: true, content: ((() => { try { return $('Resultado del envío').first().json.limitado_meta; } catch (e) { return false; } })() ? '⚠️ **LLAMAR AL CLIENTE**\\nMeta no ha entregado la bienvenida porque limita los mensajes de marketing que recibe este usuario (' + $('Resultado del envío').first().json.error.slice(0, 120) + '). El teléfono es correcto: llámale o espera a que escriba él.\\n\\nTeléfono: +' + $('Preparar lead').first().json.telefono : '⚠️ **LEAD A REVISAR**\\n' + ($('Preparar lead').first().json.enviar ? ('No se ha podido entregar el WhatsApp de bienvenida: ' + $('Resultado del envío').first().json.error) : 'No se ha enviado el WhatsApp de bienvenida porque el teléfono que dio el portal no parece válido.') + '\\n\\nTeléfono del portal: ' + ($('Preparar lead').first().json.tel_original || '(ninguno)') + '\\nNúmero usado: +' + $('Preparar lead').first().json.telefono + '\\n\\nQué hacer: corrige el teléfono del contacto o llama al cliente.') }) }}"
    }
   },
   {
-   "id": "5baf0afe-5971-4aef-85ad-f336f432b1f6",
+   "id": "e9855a79-0172-4207-8688-ba4f048f83c1",
    "name": "Guardar lead",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -1094,7 +1094,7 @@
       "AgenteNombre": "={{ $('Preparar lead').first().json.comercial_nombre || 'Sin asignar' }}",
       "ConversacionId": "={{ $('Conversación').first().json.conversacion_id }}",
       "FechaLead": "={{ $('Preparar lead').first().json.fecha }}",
-      "EstadoEnvio": "={{ !$('Preparar lead').first().json.enviar ? 'telefono_dudoso' : ((() => { try { return $('Resultado del envío').first().json.fallido ? 'fallido' : 'enviado'; } catch (e) { return 'desconocido'; } })()) }}",
+      "EstadoEnvio": "={{ !$('Preparar lead').first().json.enviar ? 'telefono_dudoso' : ((() => { try { const r = $('Resultado del envío').first().json; return r.limitado_meta ? 'bloqueado_meta' : r.fallido ? 'fallido' : 'enviado'; } catch (e) { return 'desconocido'; } })()) }}",
       "MensajeLead": "={{ $('Preparar lead').first().json.mensaje }}"
      },
      "matchingColumns": [],
@@ -1237,7 +1237,7 @@
    }
   },
   {
-   "id": "5689e6f0-14e8-449a-858f-c01ddc986088",
+   "id": "b99643ee-0168-4046-9f31-081c86e19ca8",
    "name": "¿Guardar en memoria?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -1255,7 +1255,7 @@
      },
      "conditions": [
       {
-       "id": "1a2ee3a4-c37f-43d7-a4bd-fa3279c6857a",
+       "id": "eee0bda4-efe6-4b16-8fdf-d998d0ffdbd6",
        "leftValue": "={{ $('Preparar lead').first().json.enviar && (() => { try { return !$('Resultado del envío').first().json.fallido; } catch (e) { return false; } })() }}",
        "rightValue": "",
        "operator": {
@@ -1272,7 +1272,7 @@
    }
   },
   {
-   "id": "884c466d-172b-4501-a6d5-e70579fa41cf",
+   "id": "03e67672-1a10-4ace-a6fb-c1e1e69ede24",
    "name": "Guardar en memoria",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -1332,7 +1332,7 @@
    }
   },
   {
-   "id": "6065ba73-db23-4235-96b7-1c6dc377c05e",
+   "id": "055af75e-a868-4335-b090-0e39495d98d4",
    "name": "Siguiente lead",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,

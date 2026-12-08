@@ -1,4 +1,4 @@
-# Inmobros: asistente IA de WhatsApp (n8n + Chatwoot)
+# Inmobros: asistentes IA de WhatsApp y teléfono (n8n + Chatwoot + Retell)
 
 Implementación de la cláusula 1 del *Acuerdo de servicios de IA* con Inmobros,
 tomando como modelo el desarrollo de DCano.
@@ -6,9 +6,10 @@ tomando como modelo el desarrollo de DCano.
 - n8n: `https://n8n-inmobros.serversvisionarius.com`
 - Chatwoot: `https://panel-inmobros.serversvisionarius.com` (cuenta 1, bandeja de WhatsApp = inbox **1**)
 
-> **Estado a 3-12-2026: todo construido y DESACTIVADO.** Además, los tres
-> workflows que envían mensajes tienen `MODO_PRUEBA = true` con la lista de
-> teléfonos vacía. Mientras siga así, nadie recibe nada.
+> **Estado a 8-12-2026: PUBLICADO EN MODO PRUEBA.** Captación, asistente,
+> seguimiento y memoria están publicados, pero con `MODO_PRUEBA = true`: solo
+> escriben y responden al teléfono de pruebas **34608563923**. Los clientes reales
+> no reciben nada. Para pasar a producción, ver §7.
 
 Las copias de este directorio llevan los secretos sustituidos por marcadores
 (`__CHATWOOT_API_ACCESS_TOKEN__`, `__INMOVILLA_TOKEN__`…). **No se pueden importar tal
@@ -47,10 +48,10 @@ cual:** la versión buena es la que está en n8n.
 
 | ID | Nombre | Estado | Qué hace |
 |---|---|---|---|
-| `U5VaJ5KLcyGsj9s2` | EnviarPlantillaNuevosLeadsInmovilla | off | Captación de leads de portales (§3.1) |
-| `xgwuZP2wIagQhbgb` | AsistenteWhatsapp | off | El asistente IA (§3.2) |
-| `RRoEt9KDqneZJWvY` | Seguimiento leads sin respuesta | off | Recordatorios a quien no contesta (§3.3) |
-| `GezG2df74AaclU6o` | InsertarPostgressMensajesHumanos | off | Guarda en la memoria de la IA lo que escribe el equipo desde el panel y lo que escribe el cliente con la IA apagada |
+| `U5VaJ5KLcyGsj9s2` | EnviarPlantillaNuevosLeadsInmovilla | publicado (prueba) | Captación de leads de portales (§3.1) |
+| `xgwuZP2wIagQhbgb` | AsistenteWhatsapp | publicado (prueba) | El asistente IA (§3.2) |
+| `RRoEt9KDqneZJWvY` | Seguimiento leads sin respuesta | publicado (prueba) | Recordatorios a quien no contesta (§3.3) |
+| `GezG2df74AaclU6o` | InsertarPostgressMensajesHumanos | publicado | Guarda en la memoria de la IA lo que escribe el equipo desde el panel y lo que escribe el cliente con la IA apagada |
 | `MbcCRP41S1pHjApt` | Etiquetar_conversacion | publicado* | Herramienta `actualizar_ficha_lead` |
 | `qlVERR7yNPRcBtQ1` | Consultar_Inmueble | publicado* | Herramienta `consultar_inmueble` |
 | `U1CmFsOEPppHczD9` | Aviso_Interno | publicado* | Herramienta `aviso_equipo` |
@@ -270,31 +271,106 @@ Plantillas de mensajes, o la bandeja de WhatsApp en Chatwoot cuando las sincroni
 
 ---
 
-## 7. Puesta en marcha (en este orden)
+## 7. Pruebas y puesta en marcha
 
-1. **Credencial de OpenAI** en n8n. Asignarla a los nodos «Modelo OpenAI» y
-   «Transcribir audio» de AsistenteWhatsapp.
-2. **Plantillas de Meta** (§6) aprobadas: las 7 de DCano y `aviso_intervencion`. Ya están creadas y pendientes de revisión.
+### Hecho (7 y 8-12-2026)
+
+| Prueba | Resultado |
+|---|---|
+| Plantillas de Meta | Las 8 están **aprobadas**; `aviso_intervencion` sigue en Utilidad |
+| Conexión con Inmovilla | OK: la sincronización horaria trae 426 inmuebles. La API de leads responde, pero da **0 leads en 30 días** (ver §9) |
+| Captación con lead simulado (`LEAD_PRUEBA`) | Circuito completo OK: inmueble y comercial de Inmovilla, contacto y conversación, etiquetas, ficha, nota y alta del comercial. La bienvenida de **marketing** la bloqueó Meta (error **131049**, ver §9) |
+| Aviso interno (`aviso_intervencion`) | Enviado y aceptado por Meta al teléfono de pruebas, con el botón que abre la conversación |
+| Asistente de WhatsApp | Con la credencial «OpenAI Inmobros» responde bien a un mensaje simulado: usa la ficha real, se presenta como IA y pregunta. No se entregó porque la ventana de 24 h estaba cerrada (correcto) |
+| Asistente telefónico (n8n) | Llamada simulada con eventos de Retell: contexto del cliente, consulta de inmueble, ficha, aviso al equipo y nota de fin de llamada con transcripción y audio adjunto |
+
+### Ajustes de prueba que hay que quitar antes de producción
+
+1. `MODO_PRUEBA = false` en captación (nodo Configuracion), asistente (nodo Filtro de entrada) y seguimiento (nodo Configuracion).
+2. `LEAD_PRUEBA = null` en el nodo Configuracion de la captación. Si no se quita, deja de tener efecto al desactivar el modo prueba, pero mejor quitarlo.
+3. Borrar la fila «Pruebas Visionarius» (34608563923) de `ComercialesInmobros`. Mientras exista, ese teléfono recibe todos los avisos.
+
+### Puesta en marcha
+
+1. ~~Credencial de OpenAI~~: hecho, «OpenAI Inmobros».
+2. ~~Plantillas de Meta aprobadas~~: hecho.
 3. **Comerciales** en la tabla `ComercialesInmobros`:
-   - `keyagente`: la captación da de alta sola a los agentes que encuentra en los
-     leads, o se puede rellenar a mano;
+   - `keyagente`: la captación da de alta sola a los agentes que encuentra en los leads, o se puede rellenar a mano;
    - `telefono_whatsapp`;
    - `chatwoot_agent_id`, para asignarles las conversaciones;
    - `recibe_todos = true` para dirección.
-4. **Preguntas y criterios de cualificación** validados por Inmobros. Se cambian en el prompt §6 y se copian
-   al *system message* del nodo «Agente Inmobros».
-5. **Prueba con teléfonos propios**:
-   1. poner los teléfonos (formato `34600111222`) en `TELEFONOS_PRUEBA` de los
-      tres workflows: captación (nodo Configuracion), asistente (nodo Filtro de entrada) y seguimiento (nodo
-      Configuracion);
-   2. publicar InsertarPostgressMensajesHumanos, AsistenteWhatsapp y EnviarPlantillaNuevosLeadsInmovilla;
-   3. hacer una solicitud de prueba desde un portal, contestar, pedir visita, pedir hablar con alguien…
-6. **Producción**: `MODO_PRUEBA = false` en los tres workflows y publicar también el Seguimiento.
+4. **Preguntas y criterios de cualificación** validados por Inmobros. Se cambian en
+   los prompts (§6 en los dos) y se vuelven a desplegar.
+5. **Origen de los leads de portales** resuelto (§9).
+6. **Producción**: quitar los ajustes de prueba de arriba.
 
-## 8. Pendiente
+---
+
+## 8. Asistente telefónico (Retell AI)
+
+Contrato: *«asistente telefónico con voz natural que atiende las llamadas mediante
+la redirección del teléfono fijo de EL CLIENTE a la línea de IA»*. La línea de IA es
+**+34 949 174 032**, la misma del WhatsApp, y es un número de Twilio. La activación por
+franjas la controla Inmobros con el desvío de su fijo: si lo activa, atiende la IA;
+si lo quita, nadie.
+
+```
+Llamada → Twilio (+34 949 174 032) → SIP trunk → Retell AI (voz, gpt-4.1, prompt)
+   ├─ al descolgar  → n8n AsistenteTelefonico_Contexto     (quién llama: nombre, lead, comercial, ficha)
+   ├─ durante       → n8n AsistenteTelefonico_Herramientas (consultar_inmueble, actualizar_ficha_lead, aviso_equipo)
+   └─ al colgar     → n8n AsistenteTelefonico_FinLlamada    (nota en Chatwoot con resumen + transcripción + audio)
+```
+
+Todo queda en la **misma conversación de WhatsApp** del cliente en Chatwoot: el
+panel ve la llamada y la IA de WhatsApp la recuerda, porque el resumen se guarda en
+su memoria.
+
+| ID | Workflow | Estado | Qué hace |
+|---|---|---|---|
+| `97Y5xR5AmixZDP46` | Conversacion_por_telefono | publicado | Subworkflow: localiza o crea el contacto y la conversación de WhatsApp de un teléfono |
+| `XIWv954lWDSUqxwS` | AsistenteTelefonico_Herramientas | publicado | `/webhook/inmobros-voz-herramientas-7e3a91c4`: reutiliza Consultar_Inmueble, Etiquetar_conversacion y Aviso_Interno |
+| `VdgPSyr0kRqun5kX` | AsistenteTelefonico_Contexto | publicado | `/webhook/inmobros-voz-contexto-2b6f80d1`: webhook de llamada entrante de Retell; devuelve `saludo`, `nombre_cliente`, `telefono_cliente`, `contexto_cliente` y `fecha_hora` |
+| `SXO9bS0rgseBuo8w` | AsistenteTelefonico_FinLlamada | publicado | `/webhook/inmobros-voz-fin-llamada-9d4c17a5`: evento `call_analyzed`; deja la nota, etiqueta `llamada_ia` y guarda el resumen en memoria |
+
+- **Prompt:** `prompts/asistente_telefono_v1.md`. Es la misma estructura que el de
+  WhatsApp, adaptada a voz: frases cortas, números dichos en voz alta, referencias
+  deletreadas y cierre con `end_call`.
+- **Saludo** (cumple el deber de información): «{{saludo}}, has llamado a Inmobros.
+  Soy la asistente virtual de la inmobiliaria, una inteligencia artificial. ¿En qué
+  puedo ayudarte?».
+- **Configuración del agente:** `retell/agente_inmobros.json` (LLM, herramientas,
+  agente con `es-ES`, análisis posterior y número).
+
+**Falta para activarlo** (solo se puede hacer con las claves):
+1. **Retell:** API key de la cuenta de Retell de Inmobros. Con ella:
+   - crear el LLM y el agente de `retell/agente_inmobros.json`;
+   - elegir una voz femenina de España con `GET /list-voices`.
+2. **Twilio** (Account SID y Auth Token):
+   - crear un *Elastic SIP Trunk* con *Origination URI* `sip:sip.retellai.com`;
+   - asociarle el número +34 949 174 032. El WhatsApp no se ve afectado.
+3. **Importar el número en Retell** (`POST /import-phone-number`):
+   - `termination_uri` = dominio del trunk;
+   - `inbound_agents` = el agente;
+   - `inbound_webhook_url` = el webhook de contexto.
+4. Llamar al número de prueba y, cuando funcione, que Inmobros active el desvío de su fijo.
+
+Las claves se pueden dar de alta como *network secrets* del entorno «Prueba
+(Inmobros)» de Claude Code, para los hosts `api.retellai.com`, `api.twilio.com` y
+`trunking.twilio.com`. También se puede hacer a mano desde los paneles de Retell
+y Twilio con los mismos datos.
+
+## 9. Pendiente
 
 | Quién | Qué |
 |---|---|
-| Inmobros | Preguntas y criterios de cualificación (§6 del prompt); teléfonos de WhatsApp de los comerciales y quién recibe todos los avisos |
-| Visionarius | Credencial de OpenAI; vigilar la aprobación de las plantillas en Meta; usuarios de Chatwoot para los comerciales |
-| Más adelante | Asistente telefónico (falta elegir la plataforma); avisos por email (no hay credencial SMTP/Gmail en n8n; hoy los avisos van por WhatsApp y nota en el panel) |
+| Inmobros | Preguntas y criterios de cualificación; teléfonos de WhatsApp de los comerciales y quién recibe todos los avisos; **cómo le llegan los leads de los portales** (Inmovilla no ha registrado ninguno en 30 días: ¿llegan por correo?) |
+| Visionarius | Claves de Retell y Twilio para el asistente telefónico (§8); usuarios de Chatwoot para los comerciales; decidir si se crean versiones de **utilidad** de las bienvenidas (abajo) |
+| Más adelante | Avisos por email (no hay credencial SMTP/Gmail en n8n; hoy los avisos van por WhatsApp y nota en el panel) |
+
+**Error 131049 en las bienvenidas.** Meta limita cuántos mensajes de *marketing*
+recibe cada usuario, y las plantillas copiadas de DCano son de marketing. En la
+prueba bloqueó la bienvenida. Ahora la captación lo detecta: no marca
+«revisar_telefono», sino «intervenir», con una nota de «LLAMAR AL CLIENTE». La
+solución de fondo sería crear `bienvenida_lead_compra_utilidad` y
+`bienvenida_lead_alquiler_utilidad` (categoría Utilidad, que no tiene ese límite) y
+usarlas cuando falle la de marketing. Está pendiente de que se apruebe crearlas.
