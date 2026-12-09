@@ -9,8 +9,8 @@ tomando como modelo el desarrollo de DCano.
 > **Estado a 8-12-2026: PUBLICADO EN MODO PRUEBA.** Captación, asistente,
 > seguimiento y memoria están publicados, pero con `MODO_PRUEBA = true`: solo
 > escriben y responden al teléfono de pruebas **34608563923**. Captación y asistente
-> también atienden a David, de Inmobros (**34623533072**), que prueba como si fuera un
-> lead (§7). Los clientes reales no reciben nada. Para pasar a producción, ver §7.
+> también atienden a David (**34623533072**) y a Mayte (**34604806226**), de Inmobros, que
+> prueban como si fueran leads (§7). Los clientes reales no reciben nada. Para pasar a producción, ver §7.
 >
 > **Las dos asistentes se llaman Lucía** (9-12-2026). En el teléfono dice «soy Lucía, ía de
 > Inmobros», con la misma voz y los mismos ajustes que Blue (§8). En WhatsApp se presenta
@@ -114,6 +114,11 @@ Se ejecuta cada 10 minutos, solo entre las 9:00 y las 21:00 (hora de Madrid).
    4. asigna la conversación al comercial (si tiene usuario de Chatwoot) y deja una nota privada con el mensaje del lead;
    5. envía la bienvenida: mensaje libre si la ventana de 24 h está abierta y, si no, la plantilla
       `bienvenida_lead_alquiler` (inmuebles en alquiler) o `bienvenida_lead_compra` (todo lo demás).
+      En `{{2}}` va el **enlace del anuncio**. Inmovilla da la URL de cada portal en
+      `propiedades/?extrainfo` (`publishinfo.<portal>.publication_url`; nodo «Portales del
+      inmueble»). Se usa la del portal por el que llegó el lead y, si ese no la tiene, la de
+      otro (primero Idealista, luego Fotocasa…). Solo si no hay ninguna va el texto «título
+      (ref. …)». El enlace también sale en la nota del lead.
       Al publicar la captación, el script mira en Meta si ya están aprobadas
       `bienvenida_lucia_alquiler` y `bienvenida_lucia_compra` (§6): si lo están, usa esas; si
       no, las antiguas. Hay que volver a publicarla cuando Meta las apruebe. El mensaje libre
@@ -484,10 +489,21 @@ Su WhatsApp Business contestó solo con su mensaje automático de horario. La IA
 respondió, que es lo correcto; de ahí sale la regla de respuestas automáticas (§3.2).
 Los avisos que genere van al teléfono de pruebas (34608563923).
 
+### Prueba con Mayte, de Inmobros (9-12-2026)
+
+Mayte (34604806226) hace de lead del mismo piso, el BRO00381, desde Idealista. Es la
+primera bienvenida que lleva el **enlace del anuncio** en vez del título. La captación la
+procesó a las 16:00 (conversación 3) y WhatsApp la entregó:
+
+> Hola *Mayte*, soy la IA de Inmobros. Hemos recibido tu interés en la propiedad a la
+> venta: https://www.idealista.com/inmueble/113171082 *¿Quieres que organicemos una visita?*
+
+`LEAD_PRUEBA` admite ahora una lista de leads de prueba.
+
 ### Ajustes de prueba que hay que quitar antes de producción
 
 1. `MODO_PRUEBA = false` en captación (nodo Configuracion), asistente (nodo Filtro de entrada) y seguimiento (nodo Configuracion).
-2. `LEAD_PRUEBA = null` en el nodo Configuracion de la captación (hoy es el lead de David). Si no se quita, deja de tener efecto al desactivar el modo prueba, pero mejor quitarlo.
+2. `LEAD_PRUEBA = null` en el nodo Configuracion de la captación (hoy, los leads de David y Mayte). Si no se quita, deja de tener efecto al desactivar el modo prueba, pero mejor quitarlo.
 3. Borrar la fila «Pruebas Visionarius» (34608563923) de `ComercialesInmobros`. Mientras exista, ese teléfono recibe todos los avisos.
 
 ### Puesta en marcha
