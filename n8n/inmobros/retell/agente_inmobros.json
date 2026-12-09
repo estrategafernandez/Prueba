@@ -1,13 +1,13 @@
 {
  "agent_id": "agent_8669d2a64d43c231cd8d46a63d",
  "channel": "voice",
- "last_modification_timestamp": 1796776905183,
- "agent_name": "Inmobros · Asistente telefónico (flujo conversacional)",
+ "last_modification_timestamp": 1796779187325,
+ "agent_name": "Inmobros · Lucía · Asistente telefónico (flujo conversacional)",
  "version_description": "Asistente telefónico Inmobros",
  "response_engine": {
   "conversation_flow_id": "conversation_flow_7c317a2196c6",
   "type": "conversation-flow",
-  "version": 2
+  "version": 3
  },
  "webhook_url": "https://n8n-inmobros.serversvisionarius.com/webhook/inmobros-voz-fin-llamada-9d4c17a5",
  "language": "es-ES",
@@ -18,8 +18,8 @@
  },
  "opt_in_signed_url": false,
  "end_call_after_silence_ms": 60000,
- "version": 2,
- "base_version": 1,
+ "version": 3,
+ "base_version": 2,
  "assigned_tags": [],
  "is_published": true,
  "version_title": "Inmobros flujo Blue",

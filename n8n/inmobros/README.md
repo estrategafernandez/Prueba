@@ -11,6 +11,10 @@ tomando como modelo el desarrollo de DCano.
 > escriben y responden al teléfono de pruebas **34608563923**. Los clientes reales
 > no reciben nada. Para pasar a producción, ver §7.
 >
+> **Las dos asistentes se llaman Lucía** (9-12-2026). En el teléfono: «soy Lucía, la asistente
+> de inteligencia artificial de Inmobros». En WhatsApp: «Lucía, la IA de Inmobros». Las
+> plantillas de Meta ya aprobadas siguen diciendo «soy la IA de Inmobros».
+>
 > **El asistente telefónico (§8) sí está activo** en el +34 949 174 032 desde el 9-12-2026:
 > quien llame a ese número habla con la IA. Sus avisos van a quien esté en
 > `ComercialesInmobros`; hoy eso es solo el teléfono de pruebas.
@@ -421,8 +425,8 @@ su memoria.
 
 | Qué | ID | Notas |
 |---|---|---|
-| Agente | `agent_8669d2a64d43c231cd8d46a63d` | «Inmobros», **publicado: versión 2** (9-12-2026, con los arreglos del §7) |
-| Flujo conversacional | `conversation_flow_7c317a2196c6` | versión 2, publicada con el agente |
+| Agente | `agent_8669d2a64d43c231cd8d46a63d` | «Inmobros · Lucía», **publicado: versión 3** (9-12-2026: arreglos del §7 y nombre Lucía) |
+| Flujo conversacional | `conversation_flow_7c317a2196c6` | versión 3, publicada con el agente |
 | Voz | `custom_voice_d19504bd3c77f7c6ff637a88da` | «Marta - Inmobros» (ElevenLabs, castellano), `eleven_v4_turbo`, velocidad 1,1 |
 | Número | +34 949 174 032 | `inbound_agents` = el agente en `latest_published`; webhook de entrada = Contexto |
 | Agente provisional | `agent_40365324c4a5e5866b4e194d1d` | el que tenía el número antes; ya no se usa (no se ha borrado) |
@@ -438,7 +442,7 @@ Ajustes del agente, los mismos que en Blue:
 
 | Nodo | Qué hace |
 |---|---|
-| Bienvenida | «Buenos días / Buenas tardes / Buenas noches, soy la asistente de inteligencia artificial de Inmobros. ¿En qué puedo ayudarte?» (cumple el deber de información). Detecta la intención |
+| Bienvenida | «Buenos días / Buenas tardes / Buenas noches, soy Lucía, la asistente de inteligencia artificial de Inmobros. ¿En qué puedo ayudarte?» (cumple el deber de información). Detecta la intención |
 | Solicitud referencia | Si llama por un anuncio concreto, le pide la referencia |
 | Búsqueda por referencia | `Busqueda_referencia` → ficha del inmueble en tramos |
 | Su inmueble (ir y venir) | Le cuenta la ficha **un tramo por turno**, con una pregunta de cualificación en cada uno. Después, la visita (sin confirmarla) y el aviso |
@@ -508,17 +512,16 @@ El número usa `latest_published`, así que coge la versión nueva sin tocar nad
    texto. Hay que comprobar la voz, los tiempos de respuesta y que la nota llega a Chatwoot.
 2. **Dirección y horario de la oficina.** Hoy, si los preguntan, la asistente dice
    que se lo confirma un compañero y lo apunta en el aviso.
-3. Opcional: un **nombre propio** para la asistente (la de Blue es «Lola»).
-4. Opcional: mandar la ficha por WhatsApp durante la llamada. Blue no lo tiene en
+3. Opcional: mandar la ficha por WhatsApp durante la llamada. Blue no lo tiene en
    este flujo, y haría falta una plantilla con el enlace del inmueble.
-5. Que Inmobros active el desvío de su fijo cuando quiera que atienda la IA.
+4. Que Inmobros active el desvío de su fijo cuando quiera que atienda la IA.
 
 ## 9. Pendiente
 
 | Quién | Qué |
 |---|---|
 | Inmobros | Preguntas y criterios de cualificación; teléfonos de WhatsApp de los comerciales y quién recibe todos los avisos; **cómo le llegan los leads de los portales** (Inmovilla no ha registrado ninguno en 30 días: ¿llegan por correo?) |
-| Inmobros (teléfono) | **Recargar el saldo de Retell** (agotado el 9-12-2026: sin saldo no atiende); **dirección y horario de la oficina** para el asistente telefónico (hoy dice que se lo confirma un compañero); si quieren que la asistente tenga nombre propio (la de Blue es «Lola»); hacer una **llamada real de prueba** (§8) |
+| Inmobros (teléfono) | **Recargar el saldo de Retell** (agotado el 9-12-2026: sin saldo no atiende); **dirección y horario de la oficina** para el asistente telefónico (hoy dice que se lo confirma un compañero); hacer una **llamada real de prueba** (§8) |
 | Visionarius | Usuarios de Chatwoot para los comerciales; decidir si se crean versiones de **utilidad** de las bienvenidas (abajo) |
 | Más adelante | Avisos por email (no hay credencial SMTP/Gmail en n8n; hoy los avisos van por WhatsApp y nota en el panel) |
 
