@@ -140,9 +140,8 @@ La regla de Chatwoot «IA · Mensaje entrante → Asistente WhatsApp» manda cad
 4. Junta los mensajes seguidos: espera 20 s (Redis) y solo responde al último.
 5. Prepara el contexto del turno: datos del cliente, fecha, comercial, ficha del lead y
    avisos ya enviados al equipo (atributo `avisos_ia`). De cada inmueble por el que
-   preguntó va la **ficha completa** de la caché de Inmovilla: precios de venta,
-   alquiler y traspaso, zona y CP, metros, habitaciones, baños, planta, comunidad,
-   año, certificado, extras y descripción. Así contesta casi todo sin herramientas.
+   preguntó va la **ficha completa** de la caché de Inmovilla (§3.5) y la descripción
+   entera del anuncio. Así contesta casi todo sin herramientas.
 6. **Agente Inmobros** responde con estos elementos:
    - modelo OpenAI `gpt-5.1`, temperatura 0;
    - memoria en Postgres `n8n_chat_histories`, clave = teléfono, últimos 30 mensajes;
@@ -184,10 +183,55 @@ Cada envío deja una nota «SEGUIMIENTO N» en el panel y se guarda en la memori
 
 | Herramienta | Subworkflow | Qué hace |
 |---|---|---|
-| `consultar_inmueble` | Consultar_Inmueble | Busca por referencia (acepta «320» → `BRO00320`) o ID en `cache_inmuebles` y devuelve una ficha legible: precio, metros, habitaciones, zona, extras, certificado, disponibilidad, descripción |
+| `consultar_inmueble` | Consultar_Inmueble | Busca por referencia (acepta «320» → `BRO00320`) o ID en `cache_inmuebles` y devuelve la ficha completa (§3.5), con precio, zona y disponibilidad, y el anuncio entero |
 | `actualizar_ficha_lead` | Etiquetar_conversacion | Guarda la intención (etiqueta `int_*` y atributo), el estado (`conversando`/`no_cualifica`) y el resumen de `cualificacion`. Quita `nuevo_lead` |
 | `aviso_equipo` | Aviso_Interno | Tipos `cualificado`, `visita`, `propietario`, `devolver_llamada` e `intervenir`. Pone la etiqueta del tipo, guarda `comercial` y `disponibilidad_visita`, asigna la conversación al comercial, deja una nota con mención y envía la plantilla `aviso_intervencion` al comercial y a quien tenga `recibe_todos` |
 | `buscar_inmuebles` | Buscar_Inmuebles | Busca en la cartera disponible por operación, tipo, zona o calle, precio, dormitorios, baños y extras. Si no hay nada exacto, relaja filtros y lo dice. Para quien busca otra cosa, o cuando su inmueble ya no está disponible |
+
+### 3.5 Ficha completa del inmueble (9-12-2026)
+
+Los dos asistentes usan la misma ficha:
+- WhatsApp, en el contexto de cada turno y en `consultar_inmueble`;
+- el teléfono, en `Busqueda_referencia`.
+
+Sale de todos los campos que trae Inmovilla. Los códigos se traducen a texto con las
+tablas de Inmovilla (calefacción, orientación, vistas, suelos, carpintería, agua
+caliente, estado…). Incluye:
+
+| Apartado | Qué trae |
+|---|---|
+| Superficies | construidos, útiles, parcela, terraza, salón, cocina, patio, sótano, fachada |
+| Distribución | habitaciones, baños, aseos, baño en suite, tipo de cocina y si tiene electrodomésticos, despensa, lavadero, plantas |
+| Edificio y situación | planta, ascensor, exterior o interior, luminoso, orientación, vistas, accesible para movilidad reducida, céntrico, urbanización |
+| Estado y certificado | año, estado de conservación, certificado energético y emisiones (con valores) |
+| Calefacción y suministros | tipo de calefacción, agua caliente, aire acondicionado, gas natural, instalación eléctrica |
+| Calidades | suelos, carpintería interior, ventanas, fachada, techos, armarios, puerta blindada, alarma… |
+| Exterior y extras | garaje (incluido en el precio u opcional, y cuántas plazas), terraza, piscina, jardín, trastero… |
+| Gastos | comunidad con su periodo (al mes, al trimestre, al año) y opción a compra |
+| Cerca | colegios, supermercados, autobuses, tren, centro de salud, hospitales, parques, universidad… |
+| Descripción | el anuncio entero, sin la calle ni el número |
+
+**Lo que no se da nunca:**
+- la dirección exacta, el catastro ni las coordenadas;
+- la comisión, el precio neto para el propietario ni el número de llave;
+- las fechas de exclusiva ni quién lo captó.
+
+**Errores que corrige.** Antes se leían mal varios códigos de Inmovilla:
+- **garaje y parking:** el 2 significa «incluido en el precio» y el 1 «opcional». Antes solo
+  se reconocía el 1, así que casi todos los garajes incluidos no salían. El teléfono
+  además decía «2 plazas de garaje» cuando era «incluida»;
+- **exterior/interior:** 1 es todo exterior, 2 exterior y 3 interior;
+- **cocina y electrodomésticos:** pueden ser independiente, americana, con isla…, y equipada,
+  vacía o solo con muebles;
+- **comunidad:** se decía siempre «al mes», aunque en Inmovilla fuera trimestral o anual.
+
+Probado con el BRO00381 (el piso de la prueba de David), en WhatsApp y por teléfono.
+Contesta bien sobre:
+- calefacción, orientación y cocina (sin electrodomésticos);
+- despensa-lavadero, accesibilidad (salvaescaleras), comunidad, año y certificado;
+- si se puede volver a hacer de cuatro habitaciones.
+
+No da la calle, no dice «según la ficha» y no añade nada que no esté en Inmovilla.
 
 **Protecciones de `aviso_equipo`.** No dependen del prompt: están en n8n.
 - **Sin avisos repetidos.** Si llega el mismo tipo de aviso para la misma conversación
@@ -361,7 +405,7 @@ verdad y los datos reales de la cartera. Nada se ha enviado a nadie:
   borrado al terminar;
 - **teléfono:** el *playground* de Retell.
 
-**WhatsApp (30 situaciones):**
+**WhatsApp (32 situaciones):**
 - compra y alquiler básicos;
 - dirección y rebaja, inmueble no disponible, nota de voz con varias preguntas;
 - propietario, otra inmobiliaria, cliente en inglés y en francés;
@@ -373,6 +417,8 @@ verdad y los datos reales de la cartera. Nada se ha enviado a nadie:
 - botón «¡Me gustaría visitar el inmueble!» de las bienvenidas de Lucía (compra y alquiler);
 - respuesta automática de WhatsApp Business (sola, y seguida de un mensaje de la
   persona) y un «Gracias, me interesa» normal, que sí se contesta.
+- dudas detalladas de un inmueble con la ficha completa (BRO00381 y BRO00360: garaje
+  incluido, exterior, ventanas y suelos).
 
 | Fallo visto | Arreglo |
 |---|---|
@@ -405,6 +451,20 @@ se le dice al cliente ni lo que le llega al equipo.
 
 Las 4 últimas llamadas de la última ronda no se pudieron repetir porque se acabó el
 saldo de Retell. Ya habían salido bien en la ronda anterior.
+
+**Dudas sobre el inmueble por teléfono (9-12-2026, con saldo recargado):**
+- dos llamadas simuladas sobre el BRO00381 con muchas preguntas (calefacción, cocina,
+  garaje, accesibilidad, comunidad, cuatro habitaciones, año y certificado);
+- todas contestadas con datos de Inmovilla, y un único aviso al final;
+- fallo visto: pedía el nombre detrás de cada respuesta. Ahora lo pide una vez y, si el
+  cliente pregunta otra cosa, contesta y sigue; el nombre vuelve a salir solo antes del aviso.
+
+**Llamada de voz real: pendiente.** Desde este entorno no se puede hacer:
+- Retell no deja llamar del número a sí mismo;
+- el proxy no deja pasar el audio de una llamada web (WebSocket/WebRTC).
+
+Hay que llamar al +34 949 174 032 desde un móvil. Las últimas llamadas reales al
+número son de noviembre, con el agente provisional.
 
 **Pendiente en el teléfono: inglés.** Con el idioma del agente en `es-ES`, Retell hace
 que la IA siga en castellano aunque le hablen en inglés. Además, el reconocimiento de
@@ -478,8 +538,8 @@ su memoria.
 
 | Qué | ID | Notas |
 |---|---|---|
-| Agente | `agent_8669d2a64d43c231cd8d46a63d` | «Inmobros · Lucía», **publicado: versión 4** (9-12-2026: «soy Lucía, ía de Inmobros» y la voz de Blue) |
-| Flujo conversacional | `conversation_flow_7c317a2196c6` | versión 4, publicada con el agente |
+| Agente | `agent_8669d2a64d43c231cd8d46a63d` | «Inmobros · Lucía», **publicado: versión 5** (9-12-2026: ficha completa para dudas y el nombre se pide una sola vez; la 4 trajo «soy Lucía, ía de Inmobros» y la voz de Blue) |
+| Flujo conversacional | `conversation_flow_7c317a2196c6` | versión 5, publicada con el agente |
 | Voz | `custom_voice_a3be227ff910447f017c214298` | **La misma que Blue**: «Raquel - Young, Bright and Cheerful» (ElevenLabs), mismo modelo y velocidad 1,2. La anterior, «Marta - Inmobros» (`custom_voice_d19504bd3c77f7c6ff637a88da`), sigue en la cuenta sin usarse |
 | Número | +34 949 174 032 | `inbound_agents` = el agente en `latest_published`; webhook de entrada = Contexto |
 | Agente provisional | `agent_40365324c4a5e5866b4e194d1d` | el que tenía el número antes; ya no se usa (no se ha borrado) |
@@ -523,7 +583,8 @@ a `asistente_telefono_v1.md`, que era el primer borrador de un solo prompt.
 - **`Busqueda_referencia`**:
   - busca por las cifras de la referencia en la caché de Inmovilla («be erre o trescientos sesenta», «360», «PR 210»);
   - si coinciden varias, pregunta cuál;
-  - devuelve la ficha en tramos para voz: precios en palabras, sin la calle;
+  - devuelve la ficha en tramos para voz (precios en palabras, sin la calle) y, debajo, la ficha
+    completa (§3.5) y el anuncio entero para contestar cualquier duda;
   - avisa si el inmueble ya no está disponible.
 - **`Busqueda_caracteristicas`**:
   - recibe operación, tipo, pueblo o zona, precio máximo, dormitorios, baños y extras;
