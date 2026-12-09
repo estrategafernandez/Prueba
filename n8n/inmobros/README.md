@@ -10,6 +10,10 @@ tomando como modelo el desarrollo de DCano.
 > seguimiento y memoria están publicados, pero con `MODO_PRUEBA = true`: solo
 > escriben y responden al teléfono de pruebas **34608563923**. Los clientes reales
 > no reciben nada. Para pasar a producción, ver §7.
+>
+> **El asistente telefónico (§8) sí está activo** en el +34 949 174 032 desde el 9-12-2026:
+> quien llame a ese número habla con la IA. Sus avisos van a quien esté en
+> `ComercialesInmobros`; hoy eso es solo el teléfono de pruebas.
 
 Las copias de este directorio llevan los secretos sustituidos por marcadores
 (`__CHATWOOT_API_ACCESS_TOKEN__`, `__INMOVILLA_TOKEN__`…). **No se pueden importar tal
@@ -20,6 +24,8 @@ cual:** la versión buena es la que está en n8n.
 | `backup_2026-12-03/` | los 26 workflows tal y como estaban **antes** de tocarlos (copiados de DCano) |
 | `workflows/` | versión **nueva** de los 8 workflows creados o adaptados |
 | `prompts/asistente_whatsapp_v1.md` | prompt del asistente; es el *system message* del nodo «Agente Inmobros» |
+| `prompts/asistente_telefono_v2_flujo.md` | prompts del asistente telefónico: el global y el de cada nodo del flujo, con sus transiciones |
+| `retell/` | agente y flujo conversacional de Retell, exportados de la API (sin claves) |
 
 ---
 
@@ -283,6 +289,8 @@ Plantillas de mensajes, o la bandeja de WhatsApp en Chatwoot cuando las sincroni
 | Aviso interno (`aviso_intervencion`) | Enviado y aceptado por Meta al teléfono de pruebas, con el botón que abre la conversación |
 | Asistente de WhatsApp | Con la credencial «OpenAI Inmobros» responde bien a un mensaje simulado: usa la ficha real, se presenta como IA y pregunta. No se entregó porque la ventana de 24 h estaba cerrada (correcto) |
 | Asistente telefónico (n8n) | Llamada simulada con eventos de Retell: contexto del cliente, consulta de inmueble, ficha, aviso al equipo y nota de fin de llamada con transcripción y audio adjunto |
+| Herramientas de voz (9-12) | `Busqueda_referencia` con «BRO00360», «360» y «PR 210»; `Busqueda_caracteristicas` con búsquedas reales de compra y alquiler (relaja filtros si no hay nada); `Aviso_comercial` de punta a punta: aviso por WhatsApp al teléfono de pruebas, nota en Chatwoot y comercial asignado según el `keyagente` del inmueble |
+| Conversaciones de voz (9-12) | Simuladas por texto en el *playground* de Retell, con las herramientas reales y el aviso simulado: compra por referencia, alquiler por características, captación e inquilino con una avería urgente. Las cuatro hacen una pregunta por turno, no confirman visitas, no hacen resúmenes al cliente y siempre terminan con `Aviso_comercial` |
 
 ### Ajustes de prueba que hay que quitar antes de producción
 
@@ -310,14 +318,23 @@ Plantillas de mensajes, o la bandeja de WhatsApp en Chatwoot cuando las sincroni
 
 Contrato: *«asistente telefónico con voz natural que atiende las llamadas mediante
 la redirección del teléfono fijo de EL CLIENTE a la línea de IA»*. La línea de IA es
-**+34 949 174 032**, la misma del WhatsApp, y es un número de Twilio. La activación por
-franjas la controla Inmobros con el desvío de su fijo: si lo activa, atiende la IA;
-si lo quita, nadie.
+**+34 949 174 032**, la misma del WhatsApp. Es un número de Twilio y Inmobros ya lo
+tiene conectado a su cuenta de Retell. La activación por franjas la controla Inmobros
+con el desvío de su fijo: si lo activa, atiende la IA; si lo quita, nadie.
+
+**Está hecho igual que el asistente de Blue Inmobiliaria**:
+- un *conversation flow* de Retell (nodos con transiciones), no un único prompt;
+- gpt-4.1 en cascada con prioridad alta;
+- voz de ElevenLabs;
+- tres herramientas en n8n: `Busqueda_referencia`, `Busqueda_caracteristicas` y `Aviso_comercial`.
+
+Lo de Blue se ha adaptado a Inmobros y a Guadalajara: referencias tipo BRO00320, pueblos
+y zonas de la cartera, castellano neutro y preguntas de cualificación del contrato.
 
 ```
-Llamada → Twilio (+34 949 174 032) → SIP trunk → Retell AI (voz, gpt-4.1, prompt)
-   ├─ al descolgar  → n8n AsistenteTelefonico_Contexto     (quién llama: nombre, lead, comercial, ficha)
-   ├─ durante       → n8n AsistenteTelefonico_Herramientas (consultar_inmueble, actualizar_ficha_lead, aviso_equipo)
+Llamada → Twilio (+34 949 174 032) → Retell (agente «Inmobros», flujo conversacional)
+   ├─ al descolgar  → n8n AsistenteTelefonico_Contexto     (quién llama: nombre, lead, comercial, historial)
+   ├─ durante       → n8n AsistenteTelefonico_Herramientas (Busqueda_referencia, Busqueda_caracteristicas, Aviso_comercial)
    └─ al colgar     → n8n AsistenteTelefonico_FinLlamada    (nota en Chatwoot con resumen + transcripción + audio)
 ```
 
@@ -325,46 +342,108 @@ Todo queda en la **misma conversación de WhatsApp** del cliente en Chatwoot: el
 panel ve la llamada y la IA de WhatsApp la recuerda, porque el resumen se guarda en
 su memoria.
 
+### En Retell
+
+| Qué | ID | Notas |
+|---|---|---|
+| Agente | `agent_8669d2a64d43c231cd8d46a63d` | «Inmobros», **publicado (versión 1)** |
+| Flujo conversacional | `conversation_flow_7c317a2196c6` | versión 1, publicada con el agente |
+| Voz | `custom_voice_d19504bd3c77f7c6ff637a88da` | «Marta - Inmobros» (ElevenLabs, castellano), `eleven_v4_turbo`, velocidad 1,1 |
+| Número | +34 949 174 032 | `inbound_agents` = el agente en `latest_published`; webhook de entrada = Contexto |
+| Agente provisional | `agent_40365324c4a5e5866b4e194d1d` | el que tenía el número antes; ya no se usa (no se ha borrado) |
+
+Ajustes del agente, los mismos que en Blue:
+- idioma `es-ES` y zona `Europe/Madrid`;
+- *backchannel*, recordatorio a los 12 s (2 veces), sensibilidad a interrupciones 0,75 y cuelgue tras 60 s de silencio;
+- 71 palabras clave de la zona para el reconocimiento de voz;
+- pronunciación de «IA» e «Inmobros»;
+- 16 campos de análisis posterior: motivo, cualificación, disponibilidad, inmuebles mencionados…
+
+### El flujo
+
+| Nodo | Qué hace |
+|---|---|
+| Bienvenida | «Buenos días / Buenas tardes / Buenas noches, soy la asistente de inteligencia artificial de Inmobros. ¿En qué puedo ayudarte?» (cumple el deber de información). Detecta la intención |
+| Solicitud referencia | Si llama por un anuncio concreto, le pide la referencia |
+| Búsqueda por referencia | `Busqueda_referencia` → ficha del inmueble en tramos |
+| Su inmueble (ir y venir) | Le cuenta la ficha **un tramo por turno**, con una pregunta de cualificación en cada uno. Después, la visita (sin confirmarla) y el aviso |
+| Cualificación compra / alquiler / locales, naves, terrenos y negocios | Preguntas por operación. Compra: si necesita vender, financiación y plazo. Alquiler: cuántos viven, situación laboral y para cuándo. Otros: uso y plazo. Ofrece opciones de la cartera |
+| Búsqueda por características | `Busqueda_caracteristicas` → hasta 3 opciones (zona, dormitorios, precio). Si no hay nada, relaja filtros |
+| Captación | Propietarios que quieren vender o alquilar: qué es, plazo, si está publicado, cómo trabaja Inmobros y cuándo llamarle. Nunca da precios |
+| No comerciales | Inquilinos, propietarios, proveedores, bancos, otras inmobiliarias… Lo urgente (agua, gas, luz) va con `urgente = true` |
+| Aviso al comercial | `Aviso_comercial`, obligatorio en **todas** las llamadas, una sola vez |
+| Fin de llamada | Solo se llega desde el aviso: ninguna llamada termina sin avisar al equipo |
+
+Reglas principales:
+- una sola pregunta por turno;
+- nunca confirma visitas: «te llama un compañero para confirmártela»;
+- nunca da la dirección del inmueble ni precios de valoración;
+- nunca hace resúmenes al cliente;
+- se despide después del aviso y no cuelga mientras el cliente habla.
+
+Los textos completos están en `prompts/asistente_telefono_v2_flujo.md` y sustituyen
+a `asistente_telefono_v1.md`, que era el primer borrador de un solo prompt.
+
+### Herramientas (n8n `AsistenteTelefonico_Herramientas`)
+
+- **`Busqueda_referencia`**:
+  - busca por las cifras de la referencia en la caché de Inmovilla («be erre o trescientos sesenta», «360», «PR 210»);
+  - si coinciden varias, pregunta cuál;
+  - devuelve la ficha en tramos para voz: precios en palabras, sin la calle;
+  - avisa si el inmueble ya no está disponible.
+- **`Busqueda_caracteristicas`**:
+  - recibe operación, tipo, pueblo o zona, precio máximo, dormitorios, baños y extras;
+  - busca en la cartera disponible;
+  - si no hay nada, relaja filtros por niveles y lo dice.
+- **`Aviso_comercial`**:
+  - responde a Retell al instante, para que la IA se despida;
+  - después, en n8n: Conversacion_por_telefono → Etiquetar_conversacion → Aviso_Interno;
+  - Aviso_Interno manda la plantilla `aviso_intervencion` por WhatsApp al comercial del inmueble (`keyagente` en Inmovilla) o al del lead, y deja nota privada en Chatwoot;
+  - el tipo de aviso depende de la llamada: intervenir si es urgente, propietario si es captación, visita, cualificado o devolver llamada.
+
+El texto del cliente nunca llega al SQL: solo se insertan cifras o referencias saneadas.
+
+### Workflows
+
 | ID | Workflow | Estado | Qué hace |
 |---|---|---|---|
 | `97Y5xR5AmixZDP46` | Conversacion_por_telefono | publicado | Subworkflow: localiza o crea el contacto y la conversación de WhatsApp de un teléfono |
-| `XIWv954lWDSUqxwS` | AsistenteTelefonico_Herramientas | publicado | `/webhook/inmobros-voz-herramientas-7e3a91c4`: reutiliza Consultar_Inmueble, Etiquetar_conversacion y Aviso_Interno |
-| `VdgPSyr0kRqun5kX` | AsistenteTelefonico_Contexto | publicado | `/webhook/inmobros-voz-contexto-2b6f80d1`: webhook de llamada entrante de Retell; devuelve `saludo`, `nombre_cliente`, `telefono_cliente`, `contexto_cliente` y `fecha_hora` |
+| `XIWv954lWDSUqxwS` | AsistenteTelefonico_Herramientas | publicado | `/webhook/inmobros-voz-herramientas-7e3a91c4`: las tres herramientas de arriba |
+| `VdgPSyr0kRqun5kX` | AsistenteTelefonico_Contexto | publicado | `/webhook/inmobros-voz-contexto-2b6f80d1`: webhook de llamada entrante; devuelve `saludo`, `nombre_cliente`, `telefono_cliente`, `contexto_cliente` y `fecha_hora` en 2-3 s |
 | `SXO9bS0rgseBuo8w` | AsistenteTelefonico_FinLlamada | publicado | `/webhook/inmobros-voz-fin-llamada-9d4c17a5`: evento `call_analyzed`; deja la nota, etiqueta `llamada_ia` y guarda el resumen en memoria |
+| `U1CmFsOEPppHczD9` | Aviso_Interno | publicado | Ahora también busca el comercial por el `keyagente` del inmueble cuando el lead no tiene uno |
 
-- **Prompt:** `prompts/asistente_telefono_v1.md`. Es la misma estructura que el de
-  WhatsApp, adaptada a voz: frases cortas, números dichos en voz alta, referencias
-  deletreadas y cierre con `end_call`.
-- **Saludo** (cumple el deber de información): «{{saludo}}, has llamado a Inmobros.
-  Soy la asistente virtual de la inmobiliaria, una inteligencia artificial. ¿En qué
-  puedo ayudarte?».
-- **Configuración del agente:** `retell/agente_inmobros.json` (LLM, herramientas,
-  agente con `es-ES`, análisis posterior y número).
+### Cambiar el asistente
 
-**Falta para activarlo** (solo se puede hacer con las claves):
-1. **Retell:** API key de la cuenta de Retell de Inmobros. Con ella:
-   - crear el LLM y el agente de `retell/agente_inmobros.json`;
-   - elegir una voz femenina de España con `GET /list-voices`.
-2. **Twilio** (Account SID y Auth Token):
-   - crear un *Elastic SIP Trunk* con *Origination URI* `sip:sip.retellai.com`;
-   - asociarle el número +34 949 174 032. El WhatsApp no se ve afectado.
-3. **Importar el número en Retell** (`POST /import-phone-number`):
-   - `termination_uri` = dominio del trunk;
-   - `inbound_agents` = el agente;
-   - `inbound_webhook_url` = el webhook de contexto.
-4. Llamar al número de prueba y, cuando funcione, que Inmobros active el desvío de su fijo.
+Se puede editar en el panel de Retell: Agents → Inmobros. Una versión publicada es de solo
+lectura, así que se edita un borrador y se publica. Desde la API:
+- `POST /create-agent-version/{agent_id}` con `base_version` crea el borrador, también del flujo;
+- `PATCH /update-conversation-flow/...` y `/update-agent/...` lo cambian;
+- `POST /publish-agent-version/{agent_id}` con `version` lo publica. Retell retiró `/publish-agent` en julio de 2026.
 
-Las claves se pueden dar de alta como *network secrets* del entorno «Prueba
-(Inmobros)» de Claude Code, para los hosts `api.retellai.com`, `api.twilio.com` y
-`trunking.twilio.com`. También se puede hacer a mano desde los paneles de Retell
-y Twilio con los mismos datos.
+El número usa `latest_published`, así que coge la versión nueva sin tocar nada más.
+
+**Riesgo del webhook de entrada:** si n8n no responde, Retell reintenta 3 veces con
+10 s cada una y luego atiende sin contexto. En el peor caso, el cliente espera unos
+30 s antes de oír el saludo.
+
+**Falta:**
+1. Una **llamada real** al +34 949 174 032 desde un móvil. Las pruebas hechas son por
+   texto. Hay que comprobar la voz, los tiempos de respuesta y que la nota llega a Chatwoot.
+2. **Dirección y horario de la oficina.** Hoy, si los preguntan, la asistente dice
+   que se lo confirma un compañero y lo apunta en el aviso.
+3. Opcional: un **nombre propio** para la asistente (la de Blue es «Lola»).
+4. Opcional: mandar la ficha por WhatsApp durante la llamada. Blue no lo tiene en
+   este flujo, y haría falta una plantilla con el enlace del inmueble.
+5. Que Inmobros active el desvío de su fijo cuando quiera que atienda la IA.
 
 ## 9. Pendiente
 
 | Quién | Qué |
 |---|---|
 | Inmobros | Preguntas y criterios de cualificación; teléfonos de WhatsApp de los comerciales y quién recibe todos los avisos; **cómo le llegan los leads de los portales** (Inmovilla no ha registrado ninguno en 30 días: ¿llegan por correo?) |
-| Visionarius | Claves de Retell y Twilio para el asistente telefónico (§8); usuarios de Chatwoot para los comerciales; decidir si se crean versiones de **utilidad** de las bienvenidas (abajo) |
+| Inmobros (teléfono) | **Dirección y horario de la oficina** para el asistente telefónico (hoy dice que se lo confirma un compañero); si quieren que la asistente tenga nombre propio (la de Blue es «Lola»); hacer una **llamada real de prueba** (§8) |
+| Visionarius | Usuarios de Chatwoot para los comerciales; decidir si se crean versiones de **utilidad** de las bienvenidas (abajo) |
 | Más adelante | Avisos por email (no hay credencial SMTP/Gmail en n8n; hoy los avisos van por WhatsApp y nota en el panel) |
 
 **Error 131049 en las bienvenidas.** Meta limita cuántos mensajes de *marketing*

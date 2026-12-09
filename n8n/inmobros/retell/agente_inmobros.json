@@ -1,232 +1,234 @@
 {
- "1_create_retell_llm": {
-  "model": "gpt-4.1",
-  "model_config": {
-   "temperature": 0.2
+ "agent_id": "agent_8669d2a64d43c231cd8d46a63d",
+ "channel": "voice",
+ "last_modification_timestamp": 1796774549551,
+ "agent_name": "Inmobros · Asistente telefónico (flujo conversacional)",
+ "version_description": "Asistente telefónico Inmobros",
+ "response_engine": {
+  "conversation_flow_id": "conversation_flow_7c317a2196c6",
+  "type": "conversation-flow",
+  "version": 1
+ },
+ "webhook_url": "https://n8n-inmobros.serversvisionarius.com/webhook/inmobros-voz-fin-llamada-9d4c17a5",
+ "language": "es-ES",
+ "data_storage_setting": "everything",
+ "contact_memory_config": {
+  "enable_read": true,
+  "enable_update": false
+ },
+ "opt_in_signed_url": false,
+ "end_call_after_silence_ms": 60000,
+ "version": 1,
+ "base_version": 0,
+ "assigned_tags": [],
+ "is_published": true,
+ "version_title": "Inmobros flujo Blue",
+ "post_call_analysis_model": "gpt-4.1",
+ "pii_config": {
+  "categories": [],
+  "mode": "post_call"
+ },
+ "timezone": "Europe/Madrid",
+ "post_call_analysis_data": [
+  {
+   "description": "Nombre y apellidos de quien ha llamado, si los ha dado.",
+   "examples": [
+    "Antonio Ruiz Pérez"
+   ],
+   "name": "nombre_cliente",
+   "type": "string"
   },
-  "start_speaker": "agent",
-  "begin_message": "{{saludo}}, has llamado a Inmobros. Soy la asistente virtual de la inmobiliaria, una inteligencia artificial. ¿En qué puedo ayudarte?",
-  "general_prompt": "<contenido de prompts/asistente_telefono_v1.md>",
-  "general_tools": [
-   {
-    "type": "end_call",
-    "name": "end_call",
-    "description": "Cuelga la llamada cuando la conversación ha terminado y ya te has despedido."
-   },
-   {
-    "type": "custom",
-    "name": "consultar_inmueble",
-    "url": "https://n8n-inmobros.serversvisionarius.com/webhook/inmobros-voz-herramientas-7e3a91c4",
-    "method": "POST",
-    "timeout_ms": 20000,
-    "description": "Datos reales de un inmueble de Inmobros (precio, metros, habitaciones, zona, estado, extras) a partir de su referencia (BRO00320) o su ID de Inmovilla.",
-    "speak_during_execution": true,
-    "execution_message_type": "static_text",
-    "execution_message_description": "Un momento, que lo miro.",
-    "parameters": {
-     "type": "object",
-     "properties": {
-      "referencia": {
-       "type": "string",
-       "description": "Referencia del inmueble, por ejemplo BRO00320 o solo el número 320."
-      },
-      "id_inmueble": {
-       "type": "string",
-       "description": "ID numérico de Inmovilla, si lo hay."
-      }
-     }
-    }
-   },
-   {
-    "type": "custom",
-    "name": "actualizar_ficha_lead",
-    "url": "https://n8n-inmobros.serversvisionarius.com/webhook/inmobros-voz-herramientas-7e3a91c4",
-    "method": "POST",
-    "timeout_ms": 20000,
-    "description": "Guarda en la ficha del cliente su intención, su estado y el resumen de cualificación. Úsala en silencio cada vez que sepas algo nuevo.",
-    "speak_during_execution": false,
-    "parameters": {
-     "type": "object",
-     "properties": {
-      "intencion": {
-       "type": "string",
-       "enum": [
-        "compra",
-        "alquiler",
-        "local",
-        "terreno",
-        "propietario_venta",
-        "propietario_alquiler",
-        "otro"
-       ]
-      },
-      "estado": {
-       "type": "string",
-       "enum": [
-        "conversando",
-        "no_cualifica"
-       ]
-      },
-      "cualificacion": {
-       "type": "string",
-       "description": "Resumen breve de lo que ha respondido (presupuesto, plazo, financiación…), o el motivo si no cualifica."
-      },
-      "nombre": {
-       "type": "string",
-       "description": "Nombre del cliente, si lo ha dicho."
-      }
-     }
-    }
-   },
-   {
-    "type": "custom",
-    "name": "aviso_equipo",
-    "url": "https://n8n-inmobros.serversvisionarius.com/webhook/inmobros-voz-herramientas-7e3a91c4",
-    "method": "POST",
-    "timeout_ms": 30000,
-    "description": "Avisa al comercial asignado (y a dirección) por WhatsApp, deja nota en el panel y le asigna el cliente. Úsala una vez por motivo.",
-    "speak_during_execution": true,
-    "execution_message_type": "static_text",
-    "execution_message_description": "Perfecto, se lo dejo anotado ahora mismo.",
-    "parameters": {
-     "type": "object",
-     "required": [
-      "tipo",
-      "resumen"
-     ],
-     "properties": {
-      "tipo": {
-       "type": "string",
-       "enum": [
-        "cualificado",
-        "visita",
-        "propietario",
-        "devolver_llamada",
-        "intervenir"
-       ]
-      },
-      "resumen": {
-       "type": "string",
-       "description": "Resumen para alguien que no ha oído la llamada: quién es, qué inmueble, qué quiere, qué ha respondido y qué hay que hacer."
-      },
-      "nombre": {
-       "type": "string",
-       "description": "Nombre del cliente."
-      },
-      "referencia": {
-       "type": "string",
-       "description": "Referencia del inmueble, si la hay."
-      },
-      "disponibilidad": {
-       "type": "string",
-       "description": "Días y franjas que propone para la visita (solo tipo visita)."
-      }
-     }
-    }
-   }
-  ],
-  "default_dynamic_variables": {
-   "saludo": "Hola",
-   "nombre_cliente": "",
-   "telefono_cliente": "",
-   "contexto_cliente": "No consta información previa del cliente.",
-   "fecha_hora": ""
+  {
+   "description": "Si llamaba de parte de una empresa o un organismo (proveedor, banco, notaría, tasadora, administrador de fincas, otra inmobiliaria), el nombre de esa empresa. Vacío si llamaba por su cuenta. La locución grabada de un portal al descolgar no es una empresa.",
+   "name": "empresa_cliente",
+   "type": "string"
+  },
+  {
+   "choices": [
+    "compra",
+    "alquiler",
+    "traspaso",
+    "captacion",
+    "gestion",
+    "otro"
+   ],
+   "description": "Para qué llamaba. compra = quiere comprar un inmueble; alquiler = busca alquilar uno para él (NO un inquilino que ya vive en uno nuestro, ni un propietario que quiere alquilar el suyo); traspaso = pregunta por un negocio en traspaso; captacion = quiere vender o poner en alquiler su inmueble con nosotros, o pide una valoración; gestion = inquilino o propietario que ya lleva sus cosas con nosotros; otro = cualquier otra llamada no comercial (proveedor, banco, otra inmobiliaria, spam).",
+   "name": "motivo",
+   "type": "enum"
+  },
+  {
+   "description": "Qué tipo de inmueble busca u ofrece (piso, chalet, local, nave, terreno, garaje, negocio...). Vacío si no aplica.",
+   "name": "tipo_inmueble",
+   "type": "string"
+  },
+  {
+   "description": "Referencia del inmueble por el que llamaba, si la hubo (por ejemplo BRO00360).",
+   "name": "referencia_inmueble",
+   "type": "string"
+  },
+  {
+   "description": "Si se hicieron las preguntas del camino que tocaba (compra: si necesita vender, financiación y plazo; alquiler: cuántos viven, situación laboral y para cuándo; locales y terrenos: uso y plazo; captación: qué quiere hacer, qué inmueble y plazo). false en las llamadas no comerciales.",
+   "name": "lead_cualificado",
+   "type": "boolean"
+  },
+  {
+   "description": "Qué queda por hacer: a qué tiene que responder el comercial cuando llame.",
+   "name": "pendiente",
+   "type": "string"
+  },
+  {
+   "description": "Pueblos o zonas donde busca, o si está abierto a cualquiera. Vacío si no lo dijo.",
+   "name": "zona_buscada",
+   "type": "string"
+  },
+  {
+   "description": "Presupuesto que ha dicho, tal cual. Vacío si no lo dijo.",
+   "name": "presupuesto",
+   "type": "string"
+  },
+  {
+   "description": "Cuántos dormitorios necesita. Vacío si no lo dijo.",
+   "name": "dormitorios",
+   "type": "string"
+  },
+  {
+   "description": "Si necesita vender algo antes de comprar: sí, no, o vacío si no lo dijo.",
+   "name": "necesita_vender",
+   "type": "string"
+  },
+  {
+   "description": "Hipoteca (y si la tiene estudiada), ahorros, o vacío si no lo dijo.",
+   "name": "financiacion",
+   "type": "string"
+  },
+  {
+   "description": "Sólo en alquiler: situación laboral de quien(es) vaya(n) a firmar, con sus palabras. Vacío si no lo dijo.",
+   "name": "situacion_laboral",
+   "type": "string"
+  },
+  {
+   "description": "Para cuándo lo necesita o quiere comprar, con sus palabras. Vacío si no lo dijo.",
+   "name": "fecha_entrada",
+   "type": "string"
+  },
+  {
+   "description": "Qué días y franja dio para visitar o para que le llamen. Vacío si no dio.",
+   "name": "disponibilidad",
+   "type": "string"
+  },
+  {
+   "description": "Referencias o zonas de los inmuebles que se le han enseñado o comentado en la llamada.",
+   "name": "inmuebles_mencionados",
+   "type": "string"
   }
- },
- "2_create_agent": {
-  "agent_name": "Inmobros · Asistente telefónico",
-  "response_engine": {
-   "type": "retell-llm",
-   "llm_id": "<llm_id que devuelve create-retell-llm>"
+ ],
+ "voice_id": "custom_voice_d19504bd3c77f7c6ff637a88da",
+ "voice_model": "eleven_v4_turbo",
+ "voice_temperature": 1,
+ "voice_speed": 1.1,
+ "enable_colloquial_model": false,
+ "volume": 1,
+ "enable_backchannel": true,
+ "backchannel_frequency": 0.5,
+ "backchannel_words": [
+  "ajá",
+  "ya veo",
+  "claro",
+  "vale",
+  "entiendo",
+  "mm"
+ ],
+ "reminder_trigger_ms": 12000,
+ "reminder_max_count": 2,
+ "max_call_duration_ms": 3600000,
+ "interruption_sensitivity": 0.75,
+ "boosted_keywords": [
+  "Inmobros",
+  "Guadalajara",
+  "referencia",
+  "be erre o",
+  "Idealista",
+  "Fotocasa",
+  "Pisos.com",
+  "Habitaclia",
+  "dormitorios",
+  "chalet",
+  "adosado",
+  "pareado",
+  "ático",
+  "dúplex",
+  "local",
+  "nave",
+  "parcela",
+  "terreno",
+  "traspaso",
+  "garaje",
+  "trastero",
+  "ascensor",
+  "terraza",
+  "amueblado",
+  "hipoteca",
+  "autónomo",
+  "indefinido",
+  "funcionario",
+  "Azuqueca de Henares",
+  "Marchamalo",
+  "Cabanillas del Campo",
+  "Alovera",
+  "Villanueva de la Torre",
+  "Chiloeches",
+  "Yunquera de Henares",
+  "Torrejón del Rey",
+  "El Casar",
+  "Fontanar",
+  "Yebes",
+  "Valdeluz",
+  "Sotolargo",
+  "Hita",
+  "Humanes",
+  "Trijueque",
+  "Tórtola de Henares",
+  "Horche",
+  "Pioz",
+  "Sigüenza",
+  "Valdeaveruelo",
+  "Cogolludo",
+  "Casco Histórico",
+  "Los Valles",
+  "Aguas Vivas",
+  "Alamín",
+  "Bejanque",
+  "Las Cruces",
+  "Plan Sur",
+  "La Amistad",
+  "Constitución",
+  "El Balconcillo",
+  "El Ferial",
+  "Cuatro Caminos",
+  "El Fuerte",
+  "Las Cañas",
+  "El Clavín",
+  "Avenida de Castilla",
+  "Sanz Vázquez",
+  "Valdenoches",
+  "Usanos",
+  "Iriépal",
+  "Taracena"
+ ],
+ "responsiveness": 0.9,
+ "pronunciation_dictionary": [
+  {
+   "alphabet": "ipa",
+   "phoneme": "ˈi.a",
+   "word": "IA"
   },
-  "voice_id": "<voice_id en español de España>",
-  "language": "es-ES",
-  "timezone": "Europe/Madrid",
-  "webhook_url": "https://n8n-inmobros.serversvisionarius.com/webhook/inmobros-voz-fin-llamada-9d4c17a5",
-  "webhook_events": [
-   "call_analyzed"
-  ],
-  "data_storage_setting": "everything",
-  "end_call_after_silence_ms": 30000,
-  "max_call_duration_ms": 1200000,
-  "interruption_sensitivity": 0.8,
-  "enable_backchannel": true,
-  "backchannel_words": [
-   "vale",
-   "ajá",
-   "claro",
-   "entiendo"
-  ],
-  "boosted_keywords": [
-   "Inmobros",
-   "Guadalajara",
-   "BRO",
-   "Idealista",
-   "Fotocasa",
-   "Indomio",
-   "Pisos.com",
-   "traspaso",
-   "Azuqueca",
-   "Cabanillas",
-   "Marchamalo"
-  ],
-  "post_call_analysis_model": "gpt-4.1-mini",
-  "post_call_analysis_data": [
-   {
-    "type": "system-presets",
-    "name": "call_summary",
-    "description": "Resumen de la llamada en español, en 2 o 3 frases."
-   },
-   {
-    "type": "system-presets",
-    "name": "user_sentiment",
-    "description": "Tono del cliente."
-   },
-   {
-    "type": "string",
-    "name": "nombre_cliente",
-    "description": "Nombre del cliente si lo dijo; vacío si no.",
-    "required": false
-   },
-   {
-    "type": "enum",
-    "name": "intencion",
-    "description": "Intención principal de quien llama.",
-    "choices": [
-     "compra",
-     "alquiler",
-     "local",
-     "terreno",
-     "propietario_venta",
-     "propietario_alquiler",
-     "otro"
-    ],
-    "required": false
-   },
-   {
-    "type": "string",
-    "name": "motivo",
-    "description": "Motivo de la llamada en una frase, en español.",
-    "required": false
-   },
-   {
-    "type": "boolean",
-    "name": "hay_que_llamar",
-    "description": "True si alguien del equipo tiene que devolver la llamada.",
-    "required": false
-   }
-  ]
- },
- "3_import_phone_number": {
-  "phone_number": "+34949174032",
-  "termination_uri": "<dominio del SIP trunk de Twilio>.pstn.twilio.com",
-  "nickname": "Inmobros (fijo desviado)",
-  "inbound_agents": [
-   {
-    "agent_id": "<agent_id>",
-    "weight": 1
-   }
-  ],
-  "inbound_webhook_url": "https://n8n-inmobros.serversvisionarius.com/webhook/inmobros-voz-contexto-2b6f80d1"
- }
+  {
+   "alphabet": "ipa",
+   "phoneme": "inˈmo.βɾos",
+   "word": "Inmobros"
+  }
+ ],
+ "begin_message_delay_ms": 400,
+ "allow_user_dtmf": true,
+ "user_dtmf_options": {}
 }
