@@ -235,5 +235,71 @@
     ]
    }
   ]
+ },
+ {
+  "name": "bienvenida_lucia_compra",
+  "language": "es",
+  "category": "UTILITY",
+  "parameter_format": "POSITIONAL",
+  "components": [
+   {
+    "type": "BODY",
+    "text": "¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de compra por este inmueble: {{2}}\n*¿Quieres visitar el inmueble?*",
+    "example": {
+     "body_text": [
+      [
+       "Juan",
+       "Piso en Constitución-El Balconcillo (ref. BRO00360)"
+      ]
+     ]
+    }
+   },
+   {
+    "type": "FOOTER",
+    "text": "IA de Inmobros"
+   },
+   {
+    "type": "BUTTONS",
+    "buttons": [
+     {
+      "type": "QUICK_REPLY",
+      "text": "¡Me gustaría visitar el inmueble!"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "bienvenida_lucia_alquiler",
+  "language": "es",
+  "category": "UTILITY",
+  "parameter_format": "POSITIONAL",
+  "components": [
+   {
+    "type": "BODY",
+    "text": "¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de alquiler por este inmueble: {{2}}\n*¿Quieres visitar el inmueble?*",
+    "example": {
+     "body_text": [
+      [
+       "Juan",
+       "Piso en Ferial, Guadalajara (ref. PR00130)"
+      ]
+     ]
+    }
+   },
+   {
+    "type": "FOOTER",
+    "text": "IA de Inmobros"
+   },
+   {
+    "type": "BUTTONS",
+    "buttons": [
+     {
+      "type": "QUICK_REPLY",
+      "text": "¡Me gustaría visitar el inmueble!"
+     }
+    ]
+   }
+  ]
  }
 ]

@@ -1,13 +1,13 @@
 {
  "agent_id": "agent_8669d2a64d43c231cd8d46a63d",
  "channel": "voice",
- "last_modification_timestamp": 1796779187325,
+ "last_modification_timestamp": 1796802704235,
  "agent_name": "Inmobros · Lucía · Asistente telefónico (flujo conversacional)",
  "version_description": "Asistente telefónico Inmobros",
  "response_engine": {
   "conversation_flow_id": "conversation_flow_7c317a2196c6",
   "type": "conversation-flow",
-  "version": 3
+  "version": 4
  },
  "webhook_url": "https://n8n-inmobros.serversvisionarius.com/webhook/inmobros-voz-fin-llamada-9d4c17a5",
  "language": "es-ES",
@@ -18,8 +18,8 @@
  },
  "opt_in_signed_url": false,
  "end_call_after_silence_ms": 60000,
- "version": 3,
- "base_version": 2,
+ "version": 4,
+ "base_version": 3,
  "assigned_tags": [],
  "is_published": true,
  "version_title": "Inmobros flujo Blue",
@@ -122,10 +122,10 @@
    "type": "string"
   }
  ],
- "voice_id": "custom_voice_d19504bd3c77f7c6ff637a88da",
+ "voice_id": "custom_voice_a3be227ff910447f017c214298",
  "voice_model": "eleven_v4_turbo",
  "voice_temperature": 1,
- "voice_speed": 1.1,
+ "voice_speed": 1.2,
  "enable_colloquial_model": false,
  "volume": 1,
  "enable_backchannel": true,
@@ -221,6 +221,11 @@
    "alphabet": "ipa",
    "phoneme": "ˈi.a",
    "word": "IA"
+  },
+  {
+   "alphabet": "ipa",
+   "phoneme": "ˈi.a",
+   "word": "Ia"
   },
   {
    "alphabet": "ipa",
