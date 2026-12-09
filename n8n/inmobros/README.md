@@ -14,6 +14,10 @@ tomando como modelo el desarrollo de DCano.
 > **El asistente telefónico (§8) sí está activo** en el +34 949 174 032 desde el 9-12-2026:
 > quien llame a ese número habla con la IA. Sus avisos van a quien esté en
 > `ComercialesInmobros`; hoy eso es solo el teléfono de pruebas.
+>
+> **⚠️ La cuenta de Retell se quedó sin saldo el 9-12-2026** (error 402 «Credit balance
+> exhausted» durante las pruebas). Mientras no se recargue en Retell → Billing, el
+> asistente telefónico **no puede atender llamadas**.
 
 Las copias de este directorio llevan los secretos sustituidos por marcadores
 (`__CHATWOOT_API_ACCESS_TOKEN__`, `__INMOVILLA_TOKEN__`…). **No se pueden importar tal
@@ -22,7 +26,7 @@ cual:** la versión buena es la que está en n8n.
 | Carpeta | Contenido |
 |---|---|
 | `backup_2026-12-03/` | los 26 workflows tal y como estaban **antes** de tocarlos (copiados de DCano) |
-| `workflows/` | versión **nueva** de los 8 workflows creados o adaptados |
+| `workflows/` | versión **nueva** de los workflows creados o adaptados (WhatsApp, herramientas y teléfono) |
 | `prompts/asistente_whatsapp_v1.md` | prompt del asistente; es el *system message* del nodo «Agente Inmobros» |
 | `prompts/asistente_telefono_v2_flujo.md` | prompts del asistente telefónico: el global y el de cada nodo del flujo, con sus transiciones |
 | `retell/` | agente y flujo conversacional de Retell, exportados de la API (sin claves) |
@@ -61,6 +65,7 @@ cual:** la versión buena es la que está en n8n.
 | `MbcCRP41S1pHjApt` | Etiquetar_conversacion | publicado* | Herramienta `actualizar_ficha_lead` |
 | `qlVERR7yNPRcBtQ1` | Consultar_Inmueble | publicado* | Herramienta `consultar_inmueble` |
 | `U1CmFsOEPppHczD9` | Aviso_Interno | publicado* | Herramienta `aviso_equipo` |
+| `eMTEuwpj5FvEyrWC` | Buscar_Inmuebles | publicado* | Herramienta `buscar_inmuebles` (la misma búsqueda que usa el teléfono) |
 | `hZnTGGeFwol4lyeA` | cambiar_etiquetas | off | Copia de DCano, apuntada ya a panel-inmobros. Ningún flujo nuevo la usa |
 | `VUg21VfNlD68RBRO` | ACTUALIZAR_INMUEBLES | on | Ya estaba activo y no se ha tocado. Mantiene `cache_inmuebles` al día desde Inmovilla |
 
@@ -121,11 +126,15 @@ La regla de Chatwoot «IA · Mensaje entrante → Asistente WhatsApp» manda cad
 2. Si la conversación tenía `nuevo_lead`, la pasa a `conversando`.
 3. Las notas de voz se transcriben con OpenAI. Las imágenes llegan como «[imagen]».
 4. Junta los mensajes seguidos: espera 20 s (Redis) y solo responde al último.
-5. Prepara el contexto del turno: datos del cliente, fecha, fichas de los inmuebles por los que preguntó, comercial y ficha del lead.
+5. Prepara el contexto del turno: datos del cliente, fecha, comercial, ficha del lead y
+   avisos ya enviados al equipo (atributo `avisos_ia`). De cada inmueble por el que
+   preguntó va la **ficha completa** de la caché de Inmovilla: precios de venta,
+   alquiler y traspaso, zona y CP, metros, habitaciones, baños, planta, comunidad,
+   año, certificado, extras y descripción. Así contesta casi todo sin herramientas.
 6. **Agente Inmobros** responde con estos elementos:
    - modelo OpenAI `gpt-5.1`, temperatura 0;
    - memoria en Postgres `n8n_chat_histories`, clave = teléfono, últimos 30 mensajes;
-   - las tres herramientas.
+   - las cuatro herramientas.
 7. Parte la respuesta en un máximo de 4 mensajes y los envía con 1,8 s de separación.
 8. Si la IA falla, manda un mensaje de respaldo y etiqueta `intervenir` para que entre una persona.
 
@@ -162,6 +171,17 @@ Cada envío deja una nota «SEGUIMIENTO N» en el panel y se guarda en la memori
 | `consultar_inmueble` | Consultar_Inmueble | Busca por referencia (acepta «320» → `BRO00320`) o ID en `cache_inmuebles` y devuelve una ficha legible: precio, metros, habitaciones, zona, extras, certificado, disponibilidad, descripción |
 | `actualizar_ficha_lead` | Etiquetar_conversacion | Guarda la intención (etiqueta `int_*` y atributo), el estado (`conversando`/`no_cualifica`) y el resumen de `cualificacion`. Quita `nuevo_lead` |
 | `aviso_equipo` | Aviso_Interno | Tipos `cualificado`, `visita`, `propietario`, `devolver_llamada` e `intervenir`. Pone la etiqueta del tipo, guarda `comercial` y `disponibilidad_visita`, asigna la conversación al comercial, deja una nota con mención y envía la plantilla `aviso_intervencion` al comercial y a quien tenga `recibe_todos` |
+| `buscar_inmuebles` | Buscar_Inmuebles | Busca en la cartera disponible por operación, tipo, zona o calle, precio, dormitorios, baños y extras. Si no hay nada exacto, relaja filtros y lo dice. Para quien busca otra cosa, o cuando su inmueble ya no está disponible |
+
+**Protecciones de `aviso_equipo`.** No dependen del prompt: están en n8n.
+- **Sin avisos repetidos.** Si llega el mismo tipo de aviso para la misma conversación
+  en menos de 3 h (30 min para `intervenir`), no se manda otro WhatsApp al comercial.
+  Se deja una nota «ACTUALIZACIÓN… (ya avisado hace N min)» y se le dice a la IA que no
+  insista. Una visita con días nuevos sí se avisa. El último aviso se guarda en el
+  atributo `ultimo_aviso` y el historial en `avisos_ia`.
+- **Visitas sin días, no se envían.** Si una visita llega sin días ni franjas («falta
+  concretar», «en un par de meses»…), la herramienta contesta «NO ENVIADO» y la IA tiene
+  que preguntárselos al cliente. Los avisos del teléfono pasan siempre.
 
 El token de WhatsApp (Meta) para los avisos no está en n8n: se lee en el momento
 de la configuración de la bandeja de Chatwoot.
@@ -183,7 +203,7 @@ de la configuración de la bandeja de Chatwoot.
 | Ámbito | Atributos |
 |---|---|
 | Contacto | `bot` (lista On/Off). Con `Off`, la IA no contesta y el seguimiento no escribe |
-| Conversación | `intencion` (lista), `ref_inmueble`, `portal`, `comercial`, `cualificacion`, `disponibilidad_visita` |
+| Conversación | `intencion` (lista), `ref_inmueble`, `portal`, `comercial`, `cualificacion`, `disponibilidad_visita`, `avisos_ia` (avisos ya enviados, los ve la IA) |
 
 **Reglas de automatización (activas)**
 
@@ -292,6 +312,61 @@ Plantillas de mensajes, o la bandeja de WhatsApp en Chatwoot cuando las sincroni
 | Herramientas de voz (9-12) | `Busqueda_referencia` con «BRO00360», «360» y «PR 210»; `Busqueda_caracteristicas` con búsquedas reales de compra y alquiler (relaja filtros si no hay nada); `Aviso_comercial` de punta a punta: aviso por WhatsApp al teléfono de pruebas, nota en Chatwoot y comercial asignado según el `keyagente` del inmueble |
 | Conversaciones de voz (9-12) | Simuladas por texto en el *playground* de Retell, con las herramientas reales y el aviso simulado: compra por referencia, alquiler por características, captación e inquilino con una avería urgente. Las cuatro hacen una pregunta por turno, no confirman visitas, no hacen resúmenes al cliente y siempre terminan con `Aviso_comercial` |
 
+### Baterías de conversaciones (9-12-2026)
+
+Se han simulado conversaciones de clientes que llegan desde un portal, con la IA de
+verdad y los datos reales de la cartera. Nada se ha enviado a nadie:
+- **WhatsApp:** un simulador temporal en n8n con los mismos nodos que el asistente,
+  borrado al terminar;
+- **teléfono:** el *playground* de Retell.
+
+**WhatsApp (25 situaciones):**
+- compra y alquiler básicos;
+- dirección y rebaja, inmueble no disponible, nota de voz con varias preguntas;
+- propietario, otra inmobiliaria, cliente en inglés y en francés;
+- alquiler que no cualifica, quiere que le llamen, «¿eres un bot?» y privacidad;
+- imagen y fotos, botón de recordatorio, traspaso, otra referencia;
+- queja, oficina y horario, todo en un mensaje;
+- «Info» a secas, hora concreta para la visita, «no me escribáis más», «ya encontré
+  otro», hipoteca e IBI, alquiler con opción a compra.
+
+| Fallo visto | Arreglo |
+|---|---|
+| Avisaba al equipo en casi cada mensaje | Regla de un aviso por cliente, con la lista de avisos ya enviados en el contexto. Además, la protección de n8n (§3.4) |
+| «La comunidad no consta» cuando sí estaba en Inmovilla | Ficha completa en el contexto |
+| Se volvía a presentar, mezclaba idiomas, inventaba honorarios u opiniones de mercado | Reglas de presentación, idioma, no inventar y no rellenar. Los resúmenes internos van siempre en castellano |
+| Aviso de visita sin días, o con «falta concretar» | Bloqueo en n8n: la IA pregunta los días y avisa después |
+| Repetía «te llamará tu comercial» en cada mensaje tras el aviso | Se dice una vez. Después solo contesta lo nuevo |
+| Repetía lo último cuando el cliente decía «ok» | Pasa al siguiente paso |
+| No sabía buscar otros inmuebles | Herramienta `buscar_inmuebles` |
+
+Queda algún «Perfecto» de relleno al empezar los mensajes. Es estilo: no cambia lo que
+se le dice al cliente ni lo que le llega al equipo.
+
+**Teléfono (12 llamadas):**
+- grabación del portal, sin referencia, referencia que no existe, no disponible;
+- dirección y oferta, número oculto, cliente conocido de WhatsApp;
+- inglés, prisa, pide a una comercial, «¿eres una máquina?», traspaso.
+
+| Fallo visto | Arreglo |
+|---|---|
+| Mientras buscaba, decía datos inventados (770 € en vez de 850; traspaso 25.000 en vez de 128.000) | Mientras corre la búsqueda dice siempre un texto fijo («Un momento, que lo miro») |
+| Suponía si era compra o alquiler | La operación es «no_lo_ha_dicho» si no la ha dicho: la herramienta pide preguntarla |
+| Decía «te lo busco» sin buscar | Las búsquedas ya no se saltan, también al pedir otro inmueble o tras un «no disponible» |
+| Se despedía dos veces (antes y después del aviso) | Al dar los días pasa directo al aviso, que dice la frase de la visita y se despide una sola vez |
+| No usaba lo que sabemos del cliente | Usa la referencia, el comercial y la visita pendiente; si solo pregunta por su visita, va directo al aviso |
+| Número oculto | Pide un teléfono justo después del nombre (el webhook de contexto marca «NÚMERO OCULTO»), y va en el aviso |
+| Quien prefería hablar con su comercial salía como «no comercial» | Pide el nombre y cuándo llamarle, y el aviso sale como comercial, con la persona pedida |
+| Saludo «Buenos días» a la 1:00 | Franjas: días 6-14, tardes 14-21, noches 21-6 |
+
+Las 4 últimas llamadas de la última ronda no se pudieron repetir porque se acabó el
+saldo de Retell. Ya habían salido bien en la ronda anterior.
+
+**Pendiente en el teléfono: inglés.** Con el idioma del agente en `es-ES`, Retell hace
+que la IA siga en castellano aunque le hablen en inglés. Además, el reconocimiento de
+voz espera castellano. Para atender en inglés hay que poner el idioma en `multi` y
+probar antes que el castellano no empeora. No se ha cambiado.
+
 ### Ajustes de prueba que hay que quitar antes de producción
 
 1. `MODO_PRUEBA = false` en captación (nodo Configuracion), asistente (nodo Filtro de entrada) y seguimiento (nodo Configuracion).
@@ -346,8 +421,8 @@ su memoria.
 
 | Qué | ID | Notas |
 |---|---|---|
-| Agente | `agent_8669d2a64d43c231cd8d46a63d` | «Inmobros», **publicado (versión 1)** |
-| Flujo conversacional | `conversation_flow_7c317a2196c6` | versión 1, publicada con el agente |
+| Agente | `agent_8669d2a64d43c231cd8d46a63d` | «Inmobros», **publicado: versión 2** (9-12-2026, con los arreglos del §7) |
+| Flujo conversacional | `conversation_flow_7c317a2196c6` | versión 2, publicada con el agente |
 | Voz | `custom_voice_d19504bd3c77f7c6ff637a88da` | «Marta - Inmobros» (ElevenLabs, castellano), `eleven_v4_turbo`, velocidad 1,1 |
 | Número | +34 949 174 032 | `inbound_agents` = el agente en `latest_published`; webhook de entrada = Contexto |
 | Agente provisional | `agent_40365324c4a5e5866b4e194d1d` | el que tenía el número antes; ya no se usa (no se ha borrado) |
@@ -379,7 +454,7 @@ Reglas principales:
 - nunca confirma visitas: «te llama un compañero para confirmártela»;
 - nunca da la dirección del inmueble ni precios de valoración;
 - nunca hace resúmenes al cliente;
-- se despide después del aviso y no cuelga mientras el cliente habla.
+- se despide una sola vez, en el aviso, y no cuelga mientras el cliente habla.
 
 Los textos completos están en `prompts/asistente_telefono_v2_flujo.md` y sustituyen
 a `asistente_telefono_v1.md`, que era el primer borrador de un solo prompt.
@@ -428,6 +503,7 @@ El número usa `latest_published`, así que coge la versión nueva sin tocar nad
 30 s antes de oír el saludo.
 
 **Falta:**
+0. **Recargar el saldo de Retell** (se agotó el 9-12-2026). Sin saldo no atiende.
 1. Una **llamada real** al +34 949 174 032 desde un móvil. Las pruebas hechas son por
    texto. Hay que comprobar la voz, los tiempos de respuesta y que la nota llega a Chatwoot.
 2. **Dirección y horario de la oficina.** Hoy, si los preguntan, la asistente dice
@@ -442,7 +518,7 @@ El número usa `latest_published`, así que coge la versión nueva sin tocar nad
 | Quién | Qué |
 |---|---|
 | Inmobros | Preguntas y criterios de cualificación; teléfonos de WhatsApp de los comerciales y quién recibe todos los avisos; **cómo le llegan los leads de los portales** (Inmovilla no ha registrado ninguno en 30 días: ¿llegan por correo?) |
-| Inmobros (teléfono) | **Dirección y horario de la oficina** para el asistente telefónico (hoy dice que se lo confirma un compañero); si quieren que la asistente tenga nombre propio (la de Blue es «Lola»); hacer una **llamada real de prueba** (§8) |
+| Inmobros (teléfono) | **Recargar el saldo de Retell** (agotado el 9-12-2026: sin saldo no atiende); **dirección y horario de la oficina** para el asistente telefónico (hoy dice que se lo confirma un compañero); si quieren que la asistente tenga nombre propio (la de Blue es «Lola»); hacer una **llamada real de prueba** (§8) |
 | Visionarius | Usuarios de Chatwoot para los comerciales; decidir si se crean versiones de **utilidad** de las bienvenidas (abajo) |
 | Más adelante | Avisos por email (no hay credencial SMTP/Gmail en n8n; hoy los avisos van por WhatsApp y nota en el panel) |
 

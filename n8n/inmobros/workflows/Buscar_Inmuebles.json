@@ -1,0 +1,139 @@
+{
+ "id": "eMTEuwpj5FvEyrWC",
+ "name": "Buscar_Inmuebles",
+ "active": true,
+ "nodes": [
+  {
+   "id": "8b97ac9d-c676-4cb2-8e35-a3fcf3354e03",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "operacion"
+      },
+      {
+       "name": "tipo"
+      },
+      {
+       "name": "zona"
+      },
+      {
+       "name": "direccion"
+      },
+      {
+       "name": "precio_max"
+      },
+      {
+       "name": "precio_aproximado"
+      },
+      {
+       "name": "dormitorios"
+      },
+      {
+       "name": "banos"
+      },
+      {
+       "name": "extras"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "aba35175-cb9b-448a-bb77-e82c37c89ed4",
+   "name": "Leer petición",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { args: $('Start').first().json } }];"
+   }
+  },
+  {
+   "id": "8e30d5a1-4e81-4723-9901-33501d63a7a5",
+   "name": "Cartera disponible",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "alwaysOutputData": true,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "operation": "executeQuery",
+    "query": "SELECT ci.cod_ofer, ci.ref, ci.tipo_operacion, ci.activo, ci.nodisponible, ci.precio, ci.precioalq, ci.habdobles, ci.banyos, ci.m_cons, ci.terraza, ci.parking, ci.key_loca, cz.zona, ci.datos FROM cache_inmuebles ci LEFT JOIN cache_zonas cz ON cz.key_zona = ci.key_zona WHERE ci.activo AND NOT ci.nodisponible;",
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "cb5299ec-8ecb-4097-8261-6f2857db2dd6",
+   "name": "Buscar",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\nconst M = {\"TIPOS\": {\"199\": \"Adosado\", \"299\": \"Bungalow\", \"399\": \"Casa\", \"499\": \"Chalet\", \"599\": \"Cortijo\", \"699\": \"Hacienda\", \"799\": \"Inmueble singular\", \"899\": \"Masía\", \"999\": \"Pareado\", \"1099\": \"Torre\", \"1199\": \"Despacho\", \"1299\": \"Local comercial\", \"1399\": \"Oficina\", \"1499\": \"Albergue\", \"1599\": \"Almacén\", \"1699\": \"Edificio\", \"1799\": \"Fábrica\", \"1899\": \"Hostal\", \"1999\": \"Hotel\", \"2099\": \"Nave industrial\", \"2199\": \"Amarre\", \"2299\": \"Bodega\", \"2399\": \"Garaje\", \"2499\": \"Lagar\", \"2599\": \"Parking\", \"2699\": \"Trastero\", \"2799\": \"Apartamento\", \"2899\": \"Ático\", \"2999\": \"Dúplex\", \"3099\": \"Estudio\", \"3199\": \"Habitación\", \"3299\": \"Loft\", \"3399\": \"Piso\", \"3499\": \"Planta baja\", \"3599\": \"Tríplex\", \"3699\": \"Finca rústica\", \"3799\": \"Monte\", \"3899\": \"Solar\", \"3999\": \"Terreno industrial\", \"4099\": \"Terreno rural\", \"4199\": \"Terreno urbano\", \"4399\": \"Ático Dúplex\", \"4499\": \"Negocio\", \"4599\": \"Casa de campo\", \"4699\": \"Buhardilla\", \"4799\": \"Semiatico\", \"4899\": \"Entresuelo\", \"4999\": \"Villa\", \"5099\": \"Parcela\", \"5199\": \"Quad\", \"5299\": \"Sótano\", \"5399\": \"Kiosko\", \"5499\": \"Bungalow Planta Alta\", \"5699\": \"Castillo\", \"5799\": \"Casa Cueva\", \"5999\": \"Casa de madera\", \"6099\": \"Caserío\", \"6199\": \"Casa Solar\", \"6299\": \"Casa de Pueblo\", \"6399\": \"Casita Agrícola\", \"6499\": \"Villa de Lujo\", \"6599\": \"Casa Terrera\", \"6699\": \"Pazo\", \"6799\": \"Camping\", \"6899\": \"Casa de piedra\", \"7099\": \"Cabaña\", \"7199\": \"Cuadra\", \"7299\": \"Pajar\", \"7399\": \"Invernadero\", \"7499\": \"Bungalow Planta Baja\", \"7599\": \"Casa con terreno\", \"7699\": \"Barraca\", \"7799\": \"Bar\", \"7899\": \"Restaurante\", \"7999\": \"Cafeteria\", \"8299\": \"Discoteca\", \"8699\": \"Olivar\", \"8799\": \"Tierra Calma\", \"8899\": \"Huerta\", \"8999\": \"Viñedo\", \"9099\": \"Terreno urbanizable\", \"9199\": \"Parking de moto\", \"9499\": \"Vivienda sobre almacén\", \"9599\": \"Complejo Turístico\", \"9699\": \"Piso Único\", \"9799\": \"Nicho\", \"9899\": \"Pub\", \"9999\": \"Molino\", \"10099\": \"Merendero\", \"10199\": \"Gasolinera\", \"10299\": \"Entreplanta\", \"10399\": \"Campo de Golf\", \"10499\": \"Vivienda sobre Local\", \"10799\": \"Semisótano\", \"10999\": \"Terreno Rústico\", \"11099\": \"Finca Agrícola\", \"11199\": \"Finca Ganadera\", \"11299\": \"Finca Cinegética\", \"11399\": \"Finca de Recreo\", \"11499\": \"Almazara\", \"11599\": \"Hotel Rural\", \"11699\": \"Casa Rural\", \"11799\": \"Nave logística\", \"11899\": \"Finca con Huerto\", \"11999\": \"Centro Comercial\", \"20099\": \"Mansion\", \"20199\": \"Finca Mediterranea\", \"20299\": \"Alquería\", \"20399\": \"Coto de Caza\", \"20499\": \"Riad\", \"20599\": \"Finca Urbana\", \"20699\": \"Residencia\", \"20899\": \"Solar Plurifamiliar\", \"20999\": \"Sobreático\", \"21199\": \"Casa Tipo Dúplex\", \"21299\": \"Caserón\", \"21399\": \"Palacio\"}, \"ACCI\": {\"1\": \"Vender\", \"2\": \"Alquilar\", \"3\": \"Traspasar\", \"4\": \"Vender o Alquilar\", \"5\": \"Traspasar y Vender\", \"6\": \"Traspasar y Alquilar\", \"7\": \"Traspasar, Vender o Alquilar\", \"9\": \"Alquiler Vacacional\", \"10\": \"Permuta\", \"11\": \"Nuda propiedad\", \"13\": \"1. Venta\", \"14\": \"Vender en Rentabilidad (con Inquilino)\", \"15\": \"Alquiler con Opcion a Compra\", \"16\": \"2. Alquiler\", \"17\": \"3. Combinada\", \"18\": \"4. Traspaso\", \"19\": \"Ocupado ilegalmente\", \"20\": \"Alquiler de Temporada\"}, \"CALEFA\": {\"0\": \"No tiene\", \"1\": \"No tiene calefacción\", \"2\": \"Otra calefacción\", \"3\": \"Carbón y leña\", \"4\": \"Gas propano\", \"5\": \"Eléctrica\", \"6\": \"Eléctrica acumuladores\", \"7\": \"Bomba de calor\", \"8\": \"Individual Gasoleo\", \"9\": \"Central\", \"10\": \"Central con contador\", \"11\": \"Gas natural\", \"12\": \"Suelo Radiante\", \"13\": \"Pellets\", \"14\": \"Chimenea\", \"15\": \"Acumuladores\", \"16\": \"Radiadores calor azul\", \"17\": \"Aerotermia\", \"18\": \"Geotermia\", \"19\": \"Radiadores\", \"20\": \"Biomasa\", \"21\": \"Central con contador individual\", \"22\": \"Pre-instalación Gas Natural\", \"23\": \"Por conducto con máquina instalada\", \"24\": \"Preinstalación por conducto\", \"25\": \"Split en pared\", \"26\": \"Eléctrica bajo consumo\", \"27\": \"Gasoil\", \"28\": \"Placas Solares\", \"29\": \"Preinstalación Gasoil\"}, \"CONSERV\": {\"0\": \"Ninguno\", \"5\": \"Para reformar\", \"10\": \"De origen\", \"15\": \"Reformar Parcialmente\", \"20\": \"Entrar a vivir\", \"30\": \"Buen estado\", \"40\": \"Semireformado\", \"50\": \"Reformado\", \"60\": \"Seminuevo\", \"70\": \"Nuevo\", \"80\": \"Obra Nueva\", \"90\": \"En construcción\", \"100\": \"En proyecto\"}, \"CIUDADES\": {\"292799\": \"Abanades\", \"292899\": \"Ablanque\", \"292999\": \"Adobes\", \"830799\": \"Aguilar de Anguita\", \"293099\": \"Alaminos\", \"293199\": \"Alarilla\", \"293299\": \"Albalate de Zorita\", \"293399\": \"Albares\", \"293499\": \"Albendiego\", \"293599\": \"Alcocer\", \"293699\": \"Alcolea de las Peñas\", \"293799\": \"Alcolea del Pinar\", \"293899\": \"Alcoroches\", \"293999\": \"Aldeanueva de Guadalajara\", \"294099\": \"Algar de Mesa\", \"294199\": \"Algora\", \"294299\": \"Alhondiga\", \"294399\": \"Alique\", \"294499\": \"Almadrones\", \"294599\": \"Almoguera\", \"294699\": \"Almonacid de Zorita\", \"294799\": \"Alocen\", \"294899\": \"Alovera\", \"294999\": \"Alustante\", \"295099\": \"Angon\", \"295199\": \"Anguita\", \"295299\": \"Anquela del Ducado\", \"295399\": \"Anquela del Pedregal\", \"295499\": \"Aranzueque\", \"295599\": \"Arbancon\", \"295699\": \"Arbeteta\", \"295799\": \"Argecilla\", \"295899\": \"Armallones\", \"295999\": \"Armuña de Tajuña\", \"296099\": \"Arroyo de las Fraguas\", \"296199\": \"Atanzon\", \"296299\": \"Atienza\", \"296399\": \"Auñon\", \"296499\": \"Azuqueca de Henares\", \"296699\": \"Baños de Tajo\", \"296799\": \"Bañuelos\", \"296599\": \"Baides\", \"296899\": \"Barriopedro\", \"296999\": \"Berninches\", \"297199\": \"Brihuega\", \"297299\": \"Budia\", \"297399\": \"Bujalaro\", \"297499\": \"Bustares\", \"298199\": \"Cañizar\", \"297599\": \"Cabanillas del Campo\", \"297699\": \"Campillo de Dueñas\", \"297799\": \"Campillo de Ranas\", \"297899\": \"Campisabalos\", \"297999\": \"Canredondo\", \"298099\": \"Cantalojas\", \"298399\": \"Casa de Uceda\", \"298599\": \"Casas de San Galindo\", \"298699\": \"Caspueñas\", \"298799\": \"Castejon de Henares\", \"298899\": \"Castellar de la Muela\", \"298999\": \"Castilforte\", \"299099\": \"Castilnuevo\", \"299199\": \"Cendejas de Enmedio\", \"299299\": \"Cendejas de la Torre\", \"299399\": \"Centenera\", \"299499\": \"Checa\", \"299599\": \"Chequilla\", \"299699\": \"Chillaron del Rey\", \"299799\": \"Chiloeches\", \"299899\": \"Cifuentes\", \"299999\": \"Cincovillas\", \"300099\": \"Ciruelas\", \"300199\": \"Ciruelos del Pinar\", \"1048399\": \"Ciudad Valdeluz\", \"300299\": \"Cobeta\", \"300399\": \"Cogollor\", \"300499\": \"Cogolludo\", \"300599\": \"Condemios de Abajo\", \"300699\": \"Condemios de Arriba\", \"300799\": \"Congostrina\", \"300899\": \"Copernal\", \"300999\": \"Corduente\", \"301199\": \"Driebes\", \"301299\": \"Duron\", \"298299\": \"El Cardoso de la Sierra\", \"298499\": \"El Casar\", \"301099\": \"El Cubillo de Uceda\", \"309499\": \"El Olivar\", \"309799\": \"El Ordial\", \"310499\": \"El Pedregal\", \"311399\": \"El Pobo de Dueñas\", \"312399\": \"El Recuenco\", \"315099\": \"El Sotillo\", \"301399\": \"Embid\", \"301499\": \"Escamilla\", \"301599\": \"Escariche\", \"301699\": \"Escopete\", \"301799\": \"Espinosa de Henares\", \"301899\": \"Esplegares\", \"301999\": \"Estables\", \"302099\": \"Estriegana\", \"302199\": \"Fontanar\", \"302299\": \"Fuembellida\", \"302399\": \"Fuencemillan\", \"302499\": \"Fuentelahiguera de Albatages\", \"302599\": \"Fuentelencina\", \"302699\": \"Fuentelsaz\", \"302799\": \"Fuentelviejo\", \"302899\": \"Fuentenovilla\", \"302999\": \"Gajanejos\", \"303099\": \"Galapagos\", \"303199\": \"Galve de Sorbe\", \"303299\": \"Gascueña de Bornova\", \"303399\": \"Guadalajara\", \"303499\": \"Henche\", \"303599\": \"Heras de Ayuso\", \"303699\": \"Herreria\", \"303799\": \"Hiendelaencina\", \"303899\": \"Hijes\", \"303999\": \"Hita\", \"304099\": \"Hombrados\", \"304199\": \"Hontoba\", \"304299\": \"Horche\", \"304399\": \"Hortezuela de Ocen\", \"304599\": \"Huermeces del Cerro\", \"304699\": \"Huertahernando\", \"304799\": \"Hueva\", \"304899\": \"Humanes\", \"304999\": \"Illana\", \"305099\": \"Iniestola\", \"305299\": \"Irueste\", \"305399\": \"Jadraque\", \"305499\": \"Jirueque\", \"297099\": \"La Bodera\", \"304499\": \"La Huerce\", \"307999\": \"La Miñosa\", \"307699\": \"La Mierla\", \"309699\": \"La Olmeda de Jadraque\", \"315999\": \"La Toba\", \"321199\": \"La Yunta\", \"305199\": \"Las Inviernas\", \"309199\": \"Las Navas de Jadraque\", \"305599\": \"Ledanca\", \"305699\": \"Loranca de Tajuña\", \"305799\": \"Lupiana\", \"305899\": \"Luzaga\", \"305999\": \"Luzon\", \"306099\": \"Majaelrayo\", \"306299\": \"Malaguilla\", \"306399\": \"Mandayona\", \"306499\": \"Mantiel\", \"306599\": \"Maranchon\", \"306699\": \"Marchamalo\", \"306799\": \"Masegoso de Tajuña\", \"306899\": \"Matarrubia\", \"306999\": \"Matillas\", \"307099\": \"Mazarete\", \"307199\": \"Mazuecos\", \"306199\": \"Málaga del Fresno\", \"307299\": \"Medranda\", \"307399\": \"Megina\", \"307499\": \"Membrillera\", \"307599\": \"Miedes de Atienza\", \"307799\": \"Millana\", \"307899\": \"Milmarcos\", \"308099\": \"Mirabueno\", \"308199\": \"Miralrio\", \"308299\": \"Mochales\", \"308399\": \"Mohernando\", \"308499\": \"Molina de Aragon\", \"308599\": \"Monasterio\", \"308699\": \"Mondejar\", \"308799\": \"Montarron\", \"308899\": \"Moratilla de los Meleros\", \"308999\": \"Morenilla\", \"309099\": \"Muduex\", \"309299\": \"Negredo\", \"309399\": \"Ocentejo\", \"309599\": \"Olmeda de Cobeta\", \"309899\": \"Orea\", \"309999\": \"Palmaces de Jadraque\", \"310099\": \"Pardos\", \"310199\": \"Paredes de Siguenza\", \"310299\": \"Pareja\", \"310399\": \"Pastrana\", \"310599\": \"Peñalen\", \"310699\": \"Peñalver\", \"310799\": \"Peralejos de las Truchas\", \"310899\": \"Peralveche\", \"310999\": \"Pinilla de Jadraque\", \"311099\": \"Pinilla de Molina\", \"311199\": \"Pioz\", \"311299\": \"Piqueras\", \"311499\": \"Poveda de la Sierra\", \"311599\": \"Pozo de Almoguera\", \"311699\": \"Pozo de Guadalajara\", \"311799\": \"Pradena de Atienza\", \"311899\": \"Prados Redondos\", \"311999\": \"Puebla de Beleña\", \"312099\": \"Puebla de Valles\", \"312199\": \"Quer\", \"312299\": \"Rebollosa de Jadraque\", \"312499\": \"Renera\", \"312599\": \"Retiendas\", \"312699\": \"Riba de Saelices\", \"312799\": \"Rillo de Gallo\", \"312899\": \"Riofrio del Llano\", \"312999\": \"Robledillo de Mohernando\", \"313099\": \"Robledo de Corpes\", \"313199\": \"Romanillos de Atienza\", \"313299\": \"Romanones\", \"313399\": \"Rueda de la Sierra\", \"313499\": \"Sacecorbo\", \"313599\": \"Sacedon\", \"313699\": \"Saelices de la Sal\", \"313799\": \"Salmeron\", \"313899\": \"San Andres del Congosto\", \"313999\": \"San Andres del Rey\", \"314099\": \"Santiuste\", \"314199\": \"Sauca\", \"314299\": \"Sayaton\", \"314399\": \"Selas\", \"314499\": \"Semillas\", \"314599\": \"Setiles\", \"314699\": \"Sienes\", \"314799\": \"Siguenza\", \"314899\": \"Solanillos del Extremo\", \"314999\": \"Somolinos\", \"315199\": \"Sotodosos\", \"315299\": \"Tamajon\", \"1046799\": \"Taracena\", \"315399\": \"Taragudo\", \"315499\": \"Taravilla\", \"315599\": \"Tartanedo\", \"315699\": \"Tendilla\", \"315799\": \"Terzaga\", \"315899\": \"Tierzo\", \"316099\": \"Tordellego\", \"316199\": \"Tordelrabano\", \"316299\": \"Tordesilos\", \"316399\": \"Torija\", \"316499\": \"Torre del Burgo\", \"316599\": \"Torrecuadrada de Molina\", \"316699\": \"Torrecuadradilla\", \"316799\": \"Torrejon del Rey\", \"316899\": \"Torremocha de Jadraque\", \"316999\": \"Torremocha del Campo\", \"317099\": \"Torremocha del Pinar\", \"317199\": \"Torremochuela\", \"317299\": \"Torrubia\", \"317399\": \"Tortola de Henares\", \"317499\": \"Tortuera\", \"317599\": \"Tortuero\", \"317699\": \"Traid\", \"317799\": \"Trijueque\", \"317899\": \"Trillo\", \"317999\": \"Uceda\", \"318099\": \"Ujados\", \"318199\": \"Utande\", \"318299\": \"Valdarachas\", \"318399\": \"Valdearenas\", \"318499\": \"Valdeavellano\", \"318599\": \"Valdeaveruelo\", \"318699\": \"Valdeconcha\", \"318799\": \"Valdegrudas\", \"318899\": \"Valdelcubo\", \"318999\": \"Valdenuño Fernandez\", \"319099\": \"Valdepeñas de la Sierra\", \"319199\": \"Valderrebollo\", \"319299\": \"Valdesotos\", \"319399\": \"Valfermoso de Tajuña\", \"319499\": \"Valhermoso\", \"319599\": \"Valtablado del Rio\", \"319699\": \"Valverde de los Arroyos\", \"319799\": \"Viana de Jadraque\", \"320599\": \"Viñuelas\", \"319899\": \"Villanueva de Alcoron\", \"319999\": \"Villanueva de Argecilla\", \"320099\": \"Villanueva de la Torre\", \"320199\": \"Villares de Jadraque\", \"320299\": \"Villaseca de Henares\", \"320399\": \"Villaseca de Uceda\", \"320499\": \"Villel de Mesa\", \"320699\": \"Yebes\", \"320799\": \"Yebra\", \"320899\": \"Yelamos de Abajo\", \"320999\": \"Yelamos de Arriba\", \"321099\": \"Yunquera de Henares\", \"321299\": \"Zaorejas\", \"321399\": \"Zarzuela de Jadraque\", \"321499\": \"Zorita de los Canes\", \"939199\": \"Alcoceber\", \"201199\": \"Benicassim\", \"457099\": \"Madrid\"}};\nconst norm = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')\n  .replace(/[^a-z0-9ñ ]+/g, ' ').replace(/\\s+/g, ' ').trim();\nconst num = (v) => { const n = Number(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };\nconst eur = (n) => new Intl.NumberFormat('es-ES').format(Math.round(Number(n))) + ' euros';\nconst datosDe = (r) => { let d = r.datos; if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } } return d || {}; };\nconst SI = (d, k) => Number(d[k]) === 1 || d[k] === true;\nconst VENTA = [1, 4, 5, 7, 13, 14, 17], ALQ = [2, 4, 6, 7, 15, 16, 17, 20], TRASP = [3, 5, 6, 7, 18];\nconst TIPO_GRUPO = (kt) => {\n  const k = Number(kt);\n  if ([2799, 2899, 2999, 3099, 3299, 3399, 3499, 3599, 4399, 4699, 4799, 4899].includes(k)) return 'vivienda';\n  if ([199, 299, 399, 499, 599, 699, 899, 999, 1099, 4599, 4999, 5499, 5999, 6099, 6199, 6299, 6499, 6599, 6899, 7099, 7499, 7599].includes(k)) return 'casa';\n  if ([1199, 1299, 1399, 5399].includes(k)) return 'local';\n  if ([1599, 1799, 2099].includes(k)) return 'nave';\n  if ([3699, 3799, 3899, 3999, 4099, 4199, 5099].includes(k)) return 'terreno';\n  if ([2399, 2599].includes(k)) return 'garaje';\n  if (k === 2699) return 'trastero';\n  if (k === 3199) return 'habitacion';\n  if ([1499, 1899, 1999, 4499, 7799, 7899, 7999].includes(k)) return 'negocio';\n  if (k === 1699) return 'edificio';\n  return 'otro';\n};\nconst tipoDe = (d) => M.TIPOS[String(d.key_tipo)] || 'inmueble';\nconst municipioDe = (r, d) => M.CIUDADES[String(r.key_loca || d.key_loca)] || '';\nconst zonaDe = (r, d) => {\n  const z = String(r.zona || '').trim(); const mu = municipioDe(r, d);\n  if (!z || /^(castilla la mancha|guadalajara)$/i.test(z) || norm(z) === norm(mu)) return '';\n  const base = z === z.toUpperCase() || z === z.toLowerCase() ? z.toLowerCase().replace(/(^|[\\s\\-(])([a-zñáéíóú])/g, (m, a, b) => a + b.toUpperCase()) : z;\n  return base.replace(/\\b(De|Del|La|Las|Los|El|Y)\\b/g, (m, w, i) => (i ? m.toLowerCase() : m));\n};\nconst dormDe = (r, d) => num(r.habdobles ?? d.habdobles) + num(d.habitaciones);\nconst operaciones = (r, d) => {\n  const acci = num(d.keyacci);\n  const venta = num(d.precioinmo || r.precio) > 0 && (r.tipo_operacion === 'venta' || VENTA.includes(acci) || !acci);\n  const alq = num(d.precioalq || r.precioalq) > 0 && (r.tipo_operacion === 'alquiler' || ALQ.includes(acci) || !acci);\n  const trasp = TRASP.includes(acci) || num(d.preciotraspaso) > 0;\n  return {\n    venta: venta || (r.tipo_operacion === 'sin_precio' && VENTA.includes(acci)),\n    alquiler: alq || (r.tipo_operacion === 'sin_precio' && ALQ.includes(acci)),\n    traspaso: trasp,\n    pVenta: num(d.precioinmo || (r.tipo_operacion === 'venta' ? r.precio : 0)),\n    pAlq: num(d.precioalq || r.precioalq), pTrasp: num(d.preciotraspaso),\n  };\n};\nconst preciosTexto = (o) => {\n  const p = [];\n  if (o.venta) p.push(o.pVenta > 0 ? `en venta por ${eur(o.pVenta)}` : 'en venta (precio no publicado: lo dice el compañero)');\n  if (o.alquiler) p.push(o.pAlq > 0 ? `en alquiler por ${eur(o.pAlq)} al mes` : 'en alquiler (renta no publicada: la dice el compañero)');\n  if (o.traspaso) p.push(o.pTrasp > 0 ? `traspaso por ${eur(o.pTrasp)}` : 'con traspaso del negocio');\n  return p.join(' y ') || 'sin precio publicado (lo dice el compañero)';\n};\nconst disponible = (r) => r.activo !== false && !r.nodisponible;\n\n// Búsqueda en la cartera disponible. Todo el filtrado es en JS: el texto del cliente nunca va a SQL.\nconst p = $('Leer petición').first().json.args || {};\nconst filas = $input.all().map((i) => i.json).filter((r) => r && r.cod_ofer);\n\nconst op = norm(p.operacion);\nconst operacion = /alquil|renta/.test(op) ? 'alquiler' : /trasp/.test(op) ? 'traspaso' : /compr|vent/.test(op) ? 'venta' : '';\nif (!operacion) {\n  return [{ json: { response: 'FALTA LA OPERACIÓN: antes de buscar, pregúntale si es para comprar o para alquilar. Luego vuelve a buscar con operacion.' } }];\n}\n\n// Tipo pedido -> grupos\nconst tt = norm(p.tipo);\nconst grupos = new Set();\nif (/piso|apartamento|atico|duplex|estudio|loft|planta baja|vivienda/.test(tt)) grupos.add('vivienda');\nif (/casa|chalet|adosad|pareado|unifamiliar|villa|bungalow|vivienda|mobil|movil/.test(tt)) grupos.add('casa');\nif (/local|oficina|despacho|kiosko/.test(tt)) grupos.add('local');\nif (/nave|almacen|industrial|fabrica/.test(tt)) grupos.add('nave');\nif (/terreno|parcela|solar|finca|rustic|suelo/.test(tt)) grupos.add('terreno');\nif (/garaje|cochera|plaza|parking|aparcamiento/.test(tt)) grupos.add('garaje');\nif (/trastero/.test(tt)) grupos.add('trastero');\nif (/negocio|bar|restaurante|cafeteria|hostal|hotel|traspaso/.test(tt)) grupos.add('negocio');\nif (/habitacion/.test(tt)) grupos.add('habitacion');\nif (/edificio/.test(tt)) grupos.add('edificio');\nconst tipoPorDefecto = !grupos.size;\nif (tipoPorDefecto) { grupos.add('vivienda'); grupos.add('casa'); }\n\nconst precioMax = num(String(p.precio_max || '').replace(/[^\\d,.]/g, '').replace(/\\./g, ''));\nconst precioAprox = num(String(p.precio_aproximado || '').replace(/[^\\d,.]/g, '').replace(/\\./g, ''));\nconst dormMin = Math.floor(num(p.dormitorios));\nconst banosMin = Math.floor(num(p.banos));\nconst STOP = new Set(['en', 'de', 'la', 'el', 'los', 'las', 'del', 'zona', 'barrio', 'por', 'cerca', 'calle', 'avenida', 'avda', 'plaza', 'paseo', 'c', 'urb', 'urbanizacion', 'centro', 'y', 'o', 'a', 'al', 'un', 'una', 'que']);\nconst palabras = (t) => norm(t).split(' ').filter((w) => w.length > 2 && !STOP.has(w));\nconst zonaTxt = norm(p.zona); const dirTxt = norm(p.direccion);\nconst zonaPal = palabras(p.zona); const dirPal = palabras(p.direccion);\nconst quiereCentro = /centro|casco/.test(zonaTxt + ' ' + dirTxt);\nconst ex = norm(p.extras);\nconst EXTRAS = [\n  [/terraza/, (r, d) => SI(d, 'terraza') || SI(d, 'terrazaacris') || r.terraza === true, 'terraza'],\n  [/garaje|cochera|parking|aparcamiento/, (r, d) => SI(d, 'plaza_gara') || num(d.parking) > 0 || num(r.parking) > 0, 'garaje'],\n  [/piscina/, (r, d) => SI(d, 'piscina_com') || SI(d, 'piscina_prop'), 'piscina'],\n  [/ascensor/, (r, d) => SI(d, 'ascensor'), 'ascensor'],\n  [/jardin/, (r, d) => SI(d, 'jardin'), 'jardín'],\n  [/amueblad|muebles/, (r, d) => SI(d, 'muebles'), 'amueblado'],\n  [/aire/, (r, d) => SI(d, 'aire_con') || SI(d, 'airecentral'), 'aire acondicionado'],\n  [/trastero/, (r, d) => SI(d, 'trastero'), 'trastero'],\n  [/patio/, (r, d) => SI(d, 'patio'), 'patio'],\n  [/exterior/, (r, d) => SI(d, 'todoext'), 'exterior'],\n].filter(([re]) => re.test(ex));\n\nconst cand = [];\nfor (const r of filas) {\n  const d = datosDe(r); const o = operaciones(r, d);\n  if (!(operacion === 'venta' ? o.venta : operacion === 'alquiler' ? o.alquiler : o.traspaso)) continue;\n  const grupo = TIPO_GRUPO(d.key_tipo);\n  const precio = operacion === 'venta' ? o.pVenta : operacion === 'alquiler' ? o.pAlq : (o.pTrasp || o.pAlq || o.pVenta);\n  const mu = municipioDe(r, d); const zo = zonaDe(r, d);\n  const textoLugar = norm([mu, r.zona, d.tituloes].join(' '));\n  const textoTodo = norm([mu, r.zona, d.tituloes, d.descripciones, d.calle, d.urbanizacion].join(' '));\n  let lugar = 0;\n  if (zonaPal.length || dirPal.length) {\n    const okZona = zonaPal.length && zonaPal.every((w) => textoLugar.includes(w));\n    const algoZona = zonaPal.filter((w) => textoTodo.includes(w)).length;\n    const okDir = dirPal.length && dirPal.filter((w) => textoTodo.includes(w)).length >= Math.min(2, dirPal.length);\n    lugar = okZona ? 3 : okDir ? 2 : algoZona ? 1 : 0;\n    if (quiereCentro && norm(mu) === 'guadalajara') lugar = /centro|casco|historico/.test(textoLugar) ? Math.max(lugar, 1) + 1 : Math.min(lugar, 1);\n  }\n  cand.push({ r, d, o, grupo, precio, mu, zo, lugar, dorm: dormDe(r, d), banos: num(d.banyos),\n    extrasOk: EXTRAS.filter(([, f]) => f(r, d)).length });\n}\n\nconst hayLugar = !!(zonaPal.length || dirPal.length);\nconst pasa = (c, nivel) => {\n  if (!grupos.has(c.grupo)) return false;\n  if (precioMax && c.precio > 0 && c.precio > precioMax * (nivel >= 2 ? 1.15 : 1.05)) return false;\n  if (precioMax && !c.precio && nivel < 2) return false;\n  if (precioAprox && c.precio > 0 && Math.abs(c.precio - precioAprox) > precioAprox * (nivel >= 2 ? 0.35 : 0.2)) return false;\n  if (precioAprox && !c.precio && nivel < 2) return false;\n  if (nivel < 3 && hayLugar && !c.lugar) return false;\n  if (nivel < 2 && dormMin && c.dorm < dormMin) return false;\n  if (nivel < 2 && banosMin && c.banos < banosMin) return false;\n  if (nivel < 1 && EXTRAS.length && c.extrasOk < EXTRAS.length) return false;\n  return true;\n};\nlet nivel = 0, res = [];\nfor (nivel = 0; nivel <= 3; nivel++) { res = cand.filter((c) => pasa(c, nivel)); if (res.length) break; }\n\nconst ref = precioAprox || precioMax;\nres.sort((a, b) => (b.lugar - a.lugar) || (b.extrasOk - a.extrasOk)\n  || (ref ? Math.abs((a.precio || ref * 3) - ref) - Math.abs((b.precio || ref * 3) - ref) : (a.precio || 9e9) - (b.precio || 9e9)));\n\nconst pedido = [operacion === 'venta' ? 'compra' : operacion, tipoPorDefecto ? 'viviendas' : [...grupos].join('/'),\n  p.zona ? `zona «${p.zona}»` : '', p.direccion ? `calle «${p.direccion}»` : '', precioMax ? `hasta ${eur(precioMax)}` : '',\n  precioAprox ? `sobre ${eur(precioAprox)}` : '', dormMin ? `${dormMin}+ dormitorios` : '', banosMin ? `${banosMin}+ baños` : '',\n  EXTRAS.length ? `con ${EXTRAS.map((e) => e[2]).join(', ')}` : ''].filter(Boolean).join(', ');\n\nif (!res.length) {\n  return [{ json: { response: `NADA: en la cartera de Inmobros no hay ahora mismo nada de ${pedido}, ni parecido. Díselo con naturalidad, recoge lo que busca y pásaselo al comercial (aviso_equipo) para que le avise si entra algo.` } }];\n}\nconst linea = (c, i) => {\n  const lugar = [c.zo, c.mu].filter(Boolean).join(', ') || 'zona sin indicar';\n  const bits = [`${c.r.ref}`, `${tipoDe(c.d).toLowerCase()} en ${lugar}`];\n  if (c.dorm && ['vivienda', 'casa', 'habitacion'].includes(c.grupo)) bits.push(`${c.dorm} dormitorio${c.dorm > 1 ? 's' : ''}`);\n  if (c.banos) bits.push(`${c.banos} baño${c.banos > 1 ? 's' : ''}`);\n  if (num(c.d.m_cons)) bits.push(`${num(c.d.m_cons)} metros`);\n  if (num(c.d.m_parcela) && ['casa', 'terreno'].includes(c.grupo)) bits.push(`parcela de ${num(c.d.m_parcela)} metros`);\n  bits.push(c.precio > 0 ? `${eur(c.precio)}${operacion === 'alquiler' ? ' al mes' : ''}` : 'precio no publicado');\n  const ext = EXTRAS.filter(([, f]) => f(c.r, c.d)).map((e) => e[2]);\n  if (ext.length) bits.push(`con ${ext.join(', ')}`);\n  return `${i + 1}) ${bits.join(' · ')}`;\n};\nconst AVISO = ['', 'SIN TODOS LOS EXTRAS QUE PIDE', 'NO HAY EXACTAMENTE LO QUE PIDE (dormitorios, baños o precio): LO MÁS PARECIDO', `EN ESA ZONA NO HAY NADA: ESTO ES DE OTRAS ZONAS`][nivel];\nconst lineas = [\n  `${AVISO ? AVISO + '. ' : ''}HAY ${res.length} de ${pedido}${res.length > 3 ? ' (te paso los 3 que mejor encajan)' : ''}:`,\n  ...res.slice(0, 3).map(linea),\n  res.length > 3 ? 'Enséñale estos 3 (una línea por inmueble: referencia, zona, dormitorios y precio) y dile que hay más si quiere afinar (zona, precio o dormitorios).' : 'Enséñaselos en una lista corta (una línea por inmueble: referencia, zona, dormitorios y precio). Si le interesa uno, usa consultar_inmueble con su referencia para darle los detalles.',\n  tipoPorDefecto ? '(Sólo viviendas: si busca otra cosa —local, terreno, garaje, negocio—, vuelve a buscar con tipo.)' : '',\n].filter(Boolean);\nreturn [{ json: { response: lineas.join('\\n') } }];\n"
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "Leer petición",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leer petición": {
+   "main": [
+    [
+     {
+      "node": "Cartera disponible",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Cartera disponible": {
+   "main": [
+    [
+     {
+      "node": "Buscar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "timezone": "Europe/Madrid",
+  "executionOrder": "v1",
+  "callerPolicy": "workflowsFromSameOwner",
+  "availableInMCP": true
+ }
+}

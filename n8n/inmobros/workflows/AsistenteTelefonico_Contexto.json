@@ -4,7 +4,7 @@
  "active": true,
  "nodes": [
   {
-   "id": "cf66b3a4-a485-4ff5-b339-238a78d350e6",
+   "id": "4c8631ca-81a2-4545-8df6-59f704240e86",
    "name": "Webhook",
    "webhookId": "2b6f80d1-9c4a-4e7b-b351-6d0e8a2f4c19",
    "type": "n8n-nodes-base.webhook",
@@ -21,7 +21,7 @@
    }
   },
   {
-   "id": "695f36be-6577-4900-9343-3545c7954b8c",
+   "id": "80c10edb-b8aa-4be6-9cda-7aee0216db28",
    "name": "Llamada",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -34,7 +34,7 @@
    }
   },
   {
-   "id": "02852f43-03e9-4875-ad16-ad7e87997f1d",
+   "id": "73913123-f41c-488d-ab62-b2d2ce58f29a",
    "name": "Buscar contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -72,7 +72,7 @@
    }
   },
   {
-   "id": "4fcd3371-a983-40f7-89be-c6d98bdde8f3",
+   "id": "143a6ffb-8349-4d24-bc69-b740c29494df",
    "name": "Contacto",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -85,7 +85,7 @@
    }
   },
   {
-   "id": "8b80855a-db1b-4eab-b354-4e80fe3512b8",
+   "id": "65db5bec-1bff-480e-b41e-e3d40b88d3f5",
    "name": "¿Lo conocemos?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -103,7 +103,7 @@
      },
      "conditions": [
       {
-       "id": "b9196cd1-5ad6-4536-abf1-44366e6859fc",
+       "id": "a2fe6d95-9b01-4c95-84e1-fbb6d003de7d",
        "leftValue": "={{ $json.contact_id > 0 }}",
        "rightValue": "",
        "operator": {
@@ -120,7 +120,7 @@
    }
   },
   {
-   "id": "464a48b3-7a71-496a-b723-dfad9416d800",
+   "id": "9f49b169-6b19-45f9-929b-c3f62b045ff5",
    "name": "Conversaciones",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -149,7 +149,7 @@
    }
   },
   {
-   "id": "fb4e0c02-37f2-4c69-be1f-76bdbba9ab0b",
+   "id": "73d70433-7a4f-4b97-9c8e-ab36055a07a4",
    "name": "Leads",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -171,7 +171,7 @@
    }
   },
   {
-   "id": "92f67e04-f39f-4dc7-af5c-ea1f88f3586d",
+   "id": "686dc88e-de35-4064-8cf9-ddb973294d28",
    "name": "Variables",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -180,11 +180,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "\n// Variables dinámicas para el prompt de Retell (todas texto).\nconst tel = $('Llamada').first().json.telefono;\nconst contacto = $('Contacto').first().json;\nlet convs = [];\ntry { convs = ($('Conversaciones').first().json.payload || []).filter((c) => Number(c.inbox_id) === 1); } catch (e) {}\nconst conv = convs.sort((a, b) => (b.last_activity_at || 0) - (a.last_activity_at || 0))[0] || null;\nconst leads = $('Leads').all().map((i) => i.json)\n  .filter((l) => l && String(l.Telefono || '').replace(/\\D/g, '') === tel)\n  .sort((a, b) => String(b.FechaLead || '').localeCompare(String(a.FechaLead || '')));\n\nconst partes = [];\nfor (const l of leads.slice(0, 3)) {\n  partes.push(`Pidió información del inmueble ${l.ReferenciaInmueble || 'sin referencia'}`\n    + (l.Operacion ? ` (${l.Operacion})` : '') + (l.Portal ? ` desde ${l.Portal}` : '')\n    + (l.FechaLead ? ` el ${String(l.FechaLead).slice(0, 10)}` : '')\n    + (l.AgenteNombre && l.AgenteNombre !== 'Sin asignar' ? `; su comercial es ${l.AgenteNombre}` : '') + '.');\n}\nif (conv) {\n  const a = conv.custom_attributes || {};\n  if (a.intencion) partes.push(`Intención: ${a.intencion}.`);\n  if (a.cualificacion) partes.push(`Cualificación: ${a.cualificacion}.`);\n  if (a.disponibilidad_visita) partes.push(`Disponibilidad para visitas que nos dio: ${a.disponibilidad_visita}.`);\n  if (a.comercial && !partes.some((p) => p.includes(a.comercial))) partes.push(`Comercial: ${a.comercial}.`);\n  const estados = (conv.labels || []).filter((l) => ['cualificado', 'no_cualifica', 'visita_solicitada', 'propietario', 'devolver_llamada', 'intervenir'].includes(l));\n  if (estados.length) partes.push(`Estado en el panel: ${estados.join(', ')}.`);\n  partes.push('Ya ha hablado antes con nosotros por WhatsApp.');\n}\nconst ahora = new Date();\nconst fecha = ahora.toLocaleString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });\nconst h = Number(ahora.toLocaleString('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hour12: false }));\nconst saludoHora = (h >= 6 && h < 14) ? 'Buenos días' : (h >= 14 && h < 21) ? 'Buenas tardes' : 'Buenas noches';\nconst nombre = String(contacto.nombre || '').trim();\nconst pila = nombre.split(' ')[0];\nconst dynamic_variables = {\n  saludo: pila ? `${saludoHora}, ${pila}` : saludoHora,\n  nombre_cliente: nombre,\n  telefono_cliente: tel ? '+' + tel : '',\n  contexto_cliente: partes.length ? partes.join(' ') : 'No consta en nuestro sistema: es la primera vez que contacta.',\n  fecha_hora: fecha,\n};\nreturn [{ json: { call_inbound: { dynamic_variables, metadata: { conversacion_id: conv ? String(conv.id) : '', contact_id: String(contacto.contact_id || '') } } } }];\n"
+    "jsCode": "\n// Variables dinámicas para el prompt de Retell (todas texto).\nconst tel = $('Llamada').first().json.telefono;\nconst contacto = $('Contacto').first().json;\nlet convs = [];\ntry { convs = ($('Conversaciones').first().json.payload || []).filter((c) => Number(c.inbox_id) === 1); } catch (e) {}\nconst conv = convs.sort((a, b) => (b.last_activity_at || 0) - (a.last_activity_at || 0))[0] || null;\nconst leads = $('Leads').all().map((i) => i.json)\n  .filter((l) => l && String(l.Telefono || '').replace(/\\D/g, '') === tel)\n  .sort((a, b) => String(b.FechaLead || '').localeCompare(String(a.FechaLead || '')));\n\nconst partes = [];\nfor (const l of leads.slice(0, 3)) {\n  partes.push(`Pidió información del inmueble ${l.ReferenciaInmueble || 'sin referencia'}`\n    + (l.Operacion ? ` (${l.Operacion})` : '') + (l.Portal ? ` desde ${l.Portal}` : '')\n    + (l.FechaLead ? ` el ${String(l.FechaLead).slice(0, 10)}` : '')\n    + (l.AgenteNombre && l.AgenteNombre !== 'Sin asignar' ? `; su comercial es ${l.AgenteNombre}` : '') + '.');\n}\nif (conv) {\n  const a = conv.custom_attributes || {};\n  if (a.intencion) partes.push(`Intención: ${a.intencion}.`);\n  if (a.cualificacion) partes.push(`Cualificación: ${a.cualificacion}.`);\n  if (a.disponibilidad_visita) partes.push(`Disponibilidad para visitas que nos dio: ${a.disponibilidad_visita}.`);\n  if (a.comercial && !partes.some((p) => p.includes(a.comercial))) partes.push(`Comercial: ${a.comercial}.`);\n  const estados = (conv.labels || []).filter((l) => ['cualificado', 'no_cualifica', 'visita_solicitada', 'propietario', 'devolver_llamada', 'intervenir'].includes(l));\n  if (estados.length) partes.push(`Estado en el panel: ${estados.join(', ')}.`);\n  partes.push('Ya ha hablado antes con nosotros por WhatsApp.');\n}\nconst ahora = new Date();\nconst fecha = ahora.toLocaleString('es-ES', { timeZone: 'Europe/Madrid', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });\nconst h = Number(ahora.toLocaleString('en-GB', { timeZone: 'Europe/Madrid', hour: '2-digit', hour12: false }));\nconst saludoHora = (h >= 6 && h < 14) ? 'Buenos días' : (h >= 14 && h < 21) ? 'Buenas tardes' : 'Buenas noches';\nconst nombre = String(contacto.nombre || '').trim();\nconst pila = nombre.split(' ')[0];\nconst dynamic_variables = {\n  saludo: pila ? `${saludoHora}, ${pila}` : saludoHora,\n  nombre_cliente: nombre,\n  telefono_cliente: tel ? '+' + tel : '',\n  contexto_cliente: !tel ? 'NÚMERO OCULTO: llama con número oculto, así que no sabemos quién es ni tenemos su teléfono.'\n    : partes.length ? partes.join(' ') : 'No consta en nuestro sistema: es la primera vez que contacta.',\n  fecha_hora: fecha,\n};\nreturn [{ json: { call_inbound: { dynamic_variables, metadata: { conversacion_id: conv ? String(conv.id) : '', contact_id: String(contacto.contact_id || '') } } } }];\n"
    }
   },
   {
-   "id": "394f4219-b870-4190-b60a-bb6b96e795f6",
+   "id": "799a5e47-f68d-4b4f-9888-6abd27f7b9b1",
    "name": "Responder",
    "type": "n8n-nodes-base.respondToWebhook",
    "typeVersion": 1.4,
