@@ -4,7 +4,7 @@
  "active": true,
  "nodes": [
   {
-   "id": "d8e4834f-9f73-42fd-859e-f4653aaac8e6",
+   "id": "7d7faee1-a5db-4a5d-958a-2f72ed9612e4",
    "name": "Cada 10 minutos",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.2,
@@ -24,7 +24,7 @@
    }
   },
   {
-   "id": "43a6b054-d255-4810-9ab7-e1f4e9112029",
+   "id": "35510d28-0cb1-4c5c-a42d-4cdda7607588",
    "name": "Prueba manual",
    "type": "n8n-nodes-base.manualTrigger",
    "typeVersion": 1,
@@ -35,7 +35,7 @@
    "parameters": {}
   },
   {
-   "id": "843c223f-3b5c-4647-bf75-d2143e54db1c",
+   "id": "153193d3-9ac1-4dd7-a01f-ec0d6c87d332",
    "name": "Configuracion",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -44,11 +44,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "\n// ================== AJUSTES ==================\n// Franja en la que se escribe a los leads (hora de Madrid). Lo que entra de\n// noche se envía al abrir la franja: la búsqueda mira 36 h hacia atrás y la\n// tabla LeadsInmobros evita repetir.\nconst FRANJA_ACTIVA = true;\nconst HORA_INICIO = 9;   // incluida\nconst HORA_FIN = 21;     // hasta las 21:00 (no incluida)\n\n// MODO PRUEBA: solo se escribe a los teléfonos de esta lista (sin +, con\n// prefijo: 34600111222). El resto de leads se ignoran sin tocar Chatwoot.\n// Para producción: MODO_PRUEBA = false.\nconst MODO_PRUEBA = true;\nconst TELEFONOS_PRUEBA = ['34608563923'];\n\n// LEAD DE PRUEBA (solo con MODO_PRUEBA): se añade este lead ficticio como si\n// hubiera llegado de un portal, para probar el circuito completo con un\n// teléfono propio. Se trata una sola vez: para repetir la prueba, borra su fila\n// de la tabla LeadsInmobros. null = desactivado.\nconst LEAD_PRUEBA = { telefono: '608563923', nombre: 'Prueba', apellido: 'Visionarius', ref: 'BRO00320' };\n\nconst MAX_LEADS_POR_PASADA = 15;\n// Horas hacia atrás en que se buscan leads en Inmovilla.\nconst HORAS_ATRAS = 36;\n// =============================================\n\nconst ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));\nconst h = ahora.getHours();\nconst dentro = !FRANJA_ACTIVA || (h >= HORA_INICIO && h < HORA_FIN);\nconst manual = (() => { try { return $('Prueba manual').isExecuted; } catch (e) { return false; } })();\nif (!dentro && !manual) return [];\nreturn [{ json: { MODO_PRUEBA, TELEFONOS_PRUEBA, LEAD_PRUEBA: MODO_PRUEBA ? LEAD_PRUEBA : null, MAX_LEADS_POR_PASADA, HORAS_ATRAS } }];\n"
+    "jsCode": "\n// ================== AJUSTES ==================\n// Franja en la que se escribe a los leads (hora de Madrid). Lo que entra de\n// noche se envía al abrir la franja: la búsqueda mira 36 h hacia atrás y la\n// tabla LeadsInmobros evita repetir.\nconst FRANJA_ACTIVA = true;\nconst HORA_INICIO = 9;   // incluida\nconst HORA_FIN = 21;     // hasta las 21:00 (no incluida)\n\n// MODO PRUEBA: solo se escribe a los teléfonos de esta lista (sin +, con\n// prefijo: 34600111222). El resto de leads se ignoran sin tocar Chatwoot.\n// Para producción: MODO_PRUEBA = false.\nconst MODO_PRUEBA = true;\nconst TELEFONOS_PRUEBA = ['34608563923', '34623533072'];  // Visionarius y David (Inmobros)\n\n// LEAD DE PRUEBA (solo con MODO_PRUEBA): se añade este lead ficticio como si\n// hubiera llegado de un portal, para probar el circuito completo con un\n// teléfono propio. Se trata una sola vez: para repetir la prueba, borra su fila\n// de la tabla LeadsInmobros. null = desactivado.\nconst LEAD_PRUEBA = { telefono: '623533072', nombre: 'David', apellido: '', ref: 'BRO00381', portal: 'Idealista',\n  mensaje: 'Hola, me interesa este inmueble y me gustaría recibir más información.' };\n\nconst MAX_LEADS_POR_PASADA = 15;\n// Horas hacia atrás en que se buscan leads en Inmovilla.\nconst HORAS_ATRAS = 36;\n// =============================================\n\nconst ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));\nconst h = ahora.getHours();\nconst dentro = !FRANJA_ACTIVA || (h >= HORA_INICIO && h < HORA_FIN);\nconst manual = (() => { try { return $('Prueba manual').isExecuted; } catch (e) { return false; } })();\nif (!dentro && !manual) return [];\nreturn [{ json: { MODO_PRUEBA, TELEFONOS_PRUEBA, LEAD_PRUEBA: MODO_PRUEBA ? LEAD_PRUEBA : null, MAX_LEADS_POR_PASADA, HORAS_ATRAS } }];\n"
    }
   },
   {
-   "id": "78d784a5-09d4-4d68-bc7d-da1d58c6f3c9",
+   "id": "fa8e31a8-4b96-4a50-ad5c-273bc1e8ba86",
    "name": "Leads de Inmovilla",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -109,7 +109,7 @@
    }
   },
   {
-   "id": "a442383f-f1b3-4933-aba0-bbf8209bbca1",
+   "id": "b4ad8c9f-dd93-4e82-8c3b-5360df5af625",
    "name": "Ya procesados",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -130,7 +130,7 @@
    }
   },
   {
-   "id": "9e2df073-b09e-4d6d-a6c2-d611b2622267",
+   "id": "219aba7c-849e-4ac8-a073-4a223045da64",
    "name": "Leads nuevos",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -139,11 +139,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "\n// Une las páginas de Inmovilla, normaliza el teléfono y descarta lo ya tratado.\nfunction normalizarTelefono(raw) {\n  // Longitudes válidas del número nacional (sin el prefijo del país)\n  const P = {\n    '34':[9,9], '33':[9,9], '44':[10,10], '49':[7,11], '31':[9,9], '32':[8,9], '39':[6,11],\n    '351':[9,9], '41':[9,9], '43':[7,13], '353':[7,9], '376':[6,6], '1':[10,10], '7':[10,10],\n    '61':[9,9], '63':[10,10], '212':[9,9], '213':[9,9], '216':[8,8], '45':[8,8], '46':[7,9],\n    '47':[8,8], '358':[6,10], '48':[9,9], '40':[9,9], '420':[9,9], '421':[9,9], '36':[8,9],\n    '30':[10,10], '352':[6,11], '354':[7,7], '356':[8,8], '357':[8,8], '359':[8,9], '385':[8,9],\n    '386':[8,8], '370':[8,8], '371':[8,8], '372':[7,8], '380':[9,9], '375':[9,9], '90':[10,10],\n    '971':[8,9], '972':[8,9], '27':[9,9], '55':[10,11], '52':[10,10], '54':[10,10], '57':[10,10],\n    '58':[10,10], '56':[9,9], '51':[9,9], '593':[8,9], '598':[8,8], '595':[9,9], '591':[8,8],\n    '53':[8,8], '506':[8,8], '507':[8,8], '502':[8,8], '503':[8,8], '504':[8,8], '505':[8,8],\n    '86':[11,11], '81':[10,10], '82':[9,10], '91':[10,10], '65':[8,8], '66':[9,9], '60':[9,10],\n    '62':[9,12], '64':[8,10], '20':[10,10], '234':[10,10], '221':[9,9], '973':[8,8], '974':[8,8],\n  };\n  const pais = (d) => { for (const n of [3,2,1]) if (P[d.slice(0,n)]) return d.slice(0,n); return null; };\n  const valido = (cc, nac) => !!P[cc] && nac.length >= P[cc][0] && nac.length <= P[cc][1]\n                               && !(cc === '34' && !/^[6789]/.test(nac));\n  // Quita el 0 nacional que algunos portales dejan detrás del prefijo (+33 06…, +61 04…). Italia lo conserva.\n  const sinCero = (cc, nac) => (cc !== '39' && nac.startsWith('0')) ? nac.replace(/^0+/, '') : nac;\n\n  const original = String(raw || '').trim();\n  let s = original.replace(/[^\\d+]/g, '');\n  if (!s.replace(/\\D/g, '')) return { numero: '', estado: 'dudoso', original, nota: 'sin teléfono' };\n  let intl;\n  if (s.startsWith('+')) intl = s.replace(/\\D/g, '');\n  else if (s.startsWith('00')) intl = s.slice(2).replace(/\\D/g, '');\n  else {\n    const d = s.replace(/\\D/g, '');\n    if (/^[6789]\\d{8}$/.test(d)) return { numero: '34' + d, estado: 'ok', original, nota: '' };\n    intl = d.replace(/^0+/, '');\n  }\n\n  // 1) Lectura directa\n  let cc = pais(intl);\n  if (cc) {\n    const nac = sinCero(cc, intl.slice(cc.length));\n    // +44 0447… : el número traía repetido el prefijo del país detrás del 0\n    if (!valido(cc, nac) && nac.startsWith(cc) && valido(cc, nac.slice(cc.length))) {\n      const num = cc + nac.slice(cc.length);\n      return { numero: num, estado: 'corregido', original, nota: 'prefijo del país repetido' };\n    }\n    if (valido(cc, nac)) {\n      const num = cc + nac;\n      return { numero: num, estado: num === intl ? 'ok' : 'corregido', original, nota: num === intl ? '' : 'quitado el 0 detrás del prefijo' };\n    }\n    // 2) El portal puso +34 delante de un número que ya era internacional (+34 376… = Andorra)\n    if (cc === '34') {\n      const resto = intl.slice(2), cc2 = pais(resto);\n      if (cc2 && cc2 !== '34') {\n        const nac2 = sinCero(cc2, resto.slice(cc2.length));\n        if (valido(cc2, nac2)) return { numero: cc2 + nac2, estado: 'corregido', original, nota: 'sobraba el +34 delante' };\n      }\n    }\n  }\n  // 3) El portal cambió el 0 inicial por '+': 07xxx… (Reino Unido) quedaba como +7…, 017x… (Alemania) como +17…\n  const cand = [];\n  if (/^7\\d{9}$/.test(intl)) cand.push(['44', 'móvil de Reino Unido (07…)']);\n  if (/^1[5-7]\\d{8,9}$/.test(intl)) cand.push(['49', 'móvil de Alemania (015/016/017…)']);\n  if (/^7\\d{8}$/.test(intl)) cand.push(['33', 'móvil de Francia (07…)']);\n  if (/^4\\d{8}$/.test(intl)) cand.push(['32', 'móvil de Bélgica (04…)']);\n  if (cand.length === 1) return { numero: cand[0][0] + intl, estado: 'corregido', original, nota: 'el portal quitó el 0 inicial; es un ' + cand[0][1] };\n\n  return { numero: intl, estado: 'dudoso', original, nota: 'no cuadra con el formato de ningún país' };\n}\n\nconst cfg = $('Configuracion').first().json;\nconst hechos = new Set($('Ya procesados').all().map((i) => i.json)\n  .filter((r) => r && r.Telefono)\n  .map((r) => String(r.Telefono).replace(/\\D/g, '') + '|' + String(r.ReferenciaInmueble || '').toUpperCase()));\n\nconst todos = [];\nfor (const it of $('Leads de Inmovilla').all()) {\n  for (const l of (it.json.leads || [])) todos.push(l);\n}\nif (cfg.LEAD_PRUEBA) {\n  const p = cfg.LEAD_PRUEBA;\n  todos.push({ property_id: '', property_ref: p.ref, date: $now.setZone('Europe/Madrid').toFormat('yyyy-MM-dd HH:mm:ss'),\n    source: 'prueba', contact_firstname: p.nombre, contact_lastname: p.apellido, contact_mobile: p.telefono,\n    contact_email: '', message: 'Lead de prueba generado por el modo prueba de la captación.' });\n}\n\nconst vistos = new Set();\nconst salida = [];\nfor (const l of todos) {\n  const tel = normalizarTelefono(l.contact_mobile || l.contact_phone);\n  const ref = String(l.property_ref || '').trim().toUpperCase();\n  const clave = tel.numero + '|' + ref;\n  if (!tel.numero || hechos.has(clave) || vistos.has(clave)) continue;\n  vistos.add(clave);\n  if (cfg.MODO_PRUEBA && !cfg.TELEFONOS_PRUEBA.map(String).includes(tel.numero)) continue;\n  salida.push({\n    telefono: tel.numero, tel_estado: tel.estado, tel_original: tel.original, tel_nota: tel.nota,\n    nombre: String(l.contact_firstname || '').trim(), apellido: String(l.contact_lastname || '').trim(),\n    email: String(l.contact_email || '').trim(), ref, id_inmueble: String(l.property_id || '').replace(/\\D/g, ''),\n    portal: String(l.source || '').trim(), fecha: l.date || '', mensaje: String(l.message || '').trim().slice(0, 1500),\n  });\n}\n// Lo más antiguo primero, para respetar el orden de llegada.\nsalida.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\nreturn salida.slice(0, cfg.MAX_LEADS_POR_PASADA).map((json) => ({ json }));\n"
+    "jsCode": "\n// Une las páginas de Inmovilla, normaliza el teléfono y descarta lo ya tratado.\nfunction normalizarTelefono(raw) {\n  // Longitudes válidas del número nacional (sin el prefijo del país)\n  const P = {\n    '34':[9,9], '33':[9,9], '44':[10,10], '49':[7,11], '31':[9,9], '32':[8,9], '39':[6,11],\n    '351':[9,9], '41':[9,9], '43':[7,13], '353':[7,9], '376':[6,6], '1':[10,10], '7':[10,10],\n    '61':[9,9], '63':[10,10], '212':[9,9], '213':[9,9], '216':[8,8], '45':[8,8], '46':[7,9],\n    '47':[8,8], '358':[6,10], '48':[9,9], '40':[9,9], '420':[9,9], '421':[9,9], '36':[8,9],\n    '30':[10,10], '352':[6,11], '354':[7,7], '356':[8,8], '357':[8,8], '359':[8,9], '385':[8,9],\n    '386':[8,8], '370':[8,8], '371':[8,8], '372':[7,8], '380':[9,9], '375':[9,9], '90':[10,10],\n    '971':[8,9], '972':[8,9], '27':[9,9], '55':[10,11], '52':[10,10], '54':[10,10], '57':[10,10],\n    '58':[10,10], '56':[9,9], '51':[9,9], '593':[8,9], '598':[8,8], '595':[9,9], '591':[8,8],\n    '53':[8,8], '506':[8,8], '507':[8,8], '502':[8,8], '503':[8,8], '504':[8,8], '505':[8,8],\n    '86':[11,11], '81':[10,10], '82':[9,10], '91':[10,10], '65':[8,8], '66':[9,9], '60':[9,10],\n    '62':[9,12], '64':[8,10], '20':[10,10], '234':[10,10], '221':[9,9], '973':[8,8], '974':[8,8],\n  };\n  const pais = (d) => { for (const n of [3,2,1]) if (P[d.slice(0,n)]) return d.slice(0,n); return null; };\n  const valido = (cc, nac) => !!P[cc] && nac.length >= P[cc][0] && nac.length <= P[cc][1]\n                               && !(cc === '34' && !/^[6789]/.test(nac));\n  // Quita el 0 nacional que algunos portales dejan detrás del prefijo (+33 06…, +61 04…). Italia lo conserva.\n  const sinCero = (cc, nac) => (cc !== '39' && nac.startsWith('0')) ? nac.replace(/^0+/, '') : nac;\n\n  const original = String(raw || '').trim();\n  let s = original.replace(/[^\\d+]/g, '');\n  if (!s.replace(/\\D/g, '')) return { numero: '', estado: 'dudoso', original, nota: 'sin teléfono' };\n  let intl;\n  if (s.startsWith('+')) intl = s.replace(/\\D/g, '');\n  else if (s.startsWith('00')) intl = s.slice(2).replace(/\\D/g, '');\n  else {\n    const d = s.replace(/\\D/g, '');\n    if (/^[6789]\\d{8}$/.test(d)) return { numero: '34' + d, estado: 'ok', original, nota: '' };\n    intl = d.replace(/^0+/, '');\n  }\n\n  // 1) Lectura directa\n  let cc = pais(intl);\n  if (cc) {\n    const nac = sinCero(cc, intl.slice(cc.length));\n    // +44 0447… : el número traía repetido el prefijo del país detrás del 0\n    if (!valido(cc, nac) && nac.startsWith(cc) && valido(cc, nac.slice(cc.length))) {\n      const num = cc + nac.slice(cc.length);\n      return { numero: num, estado: 'corregido', original, nota: 'prefijo del país repetido' };\n    }\n    if (valido(cc, nac)) {\n      const num = cc + nac;\n      return { numero: num, estado: num === intl ? 'ok' : 'corregido', original, nota: num === intl ? '' : 'quitado el 0 detrás del prefijo' };\n    }\n    // 2) El portal puso +34 delante de un número que ya era internacional (+34 376… = Andorra)\n    if (cc === '34') {\n      const resto = intl.slice(2), cc2 = pais(resto);\n      if (cc2 && cc2 !== '34') {\n        const nac2 = sinCero(cc2, resto.slice(cc2.length));\n        if (valido(cc2, nac2)) return { numero: cc2 + nac2, estado: 'corregido', original, nota: 'sobraba el +34 delante' };\n      }\n    }\n  }\n  // 3) El portal cambió el 0 inicial por '+': 07xxx… (Reino Unido) quedaba como +7…, 017x… (Alemania) como +17…\n  const cand = [];\n  if (/^7\\d{9}$/.test(intl)) cand.push(['44', 'móvil de Reino Unido (07…)']);\n  if (/^1[5-7]\\d{8,9}$/.test(intl)) cand.push(['49', 'móvil de Alemania (015/016/017…)']);\n  if (/^7\\d{8}$/.test(intl)) cand.push(['33', 'móvil de Francia (07…)']);\n  if (/^4\\d{8}$/.test(intl)) cand.push(['32', 'móvil de Bélgica (04…)']);\n  if (cand.length === 1) return { numero: cand[0][0] + intl, estado: 'corregido', original, nota: 'el portal quitó el 0 inicial; es un ' + cand[0][1] };\n\n  return { numero: intl, estado: 'dudoso', original, nota: 'no cuadra con el formato de ningún país' };\n}\n\nconst cfg = $('Configuracion').first().json;\nconst hechos = new Set($('Ya procesados').all().map((i) => i.json)\n  .filter((r) => r && r.Telefono)\n  .map((r) => String(r.Telefono).replace(/\\D/g, '') + '|' + String(r.ReferenciaInmueble || '').toUpperCase()));\n\nconst todos = [];\nfor (const it of $('Leads de Inmovilla').all()) {\n  for (const l of (it.json.leads || [])) todos.push(l);\n}\nif (cfg.LEAD_PRUEBA) {\n  const p = cfg.LEAD_PRUEBA;\n  todos.push({ property_id: '', property_ref: p.ref, date: $now.setZone('Europe/Madrid').toFormat('yyyy-MM-dd HH:mm:ss'),\n    source: p.portal || 'prueba', contact_firstname: p.nombre, contact_lastname: p.apellido, contact_mobile: p.telefono,\n    contact_email: '', message: p.mensaje || 'Lead de prueba generado por el modo prueba de la captación.' });\n}\n\nconst vistos = new Set();\nconst salida = [];\nfor (const l of todos) {\n  const tel = normalizarTelefono(l.contact_mobile || l.contact_phone);\n  const ref = String(l.property_ref || '').trim().toUpperCase();\n  const clave = tel.numero + '|' + ref;\n  if (!tel.numero || hechos.has(clave) || vistos.has(clave)) continue;\n  vistos.add(clave);\n  if (cfg.MODO_PRUEBA && !cfg.TELEFONOS_PRUEBA.map(String).includes(tel.numero)) continue;\n  salida.push({\n    telefono: tel.numero, tel_estado: tel.estado, tel_original: tel.original, tel_nota: tel.nota,\n    nombre: String(l.contact_firstname || '').trim(), apellido: String(l.contact_lastname || '').trim(),\n    email: String(l.contact_email || '').trim(), ref, id_inmueble: String(l.property_id || '').replace(/\\D/g, ''),\n    portal: String(l.source || '').trim(), fecha: l.date || '', mensaje: String(l.message || '').trim().slice(0, 1500),\n  });\n}\n// Lo más antiguo primero, para respetar el orden de llegada.\nsalida.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));\nreturn salida.slice(0, cfg.MAX_LEADS_POR_PASADA).map((json) => ({ json }));\n"
    }
   },
   {
-   "id": "92e92933-1566-4bf1-955e-155151f4543a",
+   "id": "a280e0c2-f1cd-4503-bc1a-a0420dc11d87",
    "name": "Por cada lead",
    "type": "n8n-nodes-base.splitInBatches",
    "typeVersion": 3,
@@ -156,7 +156,7 @@
    }
   },
   {
-   "id": "02a62a0a-a07c-4944-b9e8-03a3528cf349",
+   "id": "b2d8a966-c998-44ce-9bed-010ca15a853b",
    "name": "Fin",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,
@@ -167,7 +167,7 @@
    "parameters": {}
   },
   {
-   "id": "7f5ec6c5-0c21-46ad-98d5-8fe03fcf4e4c",
+   "id": "b7cb8230-1349-42d1-8b38-e7369a9f8d78",
    "name": "Inmueble",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -190,7 +190,7 @@
    }
   },
   {
-   "id": "553fa031-ec8e-40ed-8a90-3beae85a32f5",
+   "id": "2956f64c-64d1-46a4-8eab-4dd4ae69889f",
    "name": "Agente del inmueble",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -220,7 +220,7 @@
    }
   },
   {
-   "id": "b57e9c1c-c3ac-4477-988f-b22190c3b387",
+   "id": "77ac7361-c7a4-478f-a8b7-4861043152f5",
    "name": "Comerciales",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -240,7 +240,7 @@
    }
   },
   {
-   "id": "d0547a84-4552-42a7-a4bb-ee1f2ec0c7c5",
+   "id": "2fe461ed-66ac-4d9a-935e-cdc4f7e2dc92",
    "name": "Preparar lead",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -249,11 +249,11 @@
     160
    ],
    "parameters": {
-    "jsCode": "\n// Junta lead + inmueble + comercial y prepara los textos.\nconst lead = $('Por cada lead').first().json;\nconst fila = $('Inmueble').first().json || {};\nlet d = fila.datos;\nif (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }\nd = d || {};\n\nconst a = $('Agente del inmueble').first().json || {};\nconst agenteOk = a && !a.error && a.id;\nconst agente = agenteOk ? {\n  keyagente: Number(a.id), nombre: [a.nombre, a.apellidos].filter(Boolean).join(' ').trim(),\n  email: a.email || a.email_interno || '',\n} : null;\nconst equipo = $('Comerciales').all().map((i) => i.json).filter((c) => c && c.keyagente);\nconst comercial = agente ? equipo.find((c) => Number(c.keyagente) === agente.keyagente) : null;\n\n// Operación: si el inmueble tiene precio de venta es compra; si solo alquiler, alquiler.\nconst venta = Number(d.precioinmo) > 0, alq = Number(d.precioalq) > 0;\nconst operacion = venta && !alq ? 'compra' : (!venta && alq) ? 'alquiler' : venta && alq ? 'compra-alquiler' : 'desconocida';\n\n// Nombre para la plantilla: si el portal no da un nombre de verdad, \"buenas\".\nconst limpio = (t) => String(t ?? '').replace(/[  -​ 　]/g, ' ').replace(/[\"\\\\\\n\\r\\t]/g, ' ').replace(/\\s+/g, ' ').trim();\nlet nombre = limpio(lead.nombre).split(' ')[0];\nif (!/[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/.test(nombre) || /^\\+?[\\d\\s]+$/.test(nombre)) nombre = 'buenas';\nnombre = nombre.charAt(0).toUpperCase() + nombre.slice(1).toLowerCase();\nconst nombreCompleto = limpio([lead.nombre, lead.apellido].join(' ')) || ('+' + lead.telefono);\n\n// Variable {{2}}: qué ha pedido, en una línea (Meta no admite saltos).\nconst ref = fila.ref || lead.ref;\nconst titulo = limpio(d.tituloes);\nconst sobre = titulo ? titulo.slice(0, 80) + (ref ? ` (ref. ${ref})` : '')\n  : ref ? `ref. ${ref}` : 'la que nos indicaste en el portal';\n\n// Plantillas de Meta: bienvenida_lead_alquiler para alquiler; para todo lo demás, la de venta.\nconst TEXTOS = {\"bienvenida_lead_compra\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad a la venta: {{2}}\\n*¿Quieres que organicemos una visita?*\", \"bienvenida_lead_alquiler\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad en alquiler: {{2}}\\n*¿Quieres que organicemos una visita?*\"};\nconst plantilla = operacion === 'alquiler' ? 'bienvenida_lead_alquiler' : 'bienvenida_lead_compra';\nconst texto = TEXTOS[plantilla].replace('{{1}}', nombre).replace('{{2}}', sobre);\n\nconst precio = venta ? new Intl.NumberFormat('es-ES').format(d.precioinmo) + ' €'\n  : alq ? new Intl.NumberFormat('es-ES').format(d.precioalq) + ' €/mes' : 'sin precio';\nconst nota = [\n  `📥 **Nuevo lead de ${lead.portal || 'portal'}**`,\n  `**Inmueble:** ${ref || 'sin referencia'} · ${operacion} · ${precio}${titulo ? ' · ' + titulo : ''}`,\n  `**Comercial del inmueble:** ${agente ? agente.nombre : 'sin asignar en Inmovilla'}`,\n  `**Cliente:** ${nombreCompleto} · +${lead.telefono}${lead.email ? ' · ' + lead.email : ''}`,\n  lead.tel_estado === 'corregido' ? `**Teléfono corregido:** el portal dio \"${lead.tel_original}\" (${lead.tel_nota})` : '',\n  lead.mensaje ? `**Mensaje en el portal:** ${lead.mensaje.slice(0, 600)}` : '',\n].filter(Boolean).join('\\n');\n\nreturn [{ json: {\n  ...lead, nombre_plantilla: nombre, nombre_completo: nombreCompleto, sobre, plantilla, texto, nota,\n  cod_ofer: fila.cod_ofer || Number(lead.id_inmueble) || null, ref, titulo, operacion,\n  agente, comercial_nombre: agente ? agente.nombre : '',\n  chatwoot_agent_id: comercial && Number(comercial.chatwoot_agent_id) > 0 ? Number(comercial.chatwoot_agent_id) : 0,\n  alta_comercial: !!(agente && !comercial),\n  enviar: lead.tel_estado !== 'dudoso',\n} }];\n"
+    "jsCode": "\n// Junta lead + inmueble + comercial y prepara los textos.\nconst lead = $('Por cada lead').first().json;\nconst fila = $('Inmueble').first().json || {};\nlet d = fila.datos;\nif (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }\nd = d || {};\n\nconst a = $('Agente del inmueble').first().json || {};\nconst agenteOk = a && !a.error && a.id;\nconst agente = agenteOk ? {\n  keyagente: Number(a.id), nombre: [a.nombre, a.apellidos].filter(Boolean).join(' ').trim(),\n  email: a.email || a.email_interno || '',\n} : null;\nconst equipo = $('Comerciales').all().map((i) => i.json).filter((c) => c && c.keyagente);\nconst comercial = agente ? equipo.find((c) => Number(c.keyagente) === agente.keyagente) : null;\n\n// Operación: si el inmueble tiene precio de venta es compra; si solo alquiler, alquiler.\nconst venta = Number(d.precioinmo) > 0, alq = Number(d.precioalq) > 0;\nconst operacion = venta && !alq ? 'compra' : (!venta && alq) ? 'alquiler' : venta && alq ? 'compra-alquiler' : 'desconocida';\n\n// Nombre para la plantilla: si el portal no da un nombre de verdad, \"buenas\".\nconst limpio = (t) => String(t ?? '').replace(/[  -​ 　]/g, ' ').replace(/[\"\\\\\\n\\r\\t]/g, ' ').replace(/\\s+/g, ' ').trim();\nlet nombre = limpio(lead.nombre).split(' ')[0];\nif (!/[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/.test(nombre) || /^\\+?[\\d\\s]+$/.test(nombre)) nombre = 'buenas';\nnombre = nombre.charAt(0).toUpperCase() + nombre.slice(1).toLowerCase();\nconst nombreCompleto = limpio([lead.nombre, lead.apellido].join(' ')) || ('+' + lead.telefono);\n\n// Variable {{2}}: qué ha pedido, en una línea (Meta no admite saltos).\nconst ref = fila.ref || lead.ref;\nconst titulo = limpio(d.tituloes);\nconst sobre = titulo ? titulo.slice(0, 80) + (ref ? ` (ref. ${ref})` : '')\n  : ref ? `ref. ${ref}` : 'la que nos indicaste en el portal';\n\n// Plantillas de Meta: la de alquiler para alquiler; para todo lo demás (venta, traspaso…), la de compra.\nconst TEXTOS = {\"bienvenida_lucia_compra\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de compra por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lucia_alquiler\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de alquiler por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lead_compra\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad a la venta: {{2}}\\n*¿Quieres que organicemos una visita?*\", \"bienvenida_lead_alquiler\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad en alquiler: {{2}}\\n*¿Quieres que organicemos una visita?*\"};\nconst CATEGORIAS = {\"bienvenida_lead_compra\": \"MARKETING\", \"bienvenida_lead_alquiler\": \"MARKETING\", \"seguimiento_1\": \"MARKETING\", \"seguimiento_2_oficial\": \"MARKETING\", \"seguimiento_visita\": \"MARKETING\", \"confirmacion_visita\": \"MARKETING\", \"plantilla_abierta\": \"MARKETING\", \"aviso_intervencion\": \"UTILITY\", \"bienvenida_lucia_compra\": \"UTILITY\", \"bienvenida_lucia_alquiler\": \"UTILITY\"};\nconst plantilla = operacion === 'alquiler' ? 'bienvenida_lead_alquiler' : 'bienvenida_lead_compra';\nconst categoria = CATEGORIAS[plantilla] || 'MARKETING';\nconst texto = TEXTOS[plantilla].replace('{{1}}', nombre).replace('{{2}}', sobre);\n// Si la ventana de 24 h está abierta va como mensaje libre: sin pie ni botón, así que se añade el pie.\nconst texto_libre = texto + '\\n\\n_IA de Inmobros_';\n\nconst precio = venta ? new Intl.NumberFormat('es-ES').format(d.precioinmo) + ' €'\n  : alq ? new Intl.NumberFormat('es-ES').format(d.precioalq) + ' €/mes' : 'sin precio';\nconst nota = [\n  `📥 **Nuevo lead de ${lead.portal || 'portal'}**`,\n  `**Inmueble:** ${ref || 'sin referencia'} · ${operacion} · ${precio}${titulo ? ' · ' + titulo : ''}`,\n  `**Comercial del inmueble:** ${agente ? agente.nombre : 'sin asignar en Inmovilla'}`,\n  `**Cliente:** ${nombreCompleto} · +${lead.telefono}${lead.email ? ' · ' + lead.email : ''}`,\n  lead.tel_estado === 'corregido' ? `**Teléfono corregido:** el portal dio \"${lead.tel_original}\" (${lead.tel_nota})` : '',\n  lead.mensaje ? `**Mensaje en el portal:** ${lead.mensaje.slice(0, 600)}` : '',\n].filter(Boolean).join('\\n');\n\nreturn [{ json: {\n  ...lead, nombre_plantilla: nombre, nombre_completo: nombreCompleto, sobre, plantilla, categoria, texto, texto_libre, nota,\n  cod_ofer: fila.cod_ofer || Number(lead.id_inmueble) || null, ref, titulo, operacion,\n  agente, comercial_nombre: agente ? agente.nombre : '',\n  chatwoot_agent_id: comercial && Number(comercial.chatwoot_agent_id) > 0 ? Number(comercial.chatwoot_agent_id) : 0,\n  alta_comercial: !!(agente && !comercial),\n  enviar: lead.tel_estado !== 'dudoso',\n} }];\n"
    }
   },
   {
-   "id": "3d3f906e-3fda-40fb-9625-6992e6380d2b",
+   "id": "a6b5d829-2b86-49f6-bfc2-7e5b7528a63d",
    "name": "¿Comercial nuevo?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -271,7 +271,7 @@
      },
      "conditions": [
       {
-       "id": "7d08d885-a6e4-462c-b52f-374bb25d6d6d",
+       "id": "3bff2b19-2719-4e7f-8282-8a0bfc878f8b",
        "leftValue": "={{ $json.alta_comercial }}",
        "rightValue": "",
        "operator": {
@@ -288,7 +288,7 @@
    }
   },
   {
-   "id": "096ce27b-5b4c-4f32-a5e7-5dd436973972",
+   "id": "c8202cee-bee0-4473-8e1a-7eae6e323821",
    "name": "Alta del comercial",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -373,7 +373,7 @@
    }
   },
   {
-   "id": "fcfb4bee-3ae9-4ef9-af8b-f09938ff3566",
+   "id": "79284081-fa13-41ec-9ae8-ae6df7ce682b",
    "name": "Buscar contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -410,7 +410,7 @@
    }
   },
   {
-   "id": "c1a07c86-36d6-46eb-88c4-b84b71eb0c5b",
+   "id": "b654ad3c-4f64-44b2-9b31-b6d960714adc",
    "name": "¿Existe el contacto?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -428,7 +428,7 @@
      },
      "conditions": [
       {
-       "id": "9c471ffc-4d68-4920-bc3c-fc44652e5398",
+       "id": "3fae1ad2-83fb-4314-a94c-4989db6cb051",
        "leftValue": "={{ ($json.payload || []).some(c => String(c.phone_number || '').replace(/\\D/g, '') === $('Preparar lead').first().json.telefono) }}",
        "rightValue": "",
        "operator": {
@@ -445,7 +445,7 @@
    }
   },
   {
-   "id": "64d85610-0dee-420c-9d21-9504439bd49b",
+   "id": "1a46f173-149d-4bcd-b7ce-f6af371ecde2",
    "name": "Crear contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -477,7 +477,7 @@
    }
   },
   {
-   "id": "720c70a1-bca6-4278-9fd2-af92d326cc8e",
+   "id": "bf826914-b660-4119-ade2-0796599fde08",
    "name": "Contacto",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -490,7 +490,7 @@
    }
   },
   {
-   "id": "83c2327e-5a50-4c91-b363-02ae6562cc06",
+   "id": "617ba1ed-4f6a-4ddb-81ec-1cc017c340d2",
    "name": "Conversaciones del contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -518,7 +518,7 @@
    }
   },
   {
-   "id": "c141caff-6ccf-4ee1-b3b9-06a344063942",
+   "id": "acaaa612-cdba-4e4f-8c33-a0f02c8f2620",
    "name": "Elegir conversación",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -531,7 +531,7 @@
    }
   },
   {
-   "id": "84543535-5fe2-4163-afad-d4701061e25a",
+   "id": "007e6c67-15e0-4997-8d06-a3c432165d96",
    "name": "¿Hay conversación?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -549,7 +549,7 @@
      },
      "conditions": [
       {
-       "id": "05da934b-845a-467a-8038-46657745555a",
+       "id": "6bf6a450-e31c-4e28-ab18-d12a2fb294af",
        "leftValue": "={{ $json.conversacion_id > 0 }}",
        "rightValue": "",
        "operator": {
@@ -566,7 +566,7 @@
    }
   },
   {
-   "id": "cca2e710-690d-4c0f-a02c-310bf48b47da",
+   "id": "ab66c93f-74cb-40a7-95cd-9234181f9330",
    "name": "Crear conversación",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -598,7 +598,7 @@
    }
   },
   {
-   "id": "0c0f917b-7baf-4721-8ac6-fd5924aee738",
+   "id": "e7533603-70a9-4046-b0f0-83097102f59f",
    "name": "Conversación",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -611,7 +611,7 @@
    }
   },
   {
-   "id": "66f7557e-7798-4760-8e56-0262bf11b019",
+   "id": "a6ec8f0b-7ea6-4e6f-baaf-3fe180b8a4e6",
    "name": "Etiquetas",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -643,7 +643,7 @@
    }
   },
   {
-   "id": "466a716b-1300-4254-8011-a6ee3469f820",
+   "id": "0e2aaef6-6bed-4e21-9fcf-7f19f85da066",
    "name": "Ficha de la conversación",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -675,7 +675,7 @@
    }
   },
   {
-   "id": "f379d75a-332d-434a-8434-27d78d1d7b5c",
+   "id": "c4bc5e0d-776f-4b32-be93-af0df4edfbc9",
    "name": "¿Asignar al comercial?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -693,7 +693,7 @@
      },
      "conditions": [
       {
-       "id": "cdf203c3-4390-415a-ae26-8f8f0ff50dad",
+       "id": "dd266751-a0de-4a3a-955c-dd60415b54a0",
        "leftValue": "={{ $('Preparar lead').first().json.chatwoot_agent_id > 0 }}",
        "rightValue": "",
        "operator": {
@@ -710,7 +710,7 @@
    }
   },
   {
-   "id": "05cfe9e1-3a67-49ed-b648-e0fe9735f7cc",
+   "id": "a98d6e55-45f6-465a-8fe0-e3c38bdd19b0",
    "name": "Asignar al comercial",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -742,7 +742,7 @@
    }
   },
   {
-   "id": "7824fc55-88de-484d-9161-3e2c64df5ef5",
+   "id": "005db0e9-5cff-4ce3-a80f-d2381ef17715",
    "name": "Nota del lead",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -774,7 +774,7 @@
    }
   },
   {
-   "id": "64b49f21-3df8-43f6-8e41-eef6a898bfc0",
+   "id": "471fb23c-32f0-42a6-9e7a-5727b752e36b",
    "name": "¿Se envía?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -792,7 +792,7 @@
      },
      "conditions": [
       {
-       "id": "1a511cf7-0eb8-4b37-a527-ca31829d50c8",
+       "id": "310116c6-d3db-422a-8b53-dbd8e6def96f",
        "leftValue": "={{ $('Preparar lead').first().json.enviar }}",
        "rightValue": "",
        "operator": {
@@ -809,7 +809,7 @@
    }
   },
   {
-   "id": "13892b03-85e1-4b81-9960-41dba90044ba",
+   "id": "5e87f71a-bb1f-4ade-a679-a184867fd8ec",
    "name": "¿Ventana de 24 h abierta?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -827,7 +827,7 @@
      },
      "conditions": [
       {
-       "id": "37e38f70-ce74-4b7a-9f43-01148d800bfb",
+       "id": "f1e11e40-a8a4-4cd7-8e5b-6c9b1ca390b3",
        "leftValue": "={{ $('Conversación').first().json.can_reply === true }}",
        "rightValue": "",
        "operator": {
@@ -844,7 +844,7 @@
    }
   },
   {
-   "id": "f2289dfe-7a4f-4296-8ee1-337062515140",
+   "id": "10c9803d-15bc-4e9c-afd3-2e7f722f8d6a",
    "name": "Plantilla de bienvenida",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -872,11 +872,11 @@
     "options": {},
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({\n  content: $('Preparar lead').first().json.texto,\n  message_type: 'outgoing',\n  template_params: {\n    name: $('Preparar lead').first().json.plantilla,\n    category: 'MARKETING',\n    language: 'es',\n    processed_params: { body: { '1': $('Preparar lead').first().json.nombre_plantilla, '2': $('Preparar lead').first().json.sobre } }\n  }\n}) }}"
+    "jsonBody": "={{ JSON.stringify({\n  content: $('Preparar lead').first().json.texto,\n  message_type: 'outgoing',\n  template_params: {\n    name: $('Preparar lead').first().json.plantilla,\n    category: $('Preparar lead').first().json.categoria,\n    language: 'es',\n    processed_params: { body: { '1': $('Preparar lead').first().json.nombre_plantilla, '2': $('Preparar lead').first().json.sobre } }\n  }\n}) }}"
    }
   },
   {
-   "id": "ce86babb-e329-49f3-b05b-b233e22f42ee",
+   "id": "b5b0bee6-5dd1-4718-8264-c4a5fa635246",
    "name": "Mensaje libre",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -904,11 +904,11 @@
     "options": {},
     "sendBody": true,
     "specifyBody": "json",
-    "jsonBody": "={{ JSON.stringify({ content: $('Preparar lead').first().json.texto, message_type: 'outgoing', private: false }) }}"
+    "jsonBody": "={{ JSON.stringify({ content: $('Preparar lead').first().json.texto_libre, message_type: 'outgoing', private: false }) }}"
    }
   },
   {
-   "id": "8fd440d5-cf56-4d0a-8ee1-5f1e53127ccb",
+   "id": "0807949c-5a01-4289-92c0-a0af1b887e7c",
    "name": "Esperar estado del envío",
    "webhookId": "0f3f6b0a-2c1d-4a77-9a39-6b7f3e9d1c20",
    "type": "n8n-nodes-base.wait",
@@ -923,7 +923,7 @@
    }
   },
   {
-   "id": "8a13ad2c-c0b4-4ba2-b3a6-ddc04da0c879",
+   "id": "1ce56980-db8e-41fd-b0e1-d628ff72c278",
    "name": "Estado del envío",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -952,7 +952,7 @@
    }
   },
   {
-   "id": "28284e5f-e3c2-4f48-9993-5bd10fb98595",
+   "id": "290a981e-b8bc-41a4-ab4f-ad753fa8b7ea",
    "name": "Resultado del envío",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -965,7 +965,7 @@
    }
   },
   {
-   "id": "c6610513-5f7e-4295-a437-8be49c8c9278",
+   "id": "7f7cfa82-d558-4c94-a234-0741e2344671",
    "name": "¿Envío fallido?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -983,7 +983,7 @@
      },
      "conditions": [
       {
-       "id": "27ff470b-de8e-4f96-a0c4-3667e196bbd6",
+       "id": "3d655f12-41b9-4e07-90d6-0f5ea2de48fb",
        "leftValue": "={{ $json.fallido }}",
        "rightValue": "",
        "operator": {
@@ -1000,7 +1000,7 @@
    }
   },
   {
-   "id": "36a6f9af-ce09-4a94-a1c2-e9ac49b48406",
+   "id": "e9e8cb86-3eac-4a64-aaf8-35f15fe80a74",
    "name": "Marcar revisar teléfono",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1032,7 +1032,7 @@
    }
   },
   {
-   "id": "16b78315-0bc5-4c98-810f-f6ca1f1811a7",
+   "id": "8552dd40-4e05-4fb2-bb4c-e7a2299bff4b",
    "name": "Nota a revisar",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1064,7 +1064,7 @@
    }
   },
   {
-   "id": "e9855a79-0172-4207-8688-ba4f048f83c1",
+   "id": "c4887230-bca3-4b80-82e9-66b94df2cc04",
    "name": "Guardar lead",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -1237,7 +1237,7 @@
    }
   },
   {
-   "id": "b99643ee-0168-4046-9f31-081c86e19ca8",
+   "id": "c83460e1-33ae-40c3-89a9-f625137d0bdf",
    "name": "¿Guardar en memoria?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -1255,7 +1255,7 @@
      },
      "conditions": [
       {
-       "id": "eee0bda4-efe6-4b16-8fdf-d998d0ffdbd6",
+       "id": "1ae85540-a720-41dc-ae83-d30b7a7e4614",
        "leftValue": "={{ $('Preparar lead').first().json.enviar && (() => { try { return !$('Resultado del envío').first().json.fallido; } catch (e) { return false; } })() }}",
        "rightValue": "",
        "operator": {
@@ -1272,7 +1272,7 @@
    }
   },
   {
-   "id": "03e67672-1a10-4ace-a6fb-c1e1e69ede24",
+   "id": "c6169d75-2838-4e03-addd-0613106a81a6",
    "name": "Guardar en memoria",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -1332,7 +1332,7 @@
    }
   },
   {
-   "id": "055af75e-a868-4335-b090-0e39495d98d4",
+   "id": "b3360531-44f8-41af-ab13-fd5a3a2215fc",
    "name": "Siguiente lead",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,

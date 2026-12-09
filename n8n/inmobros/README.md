@@ -8,8 +8,9 @@ tomando como modelo el desarrollo de DCano.
 
 > **Estado a 8-12-2026: PUBLICADO EN MODO PRUEBA.** Captación, asistente,
 > seguimiento y memoria están publicados, pero con `MODO_PRUEBA = true`: solo
-> escriben y responden al teléfono de pruebas **34608563923**. Los clientes reales
-> no reciben nada. Para pasar a producción, ver §7.
+> escriben y responden al teléfono de pruebas **34608563923**. Captación y asistente
+> también atienden a David, de Inmobros (**34623533072**), que prueba como si fuera un
+> lead (§7). Los clientes reales no reciben nada. Para pasar a producción, ver §7.
 >
 > **Las dos asistentes se llaman Lucía** (9-12-2026). En el teléfono dice «soy Lucía, ía de
 > Inmobros», con la misma voz y los mismos ajustes que Blue (§8). En WhatsApp se presenta
@@ -113,8 +114,10 @@ Se ejecuta cada 10 minutos, solo entre las 9:00 y las 21:00 (hora de Madrid).
    4. asigna la conversación al comercial (si tiene usuario de Chatwoot) y deja una nota privada con el mensaje del lead;
    5. envía la bienvenida: mensaje libre si la ventana de 24 h está abierta y, si no, la plantilla
       `bienvenida_lead_alquiler` (inmuebles en alquiler) o `bienvenida_lead_compra` (todo lo demás).
-      Cuando Meta apruebe las de Lucía, pasarán a ser `bienvenida_lucia_alquiler` y
-      `bienvenida_lucia_compra` (§6). El mensaje libre llevará el mismo texto y acabará en «_IA de Inmobros_»;
+      Al publicar la captación, el script mira en Meta si ya están aprobadas
+      `bienvenida_lucia_alquiler` y `bienvenida_lucia_compra` (§6): si lo están, usa esas; si
+      no, las antiguas. Hay que volver a publicarla cuando Meta las apruebe. El mensaje libre
+      lleva el mismo texto que la plantilla y acaba en «_IA de Inmobros_»;
    6. a los 45 s comprueba si WhatsApp lo entregó. Si falló, etiqueta
       `revisar_telefono` y deja una nota;
    7. guarda el lead en `LeadsInmobros` y la bienvenida en la memoria de la IA.
@@ -131,7 +134,8 @@ La regla de Chatwoot «IA · Mensaje entrante → Asistente WhatsApp» manda cad
    - el contacto no tiene `bot = Off`;
    - el remitente no es un comercial (teléfono en `ComercialesInmobros`);
    - el teléfono está en la lista, si `MODO_PRUEBA` está activo.
-2. Si la conversación tenía `nuevo_lead`, la pasa a `conversando`.
+2. Si la conversación tenía `nuevo_lead`, la pasa a `conversando`. Si lo que llega es la
+   respuesta automática del WhatsApp Business del cliente, la deja en `nuevo_lead` (paso 7).
 3. Las notas de voz se transcriben con OpenAI. Las imágenes llegan como «[imagen]».
 4. Junta los mensajes seguidos: espera 20 s (Redis) y solo responde al último.
 5. Prepara el contexto del turno: datos del cliente, fecha, comercial, ficha del lead y
@@ -144,6 +148,10 @@ La regla de Chatwoot «IA · Mensaje entrante → Asistente WhatsApp» manda cad
    - memoria en Postgres `n8n_chat_histories`, clave = teléfono, últimos 30 mensajes;
    - las cuatro herramientas.
 7. Parte la respuesta en un máximo de 4 mensajes y los envía con 1,8 s de separación.
+   Si el cliente tiene WhatsApp Business, su móvil suele contestar solo a la bienvenida
+   («Gracias por contactar con…», el horario de su empresa…). En ese caso la IA no
+   contesta: responde `[SIN_RESPUESTA]`, no se envía nada y la conversación vuelve a
+   `nuevo_lead`, para que el seguimiento siga si la persona no escribe (prompt §11).
 8. Si la IA falla, manda un mensaje de respaldo y etiqueta `intervenir` para que entre una persona.
 
 `InsertarPostgressMensajesHumanos` (regla «IA · Mensajes de la bandeja → Memoria del asistente») mantiene la memoria al día. Así, cuando un comercial
@@ -353,7 +361,7 @@ verdad y los datos reales de la cartera. Nada se ha enviado a nadie:
   borrado al terminar;
 - **teléfono:** el *playground* de Retell.
 
-**WhatsApp (25 situaciones):**
+**WhatsApp (30 situaciones):**
 - compra y alquiler básicos;
 - dirección y rebaja, inmueble no disponible, nota de voz con varias preguntas;
 - propietario, otra inmobiliaria, cliente en inglés y en francés;
@@ -361,7 +369,10 @@ verdad y los datos reales de la cartera. Nada se ha enviado a nadie:
 - imagen y fotos, botón de recordatorio, traspaso, otra referencia;
 - queja, oficina y horario, todo en un mensaje;
 - «Info» a secas, hora concreta para la visita, «no me escribáis más», «ya encontré
-  otro», hipoteca e IBI, alquiler con opción a compra.
+  otro», hipoteca e IBI, alquiler con opción a compra;
+- botón «¡Me gustaría visitar el inmueble!» de las bienvenidas de Lucía (compra y alquiler);
+- respuesta automática de WhatsApp Business (sola, y seguida de un mensaje de la
+  persona) y un «Gracias, me interesa» normal, que sí se contesta.
 
 | Fallo visto | Arreglo |
 |---|---|
@@ -400,10 +411,23 @@ que la IA siga en castellano aunque le hablen en inglés. Además, el reconocimi
 voz espera castellano. Para atender en inglés hay que poner el idioma en `multi` y
 probar antes que el castellano no empeora. No se ha cambiado.
 
+### Prueba con David, de Inmobros (9-12-2026)
+
+David hace de lead de un portal desde su móvil (34623533072):
+- su número se añadió a `TELEFONOS_PRUEBA` de captación y asistente;
+- `LEAD_PRUEBA` simula que pidió información en Idealista del **BRO00381** («Piso en el
+  centro de Guadalajara», 215.000 €, comercial Mayte Barrios).
+
+La captación lo procesó a las 14:41 (conversación 2 de Chatwoot). Le envió
+`bienvenida_lead_compra`, porque las de Lucía aún no están aprobadas, y WhatsApp la entregó.
+Su WhatsApp Business contestó solo con su mensaje automático de horario. La IA no le
+respondió, que es lo correcto; de ahí sale la regla de respuestas automáticas (§3.2).
+Los avisos que genere van al teléfono de pruebas (34608563923).
+
 ### Ajustes de prueba que hay que quitar antes de producción
 
 1. `MODO_PRUEBA = false` en captación (nodo Configuracion), asistente (nodo Filtro de entrada) y seguimiento (nodo Configuracion).
-2. `LEAD_PRUEBA = null` en el nodo Configuracion de la captación. Si no se quita, deja de tener efecto al desactivar el modo prueba, pero mejor quitarlo.
+2. `LEAD_PRUEBA = null` en el nodo Configuracion de la captación (hoy es el lead de David). Si no se quita, deja de tener efecto al desactivar el modo prueba, pero mejor quitarlo.
 3. Borrar la fila «Pruebas Visionarius» (34608563923) de `ComercialesInmobros`. Mientras exista, ese teléfono recibe todos los avisos.
 
 ### Puesta en marcha
