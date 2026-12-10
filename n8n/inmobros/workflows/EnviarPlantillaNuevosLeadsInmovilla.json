@@ -4,7 +4,7 @@
  "active": true,
  "nodes": [
   {
-   "id": "ea7abf99-c498-47eb-9120-9e43a4145c2f",
+   "id": "cefff3cc-62b5-49ee-9194-b3411d51e19e",
    "name": "Cada 10 minutos",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.2,
@@ -24,7 +24,7 @@
    }
   },
   {
-   "id": "9781c0ef-3a8a-4111-a5f5-96c21db06c89",
+   "id": "7e2df4fd-17bc-46c6-942b-d01dda0abbc8",
    "name": "Prueba manual",
    "type": "n8n-nodes-base.manualTrigger",
    "typeVersion": 1,
@@ -35,7 +35,7 @@
    "parameters": {}
   },
   {
-   "id": "3a0296aa-4b40-4c53-b45f-d48ac0c3f0c6",
+   "id": "31849bb0-9dcf-448c-852f-4d05e4e4390e",
    "name": "Configuracion",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -48,7 +48,7 @@
    }
   },
   {
-   "id": "f51cd405-6c47-42df-9c15-7fa209f6f661",
+   "id": "08a245ce-0254-421f-acf4-d777a6b8621e",
    "name": "Leads de Inmovilla",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -109,7 +109,7 @@
    }
   },
   {
-   "id": "8aa780b1-14a0-48db-96de-c1ae6e3a72fe",
+   "id": "a5f5fe10-09b8-478a-b384-99712727ffe3",
    "name": "Ya procesados",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -130,7 +130,7 @@
    }
   },
   {
-   "id": "344e2759-7491-4dc5-9e40-4e8dd52535ee",
+   "id": "a1daccf9-9e0a-4236-ae47-3426004d4df5",
    "name": "Leads nuevos",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -143,7 +143,7 @@
    }
   },
   {
-   "id": "662be2db-bcc0-4ef7-9f9c-964d185686e3",
+   "id": "eca33c28-dfff-4188-b77b-40048504accf",
    "name": "Por cada lead",
    "type": "n8n-nodes-base.splitInBatches",
    "typeVersion": 3,
@@ -156,7 +156,7 @@
    }
   },
   {
-   "id": "f85832c1-b6dc-4228-982c-721156cc5008",
+   "id": "772dde9b-2b8c-464c-a521-529a126fc588",
    "name": "Fin",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,
@@ -167,7 +167,7 @@
    "parameters": {}
   },
   {
-   "id": "87972bd7-c8ae-45cf-8d41-203a13a98a6b",
+   "id": "ee413016-00e9-4009-8e47-fd849495a370",
    "name": "Inmueble",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -190,7 +190,7 @@
    }
   },
   {
-   "id": "2cf403c5-c62d-4688-8947-e850985d7ae9",
+   "id": "6adc6d87-db98-45ca-a748-14229e155ff1",
    "name": "Agente del inmueble",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -220,7 +220,7 @@
    }
   },
   {
-   "id": "a980de03-354e-4150-9f8d-43dfc31521c0",
+   "id": "c78bab1d-079e-452b-bf83-17ca5ffa5465",
    "name": "Comerciales",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -240,7 +240,7 @@
    }
   },
   {
-   "id": "29ad0cb8-08d0-4dc9-8ddc-aa75c84f8545",
+   "id": "66d6caf6-23aa-49a8-984d-43245ddc2af3",
    "name": "Portales del inmueble",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -270,7 +270,7 @@
    }
   },
   {
-   "id": "919508f5-aee1-4ad2-8934-aacf898adad1",
+   "id": "908a24c6-0ded-4e91-8434-4e6a6f23253e",
    "name": "Preparar lead",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -279,11 +279,11 @@
     160
    ],
    "parameters": {
-    "jsCode": "\n// Junta lead + inmueble + comercial y prepara los textos.\nconst lead = $('Por cada lead').first().json;\nconst fila = $('Inmueble').first().json || {};\nlet d = fila.datos;\nif (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }\nd = d || {};\n\nconst a = $('Agente del inmueble').first().json || {};\nconst agenteOk = a && !a.error && a.id;\nconst agente = agenteOk ? {\n  keyagente: Number(a.id), nombre: [a.nombre, a.apellidos].filter(Boolean).join(' ').trim(),\n  email: a.email || a.email_interno || '',\n} : null;\nconst equipo = $('Comerciales').all().map((i) => i.json).filter((c) => c && c.keyagente);\nconst comercial = agente ? equipo.find((c) => Number(c.keyagente) === agente.keyagente) : null;\n\n// Operación: si el inmueble tiene precio de venta es compra; si solo alquiler, alquiler.\nconst venta = Number(d.precioinmo) > 0, alq = Number(d.precioalq) > 0;\nconst operacion = venta && !alq ? 'compra' : (!venta && alq) ? 'alquiler' : venta && alq ? 'compra-alquiler' : 'desconocida';\n\n// Nombre para la plantilla: si el portal no da un nombre de verdad, \"buenas\".\nconst limpio = (t) => String(t ?? '').replace(/[  -​ 　]/g, ' ').replace(/[\"\\\\\\n\\r\\t]/g, ' ').replace(/\\s+/g, ' ').trim();\nlet nombre = limpio(lead.nombre).split(' ')[0];\nif (!/[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/.test(nombre) || /^\\+?[\\d\\s]+$/.test(nombre)) nombre = 'buenas';\nnombre = nombre.charAt(0).toUpperCase() + nombre.slice(1).toLowerCase();\nconst nombreCompleto = limpio([lead.nombre, lead.apellido].join(' ')) || ('+' + lead.telefono);\n\n// Variable {{2}}: qué ha pedido, en una línea (Meta no admite saltos).\nconst ref = fila.ref || lead.ref;\nconst titulo = limpio(d.tituloes);\n// Si el anuncio tiene URL en algún portal, va el enlace: primero el del portal por el que\n// llegó el lead y, si ese no la tiene, la de otro. Si no hay ninguna, el título y la referencia.\nlet enlace = '';\ntry {\n  const pi = ($('Portales del inmueble').first().json || {}).publishinfo || {};\n  const clave = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');\n  const urls = Object.entries(pi).map(([k, v]) => [clave(k), String((v && v.publication_url) || '').trim()])\n    .filter(([, u]) => /^https?:\\/\\/[^\\s]+$/.test(u) && u.length < 300);\n  const portal = clave(lead.portal);\n  const ORDEN = ['idealista', 'fotocasa', 'habitaclia', 'pisoscom', 'indomio', 'yaencontre'];\n  const pos = (k) => { const i = ORDEN.findIndex((o) => k.includes(o)); return i < 0 ? 99 : i; };\n  const delPortal = urls.find(([k]) => portal && (portal.includes(k) || k.includes(portal)));\n  const elegida = delPortal || urls.sort((x, y) => pos(x[0]) - pos(y[0]))[0];\n  if (elegida) enlace = elegida[1];\n} catch (e) {}\nconst sobre = enlace ? enlace\n  : titulo ? titulo.slice(0, 80) + (ref ? ` (ref. ${ref})` : '')\n  : ref ? `ref. ${ref}` : 'la que nos indicaste en el portal';\n\n// Plantillas de Meta: la de alquiler para alquiler; para todo lo demás (venta, traspaso…), la de compra.\nconst TEXTOS = {\"bienvenida_lucia_compra\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de compra por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lucia_alquiler\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de alquiler por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lead_compra\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad a la venta: {{2}}\\n*¿Quieres que organicemos una visita?*\", \"bienvenida_lead_alquiler\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad en alquiler: {{2}}\\n*¿Quieres que organicemos una visita?*\"};\nconst CATEGORIAS = {\"bienvenida_lead_compra\": \"MARKETING\", \"bienvenida_lead_alquiler\": \"MARKETING\", \"seguimiento_1\": \"MARKETING\", \"seguimiento_2_oficial\": \"MARKETING\", \"seguimiento_visita\": \"MARKETING\", \"confirmacion_visita\": \"MARKETING\", \"plantilla_abierta\": \"MARKETING\", \"aviso_intervencion\": \"UTILITY\", \"bienvenida_lucia_compra\": \"UTILITY\", \"bienvenida_lucia_alquiler\": \"UTILITY\"};\nconst plantilla = operacion === 'alquiler' ? 'bienvenida_lead_alquiler' : 'bienvenida_lead_compra';\nconst categoria = CATEGORIAS[plantilla] || 'MARKETING';\nconst texto = TEXTOS[plantilla].replace('{{1}}', nombre).replace('{{2}}', sobre);\n// Si la ventana de 24 h está abierta va como mensaje libre: sin pie ni botón, así que se añade el pie.\nconst texto_libre = texto + '\\n\\n_IA de Inmobros_';\n\nconst precio = venta ? new Intl.NumberFormat('es-ES').format(d.precioinmo) + ' €'\n  : alq ? new Intl.NumberFormat('es-ES').format(d.precioalq) + ' €/mes' : 'sin precio';\nconst nota = [\n  `📥 **Nuevo lead de ${lead.portal || 'portal'}**`,\n  `**Inmueble:** ${ref || 'sin referencia'} · ${operacion} · ${precio}${titulo ? ' · ' + titulo : ''}`,\n  enlace ? `**Anuncio:** ${enlace}` : '',\n  `**Comercial del inmueble:** ${agente ? agente.nombre : 'sin asignar en Inmovilla'}`,\n  `**Cliente:** ${nombreCompleto} · +${lead.telefono}${lead.email ? ' · ' + lead.email : ''}`,\n  lead.tel_estado === 'corregido' ? `**Teléfono corregido:** el portal dio \"${lead.tel_original}\" (${lead.tel_nota})` : '',\n  lead.mensaje ? `**Mensaje en el portal:** ${lead.mensaje.slice(0, 600)}` : '',\n].filter(Boolean).join('\\n');\n\nreturn [{ json: {\n  ...lead, nombre_plantilla: nombre, nombre_completo: nombreCompleto, sobre, enlace, plantilla, categoria, texto, texto_libre, nota,\n  cod_ofer: fila.cod_ofer || Number(lead.id_inmueble) || null, ref, titulo, operacion,\n  agente, comercial_nombre: agente ? agente.nombre : '',\n  chatwoot_agent_id: comercial && Number(comercial.chatwoot_agent_id) > 0 ? Number(comercial.chatwoot_agent_id) : 0,\n  alta_comercial: !!(agente && !comercial),\n  enviar: lead.tel_estado !== 'dudoso',\n} }];\n"
+    "jsCode": "\n// Junta lead + inmueble + comercial y prepara los textos.\nconst lead = $('Por cada lead').first().json;\nconst fila = $('Inmueble').first().json || {};\nlet d = fila.datos;\nif (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }\nd = d || {};\n\nconst a = $('Agente del inmueble').first().json || {};\nconst agenteOk = a && !a.error && a.id;\nconst agente = agenteOk ? {\n  keyagente: Number(a.id), nombre: [a.nombre, a.apellidos].filter(Boolean).join(' ').trim(),\n  email: a.email || a.email_interno || '',\n} : null;\nconst equipo = $('Comerciales').all().map((i) => i.json).filter((c) => c && c.keyagente);\nconst comercial = agente ? equipo.find((c) => Number(c.keyagente) === agente.keyagente) : null;\n\n// Operación: si el inmueble tiene precio de venta es compra; si solo alquiler, alquiler.\nconst venta = Number(d.precioinmo) > 0, alq = Number(d.precioalq) > 0;\nconst operacion = venta && !alq ? 'compra' : (!venta && alq) ? 'alquiler' : venta && alq ? 'compra-alquiler' : 'desconocida';\n\n// Nombre para la plantilla: si el portal no da un nombre de verdad, \"buenas\".\nconst limpio = (t) => String(t ?? '').replace(/[  -​ 　]/g, ' ').replace(/[\"\\\\\\n\\r\\t]/g, ' ').replace(/\\s+/g, ' ').trim();\nlet nombre = limpio(lead.nombre).split(' ')[0];\nif (!/[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/.test(nombre) || /^\\+?[\\d\\s]+$/.test(nombre)) nombre = 'buenas';\nnombre = nombre.charAt(0).toUpperCase() + nombre.slice(1).toLowerCase();\nconst nombreCompleto = limpio([lead.nombre, lead.apellido].join(' ')) || ('+' + lead.telefono);\n\n// Variable {{2}}: qué ha pedido, en una línea (Meta no admite saltos).\nconst ref = fila.ref || lead.ref;\nconst titulo = limpio(d.tituloes);\n// Si el anuncio tiene URL en algún portal, va el enlace: primero el del portal por el que\n// llegó el lead y, si ese no la tiene, la de otro. Si no hay ninguna, el título y la referencia.\nlet enlace = '';\ntry {\n  const pi = ($('Portales del inmueble').first().json || {}).publishinfo || {};\n  const clave = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');\n  const urls = Object.entries(pi).map(([k, v]) => [clave(k), String((v && v.publication_url) || '').trim()])\n    .filter(([, u]) => /^https?:\\/\\/[^\\s]+$/.test(u) && u.length < 300);\n  const portal = clave(lead.portal);\n  const ORDEN = ['idealista', 'fotocasa', 'habitaclia', 'pisoscom', 'indomio', 'yaencontre'];\n  const pos = (k) => { const i = ORDEN.findIndex((o) => k.includes(o)); return i < 0 ? 99 : i; };\n  const delPortal = urls.find(([k]) => portal && (portal.includes(k) || k.includes(portal)));\n  const elegida = delPortal || urls.sort((x, y) => pos(x[0]) - pos(y[0]))[0];\n  if (elegida) enlace = elegida[1];\n} catch (e) {}\nconst sobre = enlace ? enlace\n  : titulo ? titulo.slice(0, 80) + (ref ? ` (ref. ${ref})` : '')\n  : ref ? `ref. ${ref}` : 'la que nos indicaste en el portal';\n\n// Plantillas de Meta: la de alquiler para alquiler; para todo lo demás (venta, traspaso…), la de compra.\nconst TEXTOS = {\"bienvenida_lucia_compra\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de compra por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lucia_alquiler\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de alquiler por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lead_compra\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad a la venta: {{2}}\\n*¿Quieres que organicemos una visita?*\", \"bienvenida_lead_alquiler\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad en alquiler: {{2}}\\n*¿Quieres que organicemos una visita?*\"};\nconst CATEGORIAS = {\"bienvenida_lead_compra\": \"MARKETING\", \"bienvenida_lead_alquiler\": \"MARKETING\", \"seguimiento_1\": \"MARKETING\", \"seguimiento_2_oficial\": \"MARKETING\", \"seguimiento_visita\": \"MARKETING\", \"confirmacion_visita\": \"MARKETING\", \"plantilla_abierta\": \"MARKETING\", \"aviso_intervencion\": \"UTILITY\", \"bienvenida_lucia_compra\": \"UTILITY\", \"bienvenida_lucia_alquiler\": \"UTILITY\"};\nconst plantilla = operacion === 'alquiler' ? 'bienvenida_lucia_alquiler' : 'bienvenida_lucia_compra';\nconst categoria = CATEGORIAS[plantilla] || 'MARKETING';\nconst texto = TEXTOS[plantilla].replace('{{1}}', nombre).replace('{{2}}', sobre);\n// Si la ventana de 24 h está abierta va como mensaje libre: sin pie ni botón, así que se añade el pie.\nconst texto_libre = texto + '\\n\\n_IA de Inmobros_';\n\nconst precio = venta ? new Intl.NumberFormat('es-ES').format(d.precioinmo) + ' €'\n  : alq ? new Intl.NumberFormat('es-ES').format(d.precioalq) + ' €/mes' : 'sin precio';\nconst nota = [\n  `📥 **Nuevo lead de ${lead.portal || 'portal'}**`,\n  `**Inmueble:** ${ref || 'sin referencia'} · ${operacion} · ${precio}${titulo ? ' · ' + titulo : ''}`,\n  enlace ? `**Anuncio:** ${enlace}` : '',\n  `**Comercial del inmueble:** ${agente ? agente.nombre : 'sin asignar en Inmovilla'}`,\n  `**Cliente:** ${nombreCompleto} · +${lead.telefono}${lead.email ? ' · ' + lead.email : ''}`,\n  lead.tel_estado === 'corregido' ? `**Teléfono corregido:** el portal dio \"${lead.tel_original}\" (${lead.tel_nota})` : '',\n  lead.mensaje ? `**Mensaje en el portal:** ${lead.mensaje.slice(0, 600)}` : '',\n].filter(Boolean).join('\\n');\n\nreturn [{ json: {\n  ...lead, nombre_plantilla: nombre, nombre_completo: nombreCompleto, sobre, enlace, plantilla, categoria, texto, texto_libre, nota,\n  cod_ofer: fila.cod_ofer || Number(lead.id_inmueble) || null, ref, titulo, operacion,\n  agente, comercial_nombre: agente ? agente.nombre : '',\n  chatwoot_agent_id: comercial && Number(comercial.chatwoot_agent_id) > 0 ? Number(comercial.chatwoot_agent_id) : 0,\n  alta_comercial: !!(agente && !comercial),\n  enviar: lead.tel_estado !== 'dudoso',\n} }];\n"
    }
   },
   {
-   "id": "bac4799a-fd40-4551-a65a-6f14832ca3f6",
+   "id": "10472bd4-1dad-4640-87ec-62204cf64ced",
    "name": "¿Comercial nuevo?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -301,7 +301,7 @@
      },
      "conditions": [
       {
-       "id": "dfa2ab86-ef60-47dd-b707-37f8727c35f7",
+       "id": "5419d449-f5f2-43a9-9093-b45b38e8543b",
        "leftValue": "={{ $json.alta_comercial }}",
        "rightValue": "",
        "operator": {
@@ -318,7 +318,7 @@
    }
   },
   {
-   "id": "e7e9a51a-f728-4a55-bfd4-0dded8a6911f",
+   "id": "ef53c5ba-d5e1-47f4-8398-3ae41d77b3dd",
    "name": "Alta del comercial",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -403,7 +403,7 @@
    }
   },
   {
-   "id": "bce78f21-95e4-47f8-9410-c26596976f15",
+   "id": "f33566ea-b232-4e1e-9d1a-8dbd2dc9a027",
    "name": "Buscar contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -440,7 +440,7 @@
    }
   },
   {
-   "id": "ca73c259-0625-4c03-803a-b46248cd79b4",
+   "id": "f5892f28-5bf4-42f9-9e3f-937f51b61fe2",
    "name": "¿Existe el contacto?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -458,7 +458,7 @@
      },
      "conditions": [
       {
-       "id": "56c2f00f-848a-422c-8c1e-15878746e485",
+       "id": "2a1da2e5-436a-4816-9574-cbdf89ae9d7d",
        "leftValue": "={{ ($json.payload || []).some(c => String(c.phone_number || '').replace(/\\D/g, '') === $('Preparar lead').first().json.telefono) }}",
        "rightValue": "",
        "operator": {
@@ -475,7 +475,7 @@
    }
   },
   {
-   "id": "2715376f-93d3-4663-97ce-285c272fc695",
+   "id": "45e39e05-d138-49c7-ac0d-a600a06c0eec",
    "name": "Crear contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -507,7 +507,7 @@
    }
   },
   {
-   "id": "13015e27-9fb8-43c0-b9fa-d2cbd7078c0f",
+   "id": "cf914d17-3325-4338-92d0-3fe0fc08f0a2",
    "name": "Contacto",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -520,7 +520,7 @@
    }
   },
   {
-   "id": "80bd219f-c42f-414b-8420-c44883cb243b",
+   "id": "7825d2d1-c90e-4ba7-ae65-e2dcd78f9cae",
    "name": "Conversaciones del contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -548,7 +548,7 @@
    }
   },
   {
-   "id": "f6de5643-53da-4934-bc23-925bed544704",
+   "id": "5407628c-62b0-4a7b-9972-90a615b68a69",
    "name": "Elegir conversación",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -561,7 +561,7 @@
    }
   },
   {
-   "id": "7232f2ef-10c6-4482-b733-4edd0475fc03",
+   "id": "60425304-c3bd-49ea-8cc9-efbf18d74378",
    "name": "¿Hay conversación?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -579,7 +579,7 @@
      },
      "conditions": [
       {
-       "id": "67a44678-1d3e-46be-9dd8-5452f6a16063",
+       "id": "1e92af1b-34f4-492a-a5b4-f16f8d03f393",
        "leftValue": "={{ $json.conversacion_id > 0 }}",
        "rightValue": "",
        "operator": {
@@ -596,7 +596,7 @@
    }
   },
   {
-   "id": "6716c725-d98e-4883-bbd8-c2794e264f5a",
+   "id": "867c88af-490d-4c2f-bb14-677cd15ad40a",
    "name": "Crear conversación",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -628,7 +628,7 @@
    }
   },
   {
-   "id": "69fa89f5-7295-4aa4-bc9d-f05178c1f8e3",
+   "id": "92e8104e-83ac-4e0e-8feb-2e3c59cac192",
    "name": "Conversación",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -641,7 +641,7 @@
    }
   },
   {
-   "id": "20b87220-2976-49fd-8dfb-5c0db4ae94d7",
+   "id": "bf17084a-0b87-41d6-8dcf-fb2d9c11c17c",
    "name": "Etiquetas",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -673,7 +673,7 @@
    }
   },
   {
-   "id": "97a91f71-5472-4ffa-9010-0ea355da5793",
+   "id": "7fbb2fac-4f2e-4921-a372-9f3b8e98c3b6",
    "name": "Ficha de la conversación",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -705,7 +705,7 @@
    }
   },
   {
-   "id": "d2c8c49f-ec98-44bc-b455-d63af15b9094",
+   "id": "7db5da28-8326-4ffc-a46c-bfdb49f4ed4c",
    "name": "¿Asignar al comercial?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -723,7 +723,7 @@
      },
      "conditions": [
       {
-       "id": "dce171c0-68cc-48a7-a267-afdd3bf7acfb",
+       "id": "6cdd220b-c19c-4875-a71f-50c668fc817d",
        "leftValue": "={{ $('Preparar lead').first().json.chatwoot_agent_id > 0 }}",
        "rightValue": "",
        "operator": {
@@ -740,7 +740,7 @@
    }
   },
   {
-   "id": "89326e50-cb56-4aab-8aa9-67464811f78d",
+   "id": "af6fae51-363c-4841-b384-d43690fa7833",
    "name": "Asignar al comercial",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -772,7 +772,7 @@
    }
   },
   {
-   "id": "5462b2be-7e41-48b6-a9c0-be51060d9d88",
+   "id": "5172eee6-1fd9-4975-9a0b-fa7d3e47c8a5",
    "name": "Nota del lead",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -804,7 +804,7 @@
    }
   },
   {
-   "id": "bf2954f1-4760-40e3-ad67-494de5c228ff",
+   "id": "3ba0001b-5c4a-4690-b331-468fd2a55a43",
    "name": "¿Se envía?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -822,7 +822,7 @@
      },
      "conditions": [
       {
-       "id": "2fd74706-6ef3-4e8f-966c-a2c2348d9479",
+       "id": "c1731b1e-3f43-4793-91c6-911db0ea3316",
        "leftValue": "={{ $('Preparar lead').first().json.enviar }}",
        "rightValue": "",
        "operator": {
@@ -839,7 +839,7 @@
    }
   },
   {
-   "id": "5a1616b2-27c7-4628-8420-75445f3d9e29",
+   "id": "9fbe901e-7d5d-4463-95af-17f8d94dd4d6",
    "name": "¿Ventana de 24 h abierta?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -857,7 +857,7 @@
      },
      "conditions": [
       {
-       "id": "ecb3ef2c-6663-47e7-b98b-fe95e75dfa96",
+       "id": "d9be63c6-82b6-455d-865b-bf2afc92617e",
        "leftValue": "={{ $('Conversación').first().json.can_reply === true }}",
        "rightValue": "",
        "operator": {
@@ -874,7 +874,7 @@
    }
   },
   {
-   "id": "6679bc82-35e5-4008-bc4a-e82925b7bfbc",
+   "id": "d7f8bafd-24cc-401f-8ed7-b625053f39bf",
    "name": "Plantilla de bienvenida",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -906,7 +906,7 @@
    }
   },
   {
-   "id": "bd5c1fab-2822-485b-8171-539f397b9013",
+   "id": "e8c54b7e-cf1a-4213-86c6-153407a0b2a3",
    "name": "Mensaje libre",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -938,7 +938,7 @@
    }
   },
   {
-   "id": "90e69265-f3a8-4383-9c3f-5f0bad9657c8",
+   "id": "67789f9c-e8e1-4f97-8b92-cac91c387cc3",
    "name": "Esperar estado del envío",
    "webhookId": "0f3f6b0a-2c1d-4a77-9a39-6b7f3e9d1c20",
    "type": "n8n-nodes-base.wait",
@@ -953,7 +953,7 @@
    }
   },
   {
-   "id": "d3f6246b-02c4-43c2-8c03-af39b74d4222",
+   "id": "9897c6a2-b120-4826-9af6-536f159e7d2c",
    "name": "Estado del envío",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -982,7 +982,7 @@
    }
   },
   {
-   "id": "0311039b-643a-40fd-bd35-fed6bae99232",
+   "id": "2e1c6c88-5e5b-4493-a507-c3a32f3fe9b9",
    "name": "Resultado del envío",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -995,7 +995,7 @@
    }
   },
   {
-   "id": "e77385c1-7855-4d11-83d3-9a06ef95311d",
+   "id": "d6cb5e3c-725e-4ca2-9ba6-09f2ef69218a",
    "name": "¿Envío fallido?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -1013,7 +1013,7 @@
      },
      "conditions": [
       {
-       "id": "f9d11f4e-8ba0-4cbb-a30e-5bfbd50e127a",
+       "id": "f65d367f-07ed-450d-acff-297187aca7f6",
        "leftValue": "={{ $json.fallido }}",
        "rightValue": "",
        "operator": {
@@ -1030,7 +1030,7 @@
    }
   },
   {
-   "id": "70c08d8b-9324-46fb-a944-0a126ea1c012",
+   "id": "e1a475bb-cca7-4a0a-90b9-195ff8c88806",
    "name": "Marcar revisar teléfono",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1062,7 +1062,7 @@
    }
   },
   {
-   "id": "13d2f74f-ce54-4822-b74d-041bd5641443",
+   "id": "695ddeaa-515e-4e7c-8214-9aafa1597c0e",
    "name": "Nota a revisar",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1094,7 +1094,7 @@
    }
   },
   {
-   "id": "0c4ba7e1-a9ea-4feb-88f5-7a648d5b9326",
+   "id": "22c1a82a-617e-4b64-a8c8-aacd607663ca",
    "name": "Guardar lead",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -1267,7 +1267,7 @@
    }
   },
   {
-   "id": "43f134fd-9539-4af7-8820-584c1a5711bd",
+   "id": "8c6e279a-8508-4e0b-b03d-220c5641d379",
    "name": "¿Guardar en memoria?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -1285,7 +1285,7 @@
      },
      "conditions": [
       {
-       "id": "93bde8a8-c93e-412b-8104-408182226858",
+       "id": "2f39f07e-d22b-42f0-9ff9-f6a85d50c89e",
        "leftValue": "={{ $('Preparar lead').first().json.enviar && (() => { try { return !$('Resultado del envío').first().json.fallido; } catch (e) { return false; } })() }}",
        "rightValue": "",
        "operator": {
@@ -1302,7 +1302,7 @@
    }
   },
   {
-   "id": "a0039835-698d-4717-876d-ecb1b90a121f",
+   "id": "55b82ced-b72d-4599-a25f-7814bdacc6dc",
    "name": "Guardar en memoria",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -1362,7 +1362,7 @@
    }
   },
   {
-   "id": "d16a1e67-64ec-421a-9e9b-786a43f48293",
+   "id": "2223dc53-ae74-49ef-8e2e-577dd57b11af",
    "name": "Siguiente lead",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,

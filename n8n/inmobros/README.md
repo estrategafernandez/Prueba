@@ -15,8 +15,8 @@ tomando como modelo el desarrollo de DCano.
 > **Las dos asistentes se llaman Lucía** (9-12-2026). En el teléfono dice «soy Lucía, ía de
 > Inmobros», con la misma voz y los mismos ajustes que Blue (§8). En WhatsApp se presenta
 > como «Lucía, la IA de Inmobros». Las bienvenidas nuevas al estilo de Blue
-> (`bienvenida_lucia_compra` y `bienvenida_lucia_alquiler`, §6) están **pendientes de
-> revisión en Meta**. Hasta que se aprueben, captación sigue enviando las antiguas.
+> (`bienvenida_lucia_compra` y `bienvenida_lucia_alquiler`, §6) las **aprobó Meta el
+> 10-12-2026** en categoría Utilidad, y captación las usa desde ese día.
 >
 > **El asistente telefónico (§8) sí está activo** en el +34 949 174 032 desde el 9-12-2026:
 > quien llame a ese número habla con la IA. Sus avisos van a quien esté en
@@ -113,16 +113,18 @@ Se ejecuta cada 10 minutos, solo entre las 9:00 y las 21:00 (hora de Madrid).
       `portal`, `comercial` e `intencion`;
    4. asigna la conversación al comercial (si tiene usuario de Chatwoot) y deja una nota privada con el mensaje del lead;
    5. envía la bienvenida: mensaje libre si la ventana de 24 h está abierta y, si no, la plantilla
-      `bienvenida_lead_alquiler` (inmuebles en alquiler) o `bienvenida_lead_compra` (todo lo demás).
+      `bienvenida_lucia_alquiler` (inmuebles en alquiler) o `bienvenida_lucia_compra` (todo lo demás).
       En `{{2}}` va el **enlace del anuncio**. Inmovilla da la URL de cada portal en
       `propiedades/?extrainfo` (`publishinfo.<portal>.publication_url`; nodo «Portales del
       inmueble»). Se usa la del portal por el que llegó el lead y, si ese no la tiene, la de
       otro (primero Idealista, luego Fotocasa…). Solo si no hay ninguna va el texto «título
       (ref. …)». El enlace también sale en la nota del lead.
-      Al publicar la captación, el script mira en Meta si ya están aprobadas
-      `bienvenida_lucia_alquiler` y `bienvenida_lucia_compra` (§6): si lo están, usa esas; si
-      no, las antiguas. Hay que volver a publicarla cuando Meta las apruebe. El mensaje libre
-      lleva el mismo texto que la plantilla y acaba en «_IA de Inmobros_»;
+      Al publicar la captación, el script mira en Meta si las de Lucía (§6) están aprobadas:
+      si lo están, usa esas; si no, vuelve a las antiguas (`bienvenida_lead_*`). Chatwoot guarda
+      su propia copia del estado de las plantillas: tras una aprobación hay que sincronizarla
+      (`POST /api/v1/accounts/1/inboxes/1/sync_templates`) o Chatwoot las sigue viendo
+      pendientes. El mensaje libre lleva el mismo texto que la plantilla y acaba en
+      «_IA de Inmobros_»;
    6. a los 45 s comprueba si WhatsApp lo entregó. Si falló, etiqueta
       `revisar_telefono` y deja una nota;
    7. guarda el lead en `LeadsInmobros` y la bienvenida en la memoria de la IA.
@@ -304,8 +306,8 @@ seguimiento leen de ahí los textos al construirse.
 
 | Plantilla | Texto | Pie | Botones | Uso en Inmobros |
 |---|---|---|---|---|
-| `bienvenida_lead_compra` | Hola \*{{1}}\*, soy la IA de Inmobros. Hemos recibido tu interés en la propiedad a la venta: {{2}} \*¿Quieres que organicemos una visita?\* | IA de Inmobros. | | Captación (venta y resto) |
-| `bienvenida_lead_alquiler` | Igual que la de compra, pero «en alquiler» | IA de Inmobros. | | Captación (alquiler) |
+| `bienvenida_lead_compra` | Hola \*{{1}}\*, soy la IA de Inmobros. Hemos recibido tu interés en la propiedad a la venta: {{2}} \*¿Quieres que organicemos una visita?\* | IA de Inmobros. | | De reserva. Captación la usó (venta y resto) hasta el 10-12-2026 |
+| `bienvenida_lead_alquiler` | Igual que la de compra, pero «en alquiler» | IA de Inmobros. | | De reserva. Captación la usó (alquiler) hasta el 10-12-2026 |
 | `seguimiento_1` | Hola \*{{1}}\*, ¿Te sigue interesando visitar el inmueble o necesitas más información? | | Me sigue interesando / Necesito más información | Seguimiento, 1.º |
 | `seguimiento_2_oficial` | Hola de nuevo \*{{1}}\*, Hace unos días estamos intentando contactar contigo porque mostraste interés por el inmueble de arriba. \*¿Sigues interesado en este inmueble o quieres que te enseñemos otras alternativas?\* | | Me sigue interesando / Quiero ver otros inmuebles | Seguimiento, 2.º |
 | `plantilla_abierta` | Hola \*{{1}}\*, {{2}} Un saludo, que tengas buen día. | Inmobros | | Libre. Sirve de alternativa para los avisos si Meta no aprueba `aviso_intervencion` |
@@ -317,9 +319,10 @@ seguimiento leen de ahí los textos al construirse.
 Copian el formato de las bienvenidas de Blue Inmobiliaria: el nombre de Lucía delante,
 el pie «IA de Inmobros» y un botón para pedir la visita. Hay una para compra y otra
 para alquiler. Se dieron de alta el 9-12-2026 en categoría **Utilidad**, que no tiene el
-límite de mensajes de marketing (error 131049, §9). Están **pendientes de revisión**.
-Meta puede pasarlas a Marketing; si lo hace, captación lee la categoría de
-[`meta/plantillas_inmobros.json`](meta/plantillas_inmobros.json) y se vuelve a construir.
+límite de mensajes de marketing (error 131049, §9). **Meta las aprobó el 10-12-2026** sin
+cambiarles la categoría, y captación las envía desde ese día. En `{{2}}` va el enlace del
+anuncio (§3.1). Si Meta las pasara a Marketing, hay que cambiar la categoría en
+[`meta/plantillas_inmobros.json`](meta/plantillas_inmobros.json) y volver a construir la captación.
 
 | Plantilla | ID de Meta | Texto | Pie | Botón (respuesta rápida) |
 |---|---|---|---|---|
@@ -653,13 +656,13 @@ El número usa `latest_published`, así que coge la versión nueva sin tocar nad
 | Quién | Qué |
 |---|---|
 | Inmobros | Preguntas y criterios de cualificación; teléfonos de WhatsApp de los comerciales y quién recibe todos los avisos; **cómo le llegan los leads de los portales** (Inmovilla no ha registrado ninguno en 30 días: ¿llegan por correo?) |
-| Inmobros (teléfono) | **Recargar el saldo de Retell** (agotado el 9-12-2026: sin saldo no atiende); **dirección y horario de la oficina** para el asistente telefónico (hoy dice que se lo confirma un compañero); hacer una **llamada real de prueba** (§8) |
-| Visionarius | Usuarios de Chatwoot para los comerciales; publicar captación con las bienvenidas de Lucía en cuanto Meta las apruebe (§6) |
+| Inmobros (teléfono) | Vigilar el saldo de Retell (se agotó el 9-12-2026 y se recargó ese día: sin saldo no atiende); **dirección y horario de la oficina** para el asistente telefónico (hoy dice que se lo confirma un compañero); hacer una **llamada real de prueba** (§8) |
+| Visionarius | Usuarios de Chatwoot para los comerciales |
 | Más adelante | Avisos por email (no hay credencial SMTP/Gmail en n8n; hoy los avisos van por WhatsApp y nota en el panel) |
 
 **Error 131049 en las bienvenidas.** Meta limita cuántos mensajes de *marketing*
 recibe cada usuario, y las plantillas copiadas de DCano son de marketing. En la
 prueba bloqueó la bienvenida. Ahora la captación lo detecta: no marca
 «revisar_telefono», sino «intervenir», con una nota de «LLAMAR AL CLIENTE». La
-solución de fondo son las bienvenidas de Lucía (§6), creadas en categoría Utilidad, que
-no tiene ese límite. Si Meta las deja en Utilidad, el error desaparece.
+solución de fondo son las bienvenidas de Lucía (§6), de categoría Utilidad, que no tiene
+ese límite. Meta las aprobó en Utilidad y captación las usa desde el 10-12-2026.
