@@ -299,3 +299,30 @@ vendieron, son de alquiler o lo tienen en exclusiva con otra agencia. 53 enviada
 (límite de marketing por usuario); la lógica de María se probó simulando el webhook de Chatwoot.
 - 03/12 (después): a petición de Jaime se mandó también a las 17 apartadas. Total 70 enviadas, ninguna rechazada por Meta.
   El flujo de envío vuelve a estar inactivo.
+
+## 10/12 — Leads de propietarios (formulario de Meta)
+
+Entran por un anuncio de Meta con formulario que abre WhatsApp con un texto automático («He completado el formulario…»,
+a veces en otro idioma) y los campos `Full name`, `¿ Cuál es tu objetivo?` («Vender una propiedad» / «Poner en
+Alquiler»), `¿En qué zona o población ?`, `Phone number` y `Email`. Hasta hoy caían en el embudo de solicitudes sin
+inmueble y María solo contestaba «un compañero revisará tu consulta», sin aviso.
+
+**Agente AT** (copia previa: `qVSANqA05dmtOXHd` «BACKUP Agente AT 10-12 (no activar)»):
+- `¿Lead propietario?` (Code, entre `prompt solicitudes` / `prompt Instagram` y `PROMPT`): si el lote trae el formulario,
+  o la conversación tiene `lead_propietario` de los últimos 60 días, cambia el prompt por el guion de propietarios
+  (`n8n/prompts/biban_propietarios_v1.md`) con la ficha del formulario. Si no, pasa el item tal cual.
+- Rama en paralelo desde `Consultar Etiquetas Contacto`: `Formulario propietario` → `¿Guardar propietario?` →
+  `Guardar lead propietario` (atributos `lead_propietario`, `lead_zona`, `lead_nombre`, `lead_email`, `lead_telefono`,
+  `lead_propietario_fecha`) → `Etiqueta propietario` (etiqueta `propietario`).
+- Guion: preséntate; tres preguntas de una en una (dónde está exactamente la vivienda y qué tipo es, cuándo quiere
+  vender o alquilar, si es prioritario y por qué); aviso a la oficina con `Aviso_vendedores` tipo `propietario`
+  (`VENDER | Ubicación | Tipo | Cuándo | Prioridad | Email | Observaciones`); despedida con la valoración online.
+  Sin aviso si fue un error o ya no quiere vender; si en realidad busca comprar o alquilar, webs de venta/alquiler y
+  formulario de preferencias.
+
+**Aviso_vendedores** (`e3TH46Jo4tlhntXG`): nuevo tipo `propietario` («Lead propietario (formulario Meta): QUIERE
+VENDER / ALQUILAR SU VIVIENDA»). El destino es la oficina, salvo el teléfono de pruebas de Jaime (+34608563923), cuyos
+avisos le llegan a él.
+
+Probado con la conversación de pruebas de Jaime simulando el webhook de Chatwoot: presentación, las tres preguntas,
+aviso con todos los datos y despedida.
