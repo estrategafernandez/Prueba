@@ -326,3 +326,20 @@ avisos le llegan a él.
 
 Probado con la conversación de pruebas de Jaime simulando el webhook de Chatwoot: presentación, las tres preguntas,
 aviso con todos los datos y despedida.
+
+## 11/12 — Leads de propietarios de la hoja de Meta (plantilla_abierta) y etiqueta leads_propietarios
+
+- Etiqueta nueva de Chatwoot `leads_propietarios` en las 13 conversaciones que entraron con el formulario. Agente AT
+  (`Etiqueta propietario`) la pone ahora en vez de `propietario`.
+- **n8n se cayó la noche del 10 al 11/12** (sin ejecuciones de ~21:20 a ~13:00): se perdieron los mensajes de dos leads
+  (973 y 974). Se repitieron a mano por el webhook y María les contestó con el guion de propietarios.
+- Guion de propietarios: María no dice que pasa nada al equipo hasta la despedida, después del aviso.
+
+**Flujos nuevos**
+| Id | Flujo |
+|---|---|
+| `tEUocCxs2qgdRAEW` | BIBAN · Leads propietarios (hoja → WhatsApp): cada 15 min lee la hoja de leads del formulario (export CSV; la hoja tiene que seguir compartida con el enlace) y pasa al subflujo los leads de más de 15 min y menos de 14 días. Fuera: «No Whatts», «Fue un Error», fijos y teléfonos del equipo. `POST /webhook/biban-leads-propietarios` lo lanza a mano (`{leads:[…]}` para pruebas). |
+| `PEpDl0O1zMhHUsBq` | BIBAN · Leads propietarios · un lead: salta si ya se procesó (Redis `lead_prop_hoja_<id>`, 90 días), si ya escribió por WhatsApp (su email en un mensaje entrante, o un mensaje suyo de los últimos 30 días) o si ya es lead de propietario. Si no, crea contacto y conversación si hace falta y manda `plantilla_abierta` ({{1}} nombre de pila, {{2}} bienvenida de propietario con la primera pregunta), con atributos `lead_*`, etiqueta `leads_propietarios` y la bienvenida en la memoria de María. |
+
+Primera pasada (11/12): 18 leads en la hoja; 4 sin WhatsApp con nosotros → bienvenida (3 entregadas, 1 sin WhatsApp:
+131026, nota privada para llamarle); 10 ya habían escrito; 4 fuera (No Whatts ×2, Fue un Error, Isac).
