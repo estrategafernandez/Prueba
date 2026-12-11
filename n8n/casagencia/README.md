@@ -654,13 +654,22 @@ captación) y `0-llamada_telefonica` (la conversación tiene llamadas del
 asistente telefónico).
 
 Las tres primeras son el estado y nunca van hacia atrás. `4-intervenir` se suma
-y hace que la IA deje de contestar: es el interruptor de las comerciales.
+para que el equipo vea que tiene que entrar una persona, pero **no** calla a la
+IA: solo la calla el bot en `Off` (ver abajo).
 
 Además, como en Blue, el **atributo `bot` del contacto** (On/Off, creado en el
 panel): con `Off` la IA se calla; con `On` **o sin valor** (*Select value*)
 contesta. La plantilla de bienvenida pone `bot = On` si el contacto no lo tenía
 (un Off puesto a mano no se toca). Blue no contesta a los contactos sin valor;
 Casagencia sí (`SOLO_CONTACTOS_CON_BOT = false` en `wa/config.js`).
+
+**Excepción, un lead nuevo** (desde el 11-12-2026): si alguien que tiene el bot
+en `Off` de una conversación anterior pide información de un inmueble (eGO o la
+web), Sara retoma la conversación (`[WA][SUB] RetomarSara`, después de la
+bienvenida): bot `On`, la reabre si estaba resuelta y deja una **nota privada**
+para la comercial (si la lleva ella, que lo vuelva a poner en `Off`). Antes, la
+bienvenida decía "soy Sara", el cliente contestaba y nadie le respondía (pasó
+con juanjovillagran y con Fatima en diciembre).
 
 Nunca contesta a lo que escribe la agencia ni a los móviles del equipo (los
 avisos salen de esta misma línea, y la respuesta automática del WhatsApp de una

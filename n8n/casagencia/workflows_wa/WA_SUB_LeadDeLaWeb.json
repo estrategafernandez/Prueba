@@ -714,6 +714,79 @@
     },
     {
       "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "pIF2f3xDAKzIoSfN",
+          "mode": "list",
+          "cachedResultName": "[WA][SUB] RetomarSara"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "conversacion_id": "={{ $('EnviarPrimerWhatsApp').first().json.conversacion_id || 0 }}",
+            "referencia": "={{ $('Decidir').first().json.referencia }}",
+            "portal": "Web",
+            "nota": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "conversacion_id",
+              "displayName": "conversacion_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "referencia",
+              "displayName": "referencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "portal",
+              "displayName": "portal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nota",
+              "displayName": "nota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3040,
+        -420
+      ],
+      "id": "285ef62c-b562-5265-82e7-e5986a33ab15",
+      "name": "RetomarSara",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
@@ -1576,6 +1649,11 @@
         [
           {
             "node": "¿Es captacion?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RetomarSara",
             "type": "main",
             "index": 0
           }

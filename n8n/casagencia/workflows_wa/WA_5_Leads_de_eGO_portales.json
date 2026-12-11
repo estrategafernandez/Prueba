@@ -681,6 +681,80 @@
     },
     {
       "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "pIF2f3xDAKzIoSfN",
+          "mode": "list",
+          "cachedResultName": "[WA][SUB] RetomarSara"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "conversacion_id": "={{ $('EnviarPrimerWhatsApp').item.json.conversacion_id || 0 }}",
+            "referencia": "={{ $('Decidir').item.json.referencia }}",
+            "portal": "={{ $('Decidir').item.json.portal }}",
+            "nota": ""
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "conversacion_id",
+              "displayName": "conversacion_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "referencia",
+              "displayName": "referencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "portal",
+              "displayName": "portal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nota",
+              "displayName": "nota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        },
+        "mode": "each"
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3260,
+        -400
+      ],
+      "id": "285ef62c-b562-5265-82e7-e5986a33ab15",
+      "name": "RetomarSara",
+      "onError": "continueRegularOutput",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
         "operation": "executeQuery",
         "query": "update leads_entrantes set estado = 'repetido' where id = $1 and estado = 'enviando' returning id;",
         "options": {
@@ -1840,6 +1914,11 @@
         [
           {
             "node": "NotaDelContactoEnEgo",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RetomarSara",
             "type": "main",
             "index": 0
           }

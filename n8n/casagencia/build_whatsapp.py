@@ -1352,6 +1352,43 @@ PROMPT_RESPONDER_PORTAL = (
 )
 
 
+def wf_retomar_sara(ids):
+    """Lead nuevo de alguien con el bot apagado: Sara retoma la conversacion (bot On,
+    se reabre si estaba resuelta y nota privada para la comercial)."""
+    dec = "$('Decidir').first().json"
+    return wf("[WA][SUB] RetomarSara", [
+        trigger_sub([("conversacion_id", "number"), ("referencia", "string"), ("portal", "string"),
+                     ("nota", "string")]),
+        http("LeerConversacion", "GET", "=" + CW_API + "/conversations/{{ $json.conversacion_id }}", [200, 0],
+             cred=CRED_CHATWOOT, onError="continueRegularOutput", alwaysOutputData=True),
+        code_node("Decidir", code_wa("retomar_decidir.js"), [420, 0]),
+        if_node("¿Bot apagado?", "={{ $json.retomar }}", "true", [640, 0]),
+        noop("Tiene el bot encendido", [860, 180]),
+        http("EncenderBot", "PUT", "=" + CW_API + "/contacts/{{ $json.contacto_id }}", [860, -80],
+             cred=CRED_CHATWOOT, body="={{ JSON.stringify({ custom_attributes: $json.atributos }) }}",
+             onError="continueRegularOutput", alwaysOutputData=True),
+        if_node("¿Estaba resuelta?", "={{ %s.reabrir }}" % dec, "true", [1080, -80]),
+        http("Reabrir", "POST", "=" + CW_API + "/conversations/{{ %s.conversacion_id }}/toggle_status" % dec,
+             [1300, -180], cred=CRED_CHATWOOT, body="={{ JSON.stringify({ status: 'open' }) }}",
+             onError="continueRegularOutput", alwaysOutputData=True),
+        http("NotaParaLaComercial", "POST", "=" + CW_API + "/conversations/{{ %s.conversacion_id }}/messages" % dec,
+             [1520, -80], cred=CRED_CHATWOOT,
+             body="={{ JSON.stringify({ content: %s.nota, message_type: 'outgoing', private: true }) }}" % dec,
+             onError="continueRegularOutput", alwaysOutputData=True),
+        set_node("Resultado", {"retomada": ("boolean", "={{ %s.retomar }}" % dec)}, [1740, -80]),
+        nota("Nota", "## Sara retoma un lead nuevo con el bot apagado\nLa bienvenida de un lead nuevo dice "
+             "\"soy Sara\". Si el contacto tenia el bot en *Off* de una conversacion anterior, el cliente "
+             "contestaba y nadie le respondia. Aqui: bot **On**, la conversacion se reabre si estaba resuelta y "
+             "queda una **nota privada** para la comercial (si la lleva ella, que lo vuelva a poner en Off).\n\n"
+             "Lo llaman [WA] 5 y [WA][SUB] LeadDeLaWeb despues de la bienvenida. Con el bot en On o sin valor "
+             "no hace nada.", [200, -380], 560, 260),
+    ], conn(("Start", 0, "LeerConversacion", 0), ("LeerConversacion", 0, "Decidir", 0),
+            ("Decidir", 0, "¿Bot apagado?", 0), ("¿Bot apagado?", 0, "EncenderBot", 0),
+            ("¿Bot apagado?", 1, "Tiene el bot encendido", 0), ("EncenderBot", 0, "¿Estaba resuelta?", 0),
+            ("¿Estaba resuelta?", 0, "Reabrir", 0), ("¿Estaba resuelta?", 1, "NotaParaLaComercial", 0),
+            ("Reabrir", 0, "NotaParaLaComercial", 0), ("NotaParaLaComercial", 0, "Resultado", 0)))
+
+
 def wf_lead_web(ids):
     """Un formulario de la web: que es, que se le manda y, si toca, se le manda."""
     d = "$('Decidir').first().json"
@@ -1430,6 +1467,11 @@ def wf_lead_web(ids):
                  [2600, -220], onError="continueRegularOutput", alwaysOutputData=True),
         pg_query("ApuntarEnviado", SQL_ENTRANTE_ESTADO, "={{ [ $('Registrar').first().json.id, 'enviado' ] }}",
                  [2820, -220], onError="continueRegularOutput", alwaysOutputData=True),
+        # Si tenia el bot apagado de antes, Sara retoma la conversacion
+        exec_sub("RetomarSara", ids.get("[WA][SUB] RetomarSara", ""), "[WA][SUB] RetomarSara",
+                 {"conversacion_id": "={{ $('EnviarPrimerWhatsApp').first().json.conversacion_id || 0 }}",
+                  "referencia": "={{ %s.referencia }}" % d, "portal": "Web", "nota": ""},
+                 [3040, -420], {"conversacion_id": "number"}, onError="continueRegularOutput", alwaysOutputData=True),
         # Propietario que quiere vender o alquilar: ademas, aviso a la asesora
         if_node("¿Es captacion?", "={{ %s.accion }}" % d, "equals", [3040, -220], der="captacion", tipo="string"),
         exec_sub("AvisoCaptacion", ids.get("[WA][SUB] AvisoEquipo", ""), "[WA][SUB] AvisoEquipo",
@@ -1472,6 +1514,7 @@ def wf_lead_web(ids):
             ("AltaDelLead", 0, "¿Lead nuevo?", 0), ("¿Lead nuevo?", 0, "EnviarPrimerWhatsApp", 0),
             ("EnviarPrimerWhatsApp", 0, "MarcarPlantillaEnviada", 0),
             ("MarcarPlantillaEnviada", 0, "ApuntarEnviado", 0), ("ApuntarEnviado", 0, "¿Es captacion?", 0),
+            ("ApuntarEnviado", 0, "RetomarSara", 0),
             ("¿Es captacion?", 0, "AvisoCaptacion", 0)))
 
 
@@ -2997,6 +3040,12 @@ def wf_leads_ego(ids):
                            "+ %s }}" % (d, d, ENLACE_CONV % "$('EnviarPrimerWhatsApp').item.json.conversacion_id"),
                   "tipo": "whatsapp"},
                  [3260, -220], onError="continueRegularOutput", alwaysOutputData=True, sin_esperar=True),
+        # Si tenia el bot apagado de una conversacion anterior, Sara la retoma
+        exec_sub("RetomarSara", ids.get("[WA][SUB] RetomarSara", ""), "[WA][SUB] RetomarSara",
+                 {"conversacion_id": "={{ $('EnviarPrimerWhatsApp').item.json.conversacion_id || 0 }}",
+                  "referencia": "={{ %s.referencia }}" % d, "portal": "={{ %s.portal }}" % d, "nota": ""},
+                 [3260, -400], {"conversacion_id": "number"}, cada_uno=True,
+                 onError="continueRegularOutput", alwaysOutputData=True),
         # Ya se le escribio por WhatsApp por este inmueble hace menos de 30 dias
         pg_query("MarcarRepetido", "update leads_entrantes set estado = 'repetido' where id = $1 "
                  "and estado = 'enviando' returning id;", "={{ [ $('Registrar').item.json.id ] }}",
@@ -3078,6 +3127,7 @@ def wf_leads_ego(ids):
             ("EnviarVuelta", 0, "ReabrirConversacion", 0), ("ReabrirConversacion", 0, "AvisoVuelta", 0),
             ("EnviarPrimerWhatsApp", 0, "MarcarPlantillaEnviada", 0),
             ("MarcarPlantillaEnviada", 0, "NotaDelContactoEnEgo", 0),
+            ("MarcarPlantillaEnviada", 0, "RetomarSara", 0),
             ("AvisoVuelta", 0, "NotaDeLaVueltaEnEgo", 0)))
 
 
@@ -3341,6 +3391,7 @@ ORDEN = [
     "[WA][SUB] EnviarPlantilla",
     "[WA][SUB] ConversacionDelContacto",
     "[WA][SUB] RecordatorioCliente",
+    "[WA][SUB] RetomarSara",
     "[WA][SUB] LeadDeLaWeb",
     "[TEL] Llamada al panel",
     "[TEL] EnviarPorWhatsApp",
@@ -3393,6 +3444,7 @@ def construir(ids):
         "[WA][SUB] EnviarPlantilla": wf_plantilla(ids),
         "[WA][SUB] ConversacionDelContacto": wf_conversacion_contacto(),
         "[WA][SUB] RecordatorioCliente": wf_recordatorio_cliente_sub(ids),
+        "[WA][SUB] RetomarSara": wf_retomar_sara(ids),
         "[WA][SUB] LeadDeLaWeb": wf_lead_web(ids),
         "[TEL] Llamada al panel": wf_llamada_panel(ids),
         "[TEL] EnviarPorWhatsApp": wf_tel_enlaces(ids),

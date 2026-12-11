@@ -3085,5 +3085,37 @@ console.log('\n== Quien escribe directo con una referencia: su ficha, y su comer
 }
 
 // ===========================================================================
+console.log('\n== Sara retoma un lead nuevo de alguien con el bot apagado ==');
+{
+  // (juanjovillagran y Fatima, 7 y 9-12-2026: les llego la bienvenida "soy Sara", contestaron y nadie les respondio)
+  const conv = (bot, status = 'open', extra = {}) => ({ id: 387, status,
+    meta: { sender: { id: 55, custom_attributes: { ...extra, ...(bot === undefined ? {} : { bot }) } } } });
+  const ret = (c, start = { conversacion_id: 387, referencia: 'or-c-124-v', portal: 'Idealista', nota: '' }) =>
+    wa('retomar_decidir.js', inp([{ json: c }]), nod({ Start: start }))[0].json;
+  const x = ret(conv('Off', 'resolved', { origen: 'portal' }));
+  ck('bot Off de antes: Sara retoma (bot On sin perder los demas atributos), reabre y deja la nota con el inmueble',
+     x.retomar === true && x.contacto_id === 55 && x.conversacion_id === 387 && x.reabrir === true
+     && JSON.stringify(x.atributos) === JSON.stringify({ origen: 'portal', bot: 'On' })
+     && /lead nuevo de OR-C-124-V \(Idealista\)/.test(x.nota) && /vuelve a poner el bot en Off/.test(x.nota), JSON.stringify(x));
+  ck('bot "off" en minusculas, tambien', ret(conv('off')).retomar === true);
+  ck('si la conversacion esta abierta no se reabre', ret(conv('Off', 'open')).reabrir === false);
+  ck('con el bot en On o sin valor no se toca nada', [conv('On'), conv(undefined), conv('')].every(c => ret(c).retomar === false));
+  ck('sin contacto o sin conversacion no hace nada', ret({}).retomar === false);
+  ck('con una nota propia, va esa', ret(conv('Off'), { conversacion_id: 387, nota: 'Lo pidio Jaime' }).nota === 'Lo pidio Jaime');
+  const leerWf2 = (f) => JSON.parse(fs.readFileSync(B + 'workflows_wa/' + f, 'utf8'));
+  const sale2 = (w, desde) => (w.connections[desde]?.main || []).flat().map(c => c.node);
+  const w5r = leerWf2('WA_5_Leads_de_eGO_portales.json'), wWebR = leerWf2('WA_SUB_LeadDeLaWeb.json');
+  const wRet = leerWf2('WA_SUB_RetomarSara.json');
+  ck('[WA] 5 y la web llaman a RetomarSara despues de la bienvenida (y solo ahi)',
+     sale2(w5r, 'MarcarPlantillaEnviada').includes('RetomarSara') && sale2(wWebR, 'ApuntarEnviado').includes('RetomarSara')
+     && [w5r, wWebR].every(w => w.nodes.find(n => n.name === 'RetomarSara').parameters.workflowId.cachedResultName === '[WA][SUB] RetomarSara')
+     && w5r.nodes.find(n => n.name === 'RetomarSara').parameters.mode === 'each');
+  const p = (n) => JSON.stringify((wRet.nodes.find(y => y.name === n) || {}).parameters || {});
+  ck('RetomarSara: enciende el bot del contacto, reabre la conversacion y deja una nota privada',
+     /"method":"PUT"/.test(p('EncenderBot')) && /contacts\//.test(p('EncenderBot')) && /toggle_status/.test(p('Reabrir'))
+     && /private: true/.test(p('NotaParaLaComercial')) && sale2(wRet, '¿Bot apagado?').includes('EncenderBot'));
+}
+
+// ===========================================================================
 console.log(fallos ? `\n${fallos} FALLOS` : '\nTodo correcto');
 process.exit(fallos ? 1 : 0);
