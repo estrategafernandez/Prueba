@@ -10,6 +10,9 @@
 // 7-12-2026): si al cliente no se le manda (ya lo tenia, o la direccion es la
 // generica del portal, CORREOS_GENERICOS), le llega solo a el, con el motivo en el
 // asunto. Antes no salia nada y Paco se quedaba sin su correo de ese lead.
+// Y si el lead NO dejo telefono, su comercial va tambien en copia (lo pidio Paco el
+// 14-12-2026): sin telefono no hay conversacion en el panel ni aviso, y la comercial no
+// se enteraba (Vic, BN-1537-V). Asi le llega con la direccion del cliente para escribirle.
 const d = $('Decidir').item.json;
 const parse = (v) => { if (typeof v !== 'string') return v; try { return JSON.parse(v); } catch (e) { return null; } };
 const ficha = parse($json.ficha) || null;
@@ -22,6 +25,8 @@ const yaEnviado = $json.ya_enviado === true || $json.ya_enviado === 'true';
 const generico = CORREOS_GENERICOS.test(String(d.email_cliente ?? '').trim());
 const soloControl = yaEnviado || generico;
 const control = CORREO_LEADS.copia || '';
+const sinTelefono = d.se_puede_contactar !== true;
+const comercial = sinTelefono ? ((EQUIPO[d.asesora] || {}).email || '') : '';
 return { json: {
   ...c,
   asunto: soloControl
@@ -37,5 +42,7 @@ return { json: {
   // Buzon desde el que sale: el de su asesora (Gisela; los demas, desde el de Carmen)
   remitente: d.asesora === 'Gisela' ? 'Gisela' : 'Carmen',
   nombre_remitente: CORREO_LEADS.nombre,
-  copia: soloControl ? '' : control,
+  copia: [soloControl ? '' : control, comercial].filter((x, k, todos) => x && todos.indexOf(x) === k).join(','),
+  // La comercial en copia: el lead no dejo telefono (solo se le puede escribir por correo)
+  comercial_en_copia: comercial,
 } };

@@ -1393,7 +1393,7 @@ const correo = (decidir, fila, registrar = { id: 77 }) => Function('$json', '$',
 const piso = REAL.find(f => f.ref === 'BN-1528-V');
 const parecidos = REAL.filter(f => /^BN-.*-V$/.test(f.ref) && f.ref !== 'BN-1528-V').slice(0, 3);
 const datosLead = { nombre: 'Ana Belen Marti', idioma: 'es', referencia: 'bn-1528-v', portal: 'Idealista', disponible: true,
-  asesora: 'Carmen', email_cliente: 'ana@ejemplo.com' };
+  asesora: 'Carmen', email_cliente: 'ana@ejemplo.com', se_puede_contactar: true };
 const waTexto = (c) => decodeURIComponent(c.whatsapp_url.split('?text=')[1]);
 r = correo(datosLead, { ficha: piso, parecidos: [], ya_enviado: true });
 ck('correo: ya se le mando el de este inmueble a esta direccion (30 dias) -> al cliente no se le repite, a Paco SI (solo control)',
@@ -1435,6 +1435,15 @@ ck('correo: a quien va, registro y responder a la asesora', r.para === 'ana@ejem
    && r.responder_a === cfg.EQUIPO.Carmen.email);
 ck('correo: en produccion se envia, desde el Gmail de su asesora (Carmen)', r.enviar === true && r.remitente === 'Carmen' && r.responder_a === cfg.EQUIPO.Carmen.email);
 ck('correo: Paco va en copia', r.copia === 'paco@casagencia.com');
+r = correo({ ...datosLead, se_puede_contactar: false }, { ficha: piso, parecidos: [] });
+ck('correo: lead SIN telefono -> su comercial tambien en copia (no lo ve en el panel ni le llega aviso; Vic, 14-12)',
+   r.para === 'ana@ejemplo.com' && r.copia === 'paco@casagencia.com,carmen@casagencia.com'
+   && r.comercial_en_copia === 'carmen@casagencia.com', r.copia);
+r = correo({ ...datosLead, se_puede_contactar: false, asesora: 'Gisela', referencia: 'cs-g-413-v' }, { ficha: piso, parecidos: [] });
+ck('correo: igual con Gisela', r.copia === 'paco@casagencia.com,gisela@casagencia.com', r.copia);
+r = correo({ ...datosLead, se_puede_contactar: false }, { ficha: piso, parecidos: [], ya_enviado: true });
+ck('correo: sin telefono y ya tenia la ficha -> a Paco (solo control) y a la comercial en copia',
+   r.para === 'paco@casagencia.com' && r.copia === 'carmen@casagencia.com', JSON.stringify([r.para, r.copia]));
 {
   const leerWf = (f) => JSON.parse(fs.readFileSync(B + 'workflows_wa/' + f, 'utf8'));
   const sale = (w, desde) => (w.connections[desde]?.main || []).flat().map(c => c.node);

@@ -576,6 +576,9 @@ fichas de visita, leads) y solo se **escribe** la nota del historial.
   **a Paco le llega siempre**: si al cliente no se le manda (ya la tenía, o es
   `cliente@fotocasa.pro`, la dirección que Fotocasa pone en todas las llamadas),
   le llega solo a él con `[Solo control: …]` en el asunto (7-12-2026).
+  Si el lead **no dejó teléfono**, va además en copia **su comercial** (Carmen o
+  Gisela): sin teléfono no hay conversación en el panel ni aviso, y así le llega
+  con la dirección del cliente para escribirle ella (14-12-2026).
 - `[EGO][SUB] FichaCRM`: por la referencia (`CheckRealestateReference`), el
   **estado**, las **llaves** (llavero del inmueble en la agencia;
   `ListRealestateKeyGroup`) y las **fichas de visita** (hechas, programadas,
