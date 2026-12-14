@@ -349,7 +349,7 @@ Primera pasada (11/12): 18 leads en la hoja; 4 sin WhatsApp con nosotros → bie
 La oficina pidió diferenciar en WhatsApp los avisos de leads de propietarios («¡LEAD QUIERE AGENDAR!» es la cabecera
 fija de `plantilla_aviso_interno`). Plantilla nueva en Meta `aviso_captacion_meta` (es, UTILITY, id 1404536838247151):
 cabecera «LEAD CAPTACIÓN META», cuerpo Nombre / Teléfono / Objetivo / resumen en negrita, pie «La IA de Biban.».
-En revisión de Meta al crearla.
+Aprobada por Meta el 14/12 (la recategorizó como MARKETING).
 
 **Aviso_vendedores**: `¿Ya avisado?` → `¿Captación Meta?` (tipo `propietario`) → `Teléfono oficina (captación Meta)`
 con la plantilla nueva (Objetivo = «Quiere vender su vivienda» / «Quiere poner su vivienda en alquiler»). Si Meta la
