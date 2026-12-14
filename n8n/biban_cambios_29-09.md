@@ -343,3 +343,15 @@ aviso con todos los datos y despedida.
 
 Primera pasada (11/12): 18 leads en la hoja; 4 sin WhatsApp con nosotros → bienvenida (3 entregadas, 1 sin WhatsApp:
 131026, nota privada para llamarle); 10 ya habían escrito; 4 fuera (No Whatts ×2, Fue un Error, Isac).
+
+## 14/12 — Título propio para los avisos de captación de Meta
+
+La oficina pidió diferenciar en WhatsApp los avisos de leads de propietarios («¡LEAD QUIERE AGENDAR!» es la cabecera
+fija de `plantilla_aviso_interno`). Plantilla nueva en Meta `aviso_captacion_meta` (es, UTILITY, id 1404536838247151):
+cabecera «LEAD CAPTACIÓN META», cuerpo Nombre / Teléfono / Objetivo / resumen en negrita, pie «La IA de Biban.».
+En revisión de Meta al crearla.
+
+**Aviso_vendedores**: `¿Ya avisado?` → `¿Captación Meta?` (tipo `propietario`) → `Teléfono oficina (captación Meta)`
+con la plantilla nueva (Objetivo = «Quiere vender su vivienda» / «Quiere poner su vivienda en alquiler»). Si Meta la
+rechaza o aún no está aprobada, su salida de error manda el aviso con `plantilla_aviso_interno` como antes. Los avisos
+de la campaña de vendedores (`llamada`, `compra`) no cambian.
