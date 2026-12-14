@@ -114,11 +114,10 @@ Se ejecuta cada 10 minutos, solo entre las 9:00 y las 21:00 (hora de Madrid).
    4. asigna la conversación al comercial (si tiene usuario de Chatwoot) y deja una nota privada con el mensaje del lead;
    5. envía la bienvenida: mensaje libre si la ventana de 24 h está abierta y, si no, la plantilla
       `bienvenida_lucia_alquiler` (inmuebles en alquiler) o `bienvenida_lucia_compra` (todo lo demás).
-      En `{{2}}` va el **enlace del anuncio**. Inmovilla da la URL de cada portal en
-      `propiedades/?extrainfo` (`publishinfo.<portal>.publication_url`; nodo «Portales del
-      inmueble»). Se usa la del portal por el que llegó el lead y, si ese no la tiene, la de
-      otro (primero Idealista, luego Fotocasa…). Solo si no hay ninguna va el texto «título
-      (ref. …)». El enlace también sale en la nota del lead.
+      En `{{2}}` va el **enlace a la ficha del inmueble en la web de Inmobros**
+      (inmobros.com, §3.6), nunca el de Idealista ni otro portal. Solo si el inmueble no
+      está publicado en la web va el texto «título (ref. …)». El enlace también sale en la
+      nota del lead («Ficha en la web»).
       Al publicar la captación, el script mira en Meta si las de Lucía (§6) están aprobadas:
       si lo están, usa esas; si no, vuelve a las antiguas (`bienvenida_lead_*`). Chatwoot guarda
       su propia copia del estado de las plantillas: tras una aprobación hay que sincronizarla
@@ -130,6 +129,8 @@ Se ejecuta cada 10 minutos, solo entre las 9:00 y las 21:00 (hora de Madrid).
    7. guarda el lead en `LeadsInmobros` y la bienvenida en la memoria de la IA.
 
 Ajustes, en el nodo **Configuracion**: franja horaria, `MODO_PRUEBA`, `TELEFONOS_PRUEBA` y `MAX_LEADS_POR_PASADA`.
+En modo prueba no se aplica la franja horaria, porque solo se escribe a los teléfonos de
+prueba. Al poner `MODO_PRUEBA = false` vuelve a aplicarse.
 
 ### 3.2 Asistente: AsistenteWhatsapp
 
@@ -190,7 +191,7 @@ Cada envío deja una nota «SEGUIMIENTO N» en el panel y se guarda en la memori
 
 | Herramienta | Subworkflow | Qué hace |
 |---|---|---|
-| `consultar_inmueble` | Consultar_Inmueble | Busca por referencia (acepta «320» → `BRO00320`) o ID en `cache_inmuebles` y devuelve la ficha completa (§3.5), con precio, zona y disponibilidad, y el anuncio entero |
+| `consultar_inmueble` | Consultar_Inmueble | Busca por referencia (acepta «320» → `BRO00320`) o ID en `cache_inmuebles` y devuelve la ficha completa (§3.5), con precio, zona y disponibilidad, el anuncio entero y el enlace a la web de Inmobros (§3.6) |
 | `actualizar_ficha_lead` | Etiquetar_conversacion | Guarda la intención (etiqueta `int_*` y atributo), el estado (`conversando`/`no_cualifica`) y el resumen de `cualificacion`. Quita `nuevo_lead` |
 | `aviso_equipo` | Aviso_Interno | Tipos `cualificado`, `visita`, `propietario`, `devolver_llamada` e `intervenir`. Pone la etiqueta del tipo, guarda `comercial` y `disponibilidad_visita`, asigna la conversación al comercial, deja una nota con mención y envía la plantilla `aviso_intervencion` al comercial y a quien tenga `recibe_todos` |
 | `buscar_inmuebles` | Buscar_Inmuebles | Busca en la cartera disponible por operación, tipo, zona o calle, precio, dormitorios, baños y extras. Si no hay nada exacto, relaja filtros y lo dice. Para quien busca otra cosa, o cuando su inmueble ya no está disponible |
@@ -255,6 +256,41 @@ de la configuración de la bandeja de Chatwoot.
 
 ---
 
+
+### 3.6 Enlace a la web de Inmobros (14-12-2026)
+
+La bienvenida, la ficha que recibe la IA en cada turno y `consultar_inmueble` llevan el
+enlace a la ficha del inmueble en **inmobros.com**. La web es de Inmovilla y sus fichas
+siguen este formato:
+
+`https://www.inmobros.com/ficha/{tipo}/{ciudad}/{zona}/9394/{cod_ofer}/es/`
+
+- `tipo`, `ciudad` y `zona` son los nombres de Inmovilla en minúsculas, sin tildes y con
+  guiones: «Urbanización Sotolargo» → `urbanizacion-sotolargo`. La ciudad sale del mapa de
+  municipios de Inmovilla (`cache_ciudades` no la tiene). Sin zona se repite la ciudad.
+- `9394` es el número de agencia de Inmobros en Inmovilla; `cod_ofer`, el ID del inmueble.
+- Solo hay enlace si el inmueble está disponible y publicado en la web (`eninternet` 1 =
+  web y portales, 2 = solo web). Si no, la bienvenida lleva el título y la referencia, y la
+  IA dice que no hay enlace.
+- La regla se comprobó con las fichas de la web que tiene indexadas el buscador: salen
+  idénticas, por ejemplo
+  `…/ficha/chalet/valdeaveruelo/urbanizacion-sotolargo/9394/16055023/es/`. La del BRO00381
+  es `https://www.inmobros.com/ficha/piso/guadalajara/centro/9394/30936199/es/`.
+- El código está en `ficha_inmueble.py` (`WEB_JS`, función `urlWeb`), compartido por
+  captación, asistente y Consultar_Inmueble.
+
+**Lo que sabe la IA de la web.** La web enseña los datos de Inmovilla: características,
+descripción y fotos. La IA ya recibe todo eso directamente de Inmovilla en la ficha
+completa (§3.5), salvo las fotos. Para las fotos, o si el cliente pide el anuncio o no
+sabe de qué piso se trata, le da el enlace de la web (prompt §5). Nunca da enlaces de
+portales.
+
+La web está detrás de Cloudflare, que bloquea las conexiones desde servidores en la
+nube. Por eso no se descarga la página: el enlace se construye con los datos de
+Inmovilla. Si cambiara el formato de las fichas de la web, hay que ajustar `urlWeb`.
+
+Probado en el simulador: pidiendo fotos o «el anuncio» del BRO00381, la IA da el enlace
+de la web. Con otra referencia (BRO00360), lo saca con `consultar_inmueble`.
 ## 4. Configuración de Chatwoot (ya creada)
 
 **Etiquetas**
@@ -333,8 +369,8 @@ Diferencias con Blue:
 - se han puesto los signos de apertura (¡ ¿);
 - dice «el inmueble» y no «la vivienda», porque también hay locales, naves y traspasos,
   y así coincide con el botón;
-- `{{2}}` es el título del inmueble con la referencia, por ejemplo «Piso en Los Valles
-  (ref. BRO00320)»: Inmovilla no da el enlace del anuncio en el portal.
+- `{{2}}` es el enlace a la ficha del inmueble en inmobros.com (§3.6). Si el inmueble no
+  está en la web, el título con la referencia, por ejemplo «Piso en Los Valles (ref. BRO00320)».
 
 Si el cliente pulsa el botón, el asistente de WhatsApp lo toma como que quiere visitar
 el inmueble y pasa directamente a pedirle disponibilidad (prompt §7). No agenda la visita:
@@ -501,7 +537,26 @@ procesó a las 16:00 (conversación 3) y WhatsApp la entregó:
 > Hola *Mayte*, soy la IA de Inmobros. Hemos recibido tu interés en la propiedad a la
 > venta: https://www.idealista.com/inmueble/113171082 *¿Quieres que organicemos una visita?*
 
-`LEAD_PRUEBA` admite ahora una lista de leads de prueba.
+`LEAD_PRUEBA` admite ahora una lista de leads de prueba. Desde el 14-12-2026 el enlace ya
+no es el de Idealista, sino el de la web de Inmobros (§3.6).
+
+### David otra vez, con el enlace de la web (14-12-2026)
+
+Para que David pruebe desde cero se borró todo lo suyo:
+- la conversación 2 de Chatwoot, con sus etiquetas y atributos;
+- su memoria de la IA (5 mensajes en `n8n_chat_histories`, sesión `+34623533072`), con un
+  workflow temporal que se eliminó al terminar;
+- su fila de `LeadsInmobros`.
+
+La captación lo volvió a tratar como lead nuevo a las 21:11 (conversación 4) y le envió
+`bienvenida_lucia_compra` con el enlace de la web:
+
+> ¡Hola *David*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información
+> de compra por este inmueble: https://www.inmobros.com/ficha/piso/guadalajara/centro/9394/30936199/es/
+> *¿Quieres visitar el inmueble?*
+
+Para repetir la prueba con alguien: borrar su conversación, su memoria y su fila de
+`LeadsInmobros`, y dejarlo en `LEAD_PRUEBA`.
 
 ### Ajustes de prueba que hay que quitar antes de producción
 
@@ -511,7 +566,9 @@ procesó a las 16:00 (conversación 3) y WhatsApp la entregó:
 
 ### Puesta en marcha
 
-1. ~~Credencial de OpenAI~~: hecho, «OpenAI Inmobros».
+1. ~~Credencial de OpenAI~~: hecho, «OpenAI Inmobros». El 14-12-2026 se cambió su clave por
+   la de la cuenta de OpenAI de Inmobros. Solo la usa AsistenteWhatsapp (respuestas y
+   transcripción de audios).
 2. ~~Plantillas de Meta aprobadas~~: hecho.
 3. **Comerciales** en la tabla `ComercialesInmobros`:
    - `keyagente`: la captación da de alta sola a los agentes que encuentra en los leads, o se puede rellenar a mano;

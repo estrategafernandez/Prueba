@@ -4,7 +4,7 @@
  "active": true,
  "nodes": [
   {
-   "id": "cefff3cc-62b5-49ee-9194-b3411d51e19e",
+   "id": "0aa25218-8809-4eae-ba94-8ad9362a2b13",
    "name": "Cada 10 minutos",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.2,
@@ -24,7 +24,7 @@
    }
   },
   {
-   "id": "7e2df4fd-17bc-46c6-942b-d01dda0abbc8",
+   "id": "d73ed581-c3c2-4ed6-b485-191d8d1aed95",
    "name": "Prueba manual",
    "type": "n8n-nodes-base.manualTrigger",
    "typeVersion": 1,
@@ -35,7 +35,7 @@
    "parameters": {}
   },
   {
-   "id": "31849bb0-9dcf-448c-852f-4d05e4e4390e",
+   "id": "e5db7227-7257-4f6d-aa1d-0546c403d43d",
    "name": "Configuracion",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -44,11 +44,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "\n// ================== AJUSTES ==================\n// Franja en la que se escribe a los leads (hora de Madrid). Lo que entra de\n// noche se envía al abrir la franja: la búsqueda mira 36 h hacia atrás y la\n// tabla LeadsInmobros evita repetir.\nconst FRANJA_ACTIVA = true;\nconst HORA_INICIO = 9;   // incluida\nconst HORA_FIN = 21;     // hasta las 21:00 (no incluida)\n\n// MODO PRUEBA: solo se escribe a los teléfonos de esta lista (sin +, con\n// prefijo: 34600111222). El resto de leads se ignoran sin tocar Chatwoot.\n// Para producción: MODO_PRUEBA = false.\nconst MODO_PRUEBA = true;\nconst TELEFONOS_PRUEBA = ['34608563923', '34623533072', '34604806226'];  // Visionarius, David y Mayte (Inmobros)\n\n// LEAD DE PRUEBA (solo con MODO_PRUEBA): se añade este lead ficticio como si\n// hubiera llegado de un portal, para probar el circuito completo con un\n// teléfono propio. Se trata una sola vez: para repetir la prueba, borra su fila\n// de la tabla LeadsInmobros. null = desactivado.\n// Puede ser uno o una lista. Cada teléfono + referencia se trata una sola vez.\nconst LEAD_PRUEBA = [\n  { telefono: '623533072', nombre: 'David', apellido: '', ref: 'BRO00381', portal: 'Idealista',\n    mensaje: 'Hola, me interesa este inmueble y me gustaría recibir más información.' },\n  { telefono: '604806226', nombre: 'Mayte', apellido: '', ref: 'BRO00381', portal: 'Idealista',\n    mensaje: 'Hola, me interesa este piso. ¿Sigue disponible?' },\n];\n\nconst MAX_LEADS_POR_PASADA = 15;\n// Horas hacia atrás en que se buscan leads en Inmovilla.\nconst HORAS_ATRAS = 36;\n// =============================================\n\nconst ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));\nconst h = ahora.getHours();\nconst dentro = !FRANJA_ACTIVA || (h >= HORA_INICIO && h < HORA_FIN);\nconst manual = (() => { try { return $('Prueba manual').isExecuted; } catch (e) { return false; } })();\nif (!dentro && !manual) return [];\nreturn [{ json: { MODO_PRUEBA, TELEFONOS_PRUEBA, LEAD_PRUEBA: MODO_PRUEBA ? LEAD_PRUEBA : null, MAX_LEADS_POR_PASADA, HORAS_ATRAS } }];\n"
+    "jsCode": "\n// ================== AJUSTES ==================\n// Franja en la que se escribe a los leads (hora de Madrid). Lo que entra de\n// noche se envía al abrir la franja: la búsqueda mira 36 h hacia atrás y la\n// tabla LeadsInmobros evita repetir.\nconst FRANJA_ACTIVA = true;\nconst HORA_INICIO = 9;   // incluida\nconst HORA_FIN = 21;     // hasta las 21:00 (no incluida)\n\n// MODO PRUEBA: solo se escribe a los teléfonos de esta lista (sin +, con\n// prefijo: 34600111222). El resto de leads se ignoran sin tocar Chatwoot.\n// Para producción: MODO_PRUEBA = false.\nconst MODO_PRUEBA = true;\nconst TELEFONOS_PRUEBA = ['34608563923', '34623533072', '34604806226'];  // Visionarius, David y Mayte (Inmobros)\n\n// LEAD DE PRUEBA (solo con MODO_PRUEBA): se añade este lead ficticio como si\n// hubiera llegado de un portal, para probar el circuito completo con un\n// teléfono propio. Se trata una sola vez: para repetir la prueba, borra su fila\n// de la tabla LeadsInmobros. null = desactivado.\n// Puede ser uno o una lista. Cada teléfono + referencia se trata una sola vez.\nconst LEAD_PRUEBA = [\n  { telefono: '623533072', nombre: 'David', apellido: '', ref: 'BRO00381', portal: 'Idealista',\n    mensaje: 'Hola, me interesa este inmueble y me gustaría recibir más información.' },\n  { telefono: '604806226', nombre: 'Mayte', apellido: '', ref: 'BRO00381', portal: 'Idealista',\n    mensaje: 'Hola, me interesa este piso. ¿Sigue disponible?' },\n];\n\nconst MAX_LEADS_POR_PASADA = 15;\n// Horas hacia atrás en que se buscan leads en Inmovilla.\nconst HORAS_ATRAS = 36;\n// =============================================\n\nconst ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));\nconst h = ahora.getHours();\n// En modo prueba no se aplica la franja: solo se escribe a los teléfonos de prueba.\nconst dentro = !FRANJA_ACTIVA || MODO_PRUEBA || (h >= HORA_INICIO && h < HORA_FIN);\nconst manual = (() => { try { return $('Prueba manual').isExecuted; } catch (e) { return false; } })();\nif (!dentro && !manual) return [];\nreturn [{ json: { MODO_PRUEBA, TELEFONOS_PRUEBA, LEAD_PRUEBA: MODO_PRUEBA ? LEAD_PRUEBA : null, MAX_LEADS_POR_PASADA, HORAS_ATRAS } }];\n"
    }
   },
   {
-   "id": "08a245ce-0254-421f-acf4-d777a6b8621e",
+   "id": "04950da1-000f-4dcd-a7ec-5a765a965257",
    "name": "Leads de Inmovilla",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -109,7 +109,7 @@
    }
   },
   {
-   "id": "a5f5fe10-09b8-478a-b384-99712727ffe3",
+   "id": "d3ce29cd-7cf1-4ed1-8e00-8dcd18bc710b",
    "name": "Ya procesados",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -130,7 +130,7 @@
    }
   },
   {
-   "id": "a1daccf9-9e0a-4236-ae47-3426004d4df5",
+   "id": "4443eae8-ad2f-464f-b3fa-9484c0c52834",
    "name": "Leads nuevos",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -143,7 +143,7 @@
    }
   },
   {
-   "id": "eca33c28-dfff-4188-b77b-40048504accf",
+   "id": "4e03e0fd-6e2c-47fe-bdff-296f475cf473",
    "name": "Por cada lead",
    "type": "n8n-nodes-base.splitInBatches",
    "typeVersion": 3,
@@ -156,7 +156,7 @@
    }
   },
   {
-   "id": "772dde9b-2b8c-464c-a521-529a126fc588",
+   "id": "7971b959-595c-4d2d-84e8-7fde40f6f465",
    "name": "Fin",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,
@@ -167,7 +167,7 @@
    "parameters": {}
   },
   {
-   "id": "ee413016-00e9-4009-8e47-fd849495a370",
+   "id": "9fd92727-7cc0-4269-8a28-e1444e8a41f6",
    "name": "Inmueble",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -179,7 +179,7 @@
    ],
    "parameters": {
     "operation": "executeQuery",
-    "query": "=SELECT cod_ofer, ref, tipo_operacion, datos FROM cache_inmuebles WHERE cod_ofer = {{ Number($json.id_inmueble) || 0 }} OR upper(ref) = '{{ String($json.ref).replace(/[^A-Z0-9-]/g, '') }}' ORDER BY (cod_ofer = {{ Number($json.id_inmueble) || 0 }}) DESC LIMIT 1;",
+    "query": "=SELECT ci.cod_ofer, ci.ref, ci.tipo_operacion, ci.nodisponible, ci.datos, cc.ciudad, cz.zona FROM cache_inmuebles ci LEFT JOIN cache_ciudades cc ON cc.key_loca = ci.key_loca LEFT JOIN cache_zonas cz ON cz.key_zona = ci.key_zona WHERE ci.cod_ofer = {{ Number($json.id_inmueble) || 0 }} OR upper(ci.ref) = '{{ String($json.ref).replace(/[^A-Z0-9-]/g, '') }}' ORDER BY (ci.cod_ofer = {{ Number($json.id_inmueble) || 0 }}) DESC LIMIT 1;",
     "options": {}
    },
    "credentials": {
@@ -190,7 +190,7 @@
    }
   },
   {
-   "id": "6adc6d87-db98-45ca-a748-14229e155ff1",
+   "id": "e96d3fe7-1882-479d-88bd-5c61b169b839",
    "name": "Agente del inmueble",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -220,7 +220,7 @@
    }
   },
   {
-   "id": "c78bab1d-079e-452b-bf83-17ca5ffa5465",
+   "id": "887036ad-f69c-4ad3-8f75-118fbdad6a22",
    "name": "Comerciales",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -240,55 +240,25 @@
    }
   },
   {
-   "id": "66d6caf6-23aa-49a8-984d-43245ddc2af3",
-   "name": "Portales del inmueble",
-   "type": "n8n-nodes-base.httpRequest",
-   "typeVersion": 4.2,
-   "executeOnce": true,
-   "alwaysOutputData": true,
-   "onError": "continueRegularOutput",
+   "id": "88f2fabc-442f-4c4a-8ace-8fe387f3dffb",
+   "name": "Preparar lead",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
    "position": [
     2160,
     160
    ],
    "parameters": {
-    "url": "=https://procesos.inmovilla.com/api/v1/propiedades/?extrainfo&cod_ofer={{ Number($('Inmueble').first().json.cod_ofer || $('Por cada lead').first().json.id_inmueble) || 0 }}",
-    "sendHeaders": true,
-    "headerParameters": {
-     "parameters": [
-      {
-       "name": "Token",
-       "value": "__INMOVILLA_TOKEN__"
-      },
-      {
-       "name": "Content-Type",
-       "value": "application/json"
-      }
-     ]
-    },
-    "options": {}
+    "jsCode": "\n// Junta lead + inmueble + comercial y prepara los textos.\n\n// ---- Enlace a la ficha del inmueble en la web de Inmobros (fuente única: ficha_inmueble.py) ----\n// Formato de la web (Inmovilla): https://www.inmobros.com/ficha/{tipo}/{ciudad}/{zona}/{agencia}/{cod_ofer}/es/\n// Solo si el inmueble está disponible y publicado en la web (eninternet 1 = web y portales, 2 = solo web).\nconst WEB_TIPOS = {\"199\": \"Adosado\", \"299\": \"Bungalow\", \"399\": \"Casa\", \"499\": \"Chalet\", \"599\": \"Cortijo\", \"699\": \"Hacienda\", \"799\": \"Inmueble singular\", \"899\": \"Masía\", \"999\": \"Pareado\", \"1099\": \"Torre\", \"1199\": \"Despacho\", \"1299\": \"Local comercial\", \"1399\": \"Oficina\", \"1499\": \"Albergue\", \"1599\": \"Almacén\", \"1699\": \"Edificio\", \"1799\": \"Fábrica\", \"1899\": \"Hostal\", \"1999\": \"Hotel\", \"2099\": \"Nave industrial\", \"2199\": \"Amarre\", \"2299\": \"Bodega\", \"2399\": \"Garaje\", \"2499\": \"Lagar\", \"2599\": \"Parking\", \"2699\": \"Trastero\", \"2799\": \"Apartamento\", \"2899\": \"Ático\", \"2999\": \"Dúplex\", \"3099\": \"Estudio\", \"3199\": \"Habitación\", \"3299\": \"Loft\", \"3399\": \"Piso\", \"3499\": \"Planta baja\", \"3599\": \"Tríplex\", \"3699\": \"Finca rústica\", \"3799\": \"Monte\", \"3899\": \"Solar\", \"3999\": \"Terreno industrial\", \"4099\": \"Terreno rural\", \"4199\": \"Terreno urbano\", \"4399\": \"Ático Dúplex\", \"4499\": \"Negocio\", \"4599\": \"Casa de campo\", \"4699\": \"Buhardilla\", \"4799\": \"Semiatico\", \"4899\": \"Entresuelo\", \"4999\": \"Villa\", \"5099\": \"Parcela\", \"5199\": \"Quad\", \"5299\": \"Sótano\", \"5399\": \"Kiosko\", \"5499\": \"Bungalow Planta Alta\", \"5699\": \"Castillo\", \"5799\": \"Casa Cueva\", \"5999\": \"Casa de madera\", \"6099\": \"Caserío\", \"6199\": \"Casa Solar\", \"6299\": \"Casa de Pueblo\", \"6399\": \"Casita Agrícola\", \"6499\": \"Villa de Lujo\", \"6599\": \"Casa Terrera\", \"6699\": \"Pazo\", \"6799\": \"Camping\", \"6899\": \"Casa de piedra\", \"7099\": \"Cabaña\", \"7199\": \"Cuadra\", \"7299\": \"Pajar\", \"7399\": \"Invernadero\", \"7499\": \"Bungalow Planta Baja\", \"7599\": \"Casa con terreno\", \"7699\": \"Barraca\", \"7799\": \"Bar\", \"7899\": \"Restaurante\", \"7999\": \"Cafeteria\", \"8299\": \"Discoteca\", \"8699\": \"Olivar\", \"8799\": \"Tierra Calma\", \"8899\": \"Huerta\", \"8999\": \"Viñedo\", \"9099\": \"Terreno urbanizable\", \"9199\": \"Parking de moto\", \"9499\": \"Vivienda sobre almacén\", \"9599\": \"Complejo Turístico\", \"9699\": \"Piso Único\", \"9799\": \"Nicho\", \"9899\": \"Pub\", \"9999\": \"Molino\", \"10099\": \"Merendero\", \"10199\": \"Gasolinera\", \"10299\": \"Entreplanta\", \"10399\": \"Campo de Golf\", \"10499\": \"Vivienda sobre Local\", \"10799\": \"Semisótano\", \"10999\": \"Terreno Rústico\", \"11099\": \"Finca Agrícola\", \"11199\": \"Finca Ganadera\", \"11299\": \"Finca Cinegética\", \"11399\": \"Finca de Recreo\", \"11499\": \"Almazara\", \"11599\": \"Hotel Rural\", \"11699\": \"Casa Rural\", \"11799\": \"Nave logística\", \"11899\": \"Finca con Huerto\", \"11999\": \"Centro Comercial\", \"20099\": \"Mansion\", \"20199\": \"Finca Mediterranea\", \"20299\": \"Alquería\", \"20399\": \"Coto de Caza\", \"20499\": \"Riad\", \"20599\": \"Finca Urbana\", \"20699\": \"Residencia\", \"20899\": \"Solar Plurifamiliar\", \"20999\": \"Sobreático\", \"21199\": \"Casa Tipo Dúplex\", \"21299\": \"Caserón\", \"21399\": \"Palacio\"};\n// Municipios de Inmovilla (key_loca -> nombre), por si la consulta no trae la ciudad.\nconst WEB_CIUDADES = {\"292799\": \"Abanades\", \"292899\": \"Ablanque\", \"292999\": \"Adobes\", \"830799\": \"Aguilar de Anguita\", \"293099\": \"Alaminos\", \"293199\": \"Alarilla\", \"293299\": \"Albalate de Zorita\", \"293399\": \"Albares\", \"293499\": \"Albendiego\", \"293599\": \"Alcocer\", \"293699\": \"Alcolea de las Peñas\", \"293799\": \"Alcolea del Pinar\", \"293899\": \"Alcoroches\", \"293999\": \"Aldeanueva de Guadalajara\", \"294099\": \"Algar de Mesa\", \"294199\": \"Algora\", \"294299\": \"Alhondiga\", \"294399\": \"Alique\", \"294499\": \"Almadrones\", \"294599\": \"Almoguera\", \"294699\": \"Almonacid de Zorita\", \"294799\": \"Alocen\", \"294899\": \"Alovera\", \"294999\": \"Alustante\", \"295099\": \"Angon\", \"295199\": \"Anguita\", \"295299\": \"Anquela del Ducado\", \"295399\": \"Anquela del Pedregal\", \"295499\": \"Aranzueque\", \"295599\": \"Arbancon\", \"295699\": \"Arbeteta\", \"295799\": \"Argecilla\", \"295899\": \"Armallones\", \"295999\": \"Armuña de Tajuña\", \"296099\": \"Arroyo de las Fraguas\", \"296199\": \"Atanzon\", \"296299\": \"Atienza\", \"296399\": \"Auñon\", \"296499\": \"Azuqueca de Henares\", \"296699\": \"Baños de Tajo\", \"296799\": \"Bañuelos\", \"296599\": \"Baides\", \"296899\": \"Barriopedro\", \"296999\": \"Berninches\", \"297199\": \"Brihuega\", \"297299\": \"Budia\", \"297399\": \"Bujalaro\", \"297499\": \"Bustares\", \"298199\": \"Cañizar\", \"297599\": \"Cabanillas del Campo\", \"297699\": \"Campillo de Dueñas\", \"297799\": \"Campillo de Ranas\", \"297899\": \"Campisabalos\", \"297999\": \"Canredondo\", \"298099\": \"Cantalojas\", \"298399\": \"Casa de Uceda\", \"298599\": \"Casas de San Galindo\", \"298699\": \"Caspueñas\", \"298799\": \"Castejon de Henares\", \"298899\": \"Castellar de la Muela\", \"298999\": \"Castilforte\", \"299099\": \"Castilnuevo\", \"299199\": \"Cendejas de Enmedio\", \"299299\": \"Cendejas de la Torre\", \"299399\": \"Centenera\", \"299499\": \"Checa\", \"299599\": \"Chequilla\", \"299699\": \"Chillaron del Rey\", \"299799\": \"Chiloeches\", \"299899\": \"Cifuentes\", \"299999\": \"Cincovillas\", \"300099\": \"Ciruelas\", \"300199\": \"Ciruelos del Pinar\", \"1048399\": \"Ciudad Valdeluz\", \"300299\": \"Cobeta\", \"300399\": \"Cogollor\", \"300499\": \"Cogolludo\", \"300599\": \"Condemios de Abajo\", \"300699\": \"Condemios de Arriba\", \"300799\": \"Congostrina\", \"300899\": \"Copernal\", \"300999\": \"Corduente\", \"301199\": \"Driebes\", \"301299\": \"Duron\", \"298299\": \"El Cardoso de la Sierra\", \"298499\": \"El Casar\", \"301099\": \"El Cubillo de Uceda\", \"309499\": \"El Olivar\", \"309799\": \"El Ordial\", \"310499\": \"El Pedregal\", \"311399\": \"El Pobo de Dueñas\", \"312399\": \"El Recuenco\", \"315099\": \"El Sotillo\", \"301399\": \"Embid\", \"301499\": \"Escamilla\", \"301599\": \"Escariche\", \"301699\": \"Escopete\", \"301799\": \"Espinosa de Henares\", \"301899\": \"Esplegares\", \"301999\": \"Estables\", \"302099\": \"Estriegana\", \"302199\": \"Fontanar\", \"302299\": \"Fuembellida\", \"302399\": \"Fuencemillan\", \"302499\": \"Fuentelahiguera de Albatages\", \"302599\": \"Fuentelencina\", \"302699\": \"Fuentelsaz\", \"302799\": \"Fuentelviejo\", \"302899\": \"Fuentenovilla\", \"302999\": \"Gajanejos\", \"303099\": \"Galapagos\", \"303199\": \"Galve de Sorbe\", \"303299\": \"Gascueña de Bornova\", \"303399\": \"Guadalajara\", \"303499\": \"Henche\", \"303599\": \"Heras de Ayuso\", \"303699\": \"Herreria\", \"303799\": \"Hiendelaencina\", \"303899\": \"Hijes\", \"303999\": \"Hita\", \"304099\": \"Hombrados\", \"304199\": \"Hontoba\", \"304299\": \"Horche\", \"304399\": \"Hortezuela de Ocen\", \"304599\": \"Huermeces del Cerro\", \"304699\": \"Huertahernando\", \"304799\": \"Hueva\", \"304899\": \"Humanes\", \"304999\": \"Illana\", \"305099\": \"Iniestola\", \"305299\": \"Irueste\", \"305399\": \"Jadraque\", \"305499\": \"Jirueque\", \"297099\": \"La Bodera\", \"304499\": \"La Huerce\", \"307999\": \"La Miñosa\", \"307699\": \"La Mierla\", \"309699\": \"La Olmeda de Jadraque\", \"315999\": \"La Toba\", \"321199\": \"La Yunta\", \"305199\": \"Las Inviernas\", \"309199\": \"Las Navas de Jadraque\", \"305599\": \"Ledanca\", \"305699\": \"Loranca de Tajuña\", \"305799\": \"Lupiana\", \"305899\": \"Luzaga\", \"305999\": \"Luzon\", \"306099\": \"Majaelrayo\", \"306299\": \"Malaguilla\", \"306399\": \"Mandayona\", \"306499\": \"Mantiel\", \"306599\": \"Maranchon\", \"306699\": \"Marchamalo\", \"306799\": \"Masegoso de Tajuña\", \"306899\": \"Matarrubia\", \"306999\": \"Matillas\", \"307099\": \"Mazarete\", \"307199\": \"Mazuecos\", \"306199\": \"Málaga del Fresno\", \"307299\": \"Medranda\", \"307399\": \"Megina\", \"307499\": \"Membrillera\", \"307599\": \"Miedes de Atienza\", \"307799\": \"Millana\", \"307899\": \"Milmarcos\", \"308099\": \"Mirabueno\", \"308199\": \"Miralrio\", \"308299\": \"Mochales\", \"308399\": \"Mohernando\", \"308499\": \"Molina de Aragon\", \"308599\": \"Monasterio\", \"308699\": \"Mondejar\", \"308799\": \"Montarron\", \"308899\": \"Moratilla de los Meleros\", \"308999\": \"Morenilla\", \"309099\": \"Muduex\", \"309299\": \"Negredo\", \"309399\": \"Ocentejo\", \"309599\": \"Olmeda de Cobeta\", \"309899\": \"Orea\", \"309999\": \"Palmaces de Jadraque\", \"310099\": \"Pardos\", \"310199\": \"Paredes de Siguenza\", \"310299\": \"Pareja\", \"310399\": \"Pastrana\", \"310599\": \"Peñalen\", \"310699\": \"Peñalver\", \"310799\": \"Peralejos de las Truchas\", \"310899\": \"Peralveche\", \"310999\": \"Pinilla de Jadraque\", \"311099\": \"Pinilla de Molina\", \"311199\": \"Pioz\", \"311299\": \"Piqueras\", \"311499\": \"Poveda de la Sierra\", \"311599\": \"Pozo de Almoguera\", \"311699\": \"Pozo de Guadalajara\", \"311799\": \"Pradena de Atienza\", \"311899\": \"Prados Redondos\", \"311999\": \"Puebla de Beleña\", \"312099\": \"Puebla de Valles\", \"312199\": \"Quer\", \"312299\": \"Rebollosa de Jadraque\", \"312499\": \"Renera\", \"312599\": \"Retiendas\", \"312699\": \"Riba de Saelices\", \"312799\": \"Rillo de Gallo\", \"312899\": \"Riofrio del Llano\", \"312999\": \"Robledillo de Mohernando\", \"313099\": \"Robledo de Corpes\", \"313199\": \"Romanillos de Atienza\", \"313299\": \"Romanones\", \"313399\": \"Rueda de la Sierra\", \"313499\": \"Sacecorbo\", \"313599\": \"Sacedon\", \"313699\": \"Saelices de la Sal\", \"313799\": \"Salmeron\", \"313899\": \"San Andres del Congosto\", \"313999\": \"San Andres del Rey\", \"314099\": \"Santiuste\", \"314199\": \"Sauca\", \"314299\": \"Sayaton\", \"314399\": \"Selas\", \"314499\": \"Semillas\", \"314599\": \"Setiles\", \"314699\": \"Sienes\", \"314799\": \"Siguenza\", \"314899\": \"Solanillos del Extremo\", \"314999\": \"Somolinos\", \"315199\": \"Sotodosos\", \"315299\": \"Tamajon\", \"1046799\": \"Taracena\", \"315399\": \"Taragudo\", \"315499\": \"Taravilla\", \"315599\": \"Tartanedo\", \"315699\": \"Tendilla\", \"315799\": \"Terzaga\", \"315899\": \"Tierzo\", \"316099\": \"Tordellego\", \"316199\": \"Tordelrabano\", \"316299\": \"Tordesilos\", \"316399\": \"Torija\", \"316499\": \"Torre del Burgo\", \"316599\": \"Torrecuadrada de Molina\", \"316699\": \"Torrecuadradilla\", \"316799\": \"Torrejon del Rey\", \"316899\": \"Torremocha de Jadraque\", \"316999\": \"Torremocha del Campo\", \"317099\": \"Torremocha del Pinar\", \"317199\": \"Torremochuela\", \"317299\": \"Torrubia\", \"317399\": \"Tortola de Henares\", \"317499\": \"Tortuera\", \"317599\": \"Tortuero\", \"317699\": \"Traid\", \"317799\": \"Trijueque\", \"317899\": \"Trillo\", \"317999\": \"Uceda\", \"318099\": \"Ujados\", \"318199\": \"Utande\", \"318299\": \"Valdarachas\", \"318399\": \"Valdearenas\", \"318499\": \"Valdeavellano\", \"318599\": \"Valdeaveruelo\", \"318699\": \"Valdeconcha\", \"318799\": \"Valdegrudas\", \"318899\": \"Valdelcubo\", \"318999\": \"Valdenuño Fernandez\", \"319099\": \"Valdepeñas de la Sierra\", \"319199\": \"Valderrebollo\", \"319299\": \"Valdesotos\", \"319399\": \"Valfermoso de Tajuña\", \"319499\": \"Valhermoso\", \"319599\": \"Valtablado del Rio\", \"319699\": \"Valverde de los Arroyos\", \"319799\": \"Viana de Jadraque\", \"320599\": \"Viñuelas\", \"319899\": \"Villanueva de Alcoron\", \"319999\": \"Villanueva de Argecilla\", \"320099\": \"Villanueva de la Torre\", \"320199\": \"Villares de Jadraque\", \"320299\": \"Villaseca de Henares\", \"320399\": \"Villaseca de Uceda\", \"320499\": \"Villel de Mesa\", \"320699\": \"Yebes\", \"320799\": \"Yebra\", \"320899\": \"Yelamos de Abajo\", \"320999\": \"Yelamos de Arriba\", \"321099\": \"Yunquera de Henares\", \"321299\": \"Zaorejas\", \"321399\": \"Zarzuela de Jadraque\", \"321499\": \"Zorita de los Canes\", \"939199\": \"Alcoceber\", \"201199\": \"Benicassim\", \"457099\": \"Madrid\"};\nconst webSlug = (t) => String(t || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()\n  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');\nconst urlWeb = (d, ciudad, zona, nodisponible) => {\n  d = d || {};\n  const cod = Number(d.cod_ofer), agencia = Number(d.numagencia) || 9394;\n  const fuera = nodisponible === true || Number(nodisponible) === 1 || Number(d.nodisponible) === 1;\n  const ciu = webSlug(ciudad || WEB_CIUDADES[String(Number(d.key_loca))]);\n  if (!cod || !ciu || fuera || ![1, 2].includes(Number(d.eninternet))) return '';\n  const tipo = webSlug(WEB_TIPOS[String(Number(d.key_tipo))]) || 'inmueble';\n  return `https://www.inmobros.com/ficha/${tipo}/${ciu}/${webSlug(zona) || ciu}/${agencia}/${cod}/es/`;\n};\n\nconst lead = $('Por cada lead').first().json;\nconst fila = $('Inmueble').first().json || {};\nlet d = fila.datos;\nif (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }\nd = d || {};\n\nconst a = $('Agente del inmueble').first().json || {};\nconst agenteOk = a && !a.error && a.id;\nconst agente = agenteOk ? {\n  keyagente: Number(a.id), nombre: [a.nombre, a.apellidos].filter(Boolean).join(' ').trim(),\n  email: a.email || a.email_interno || '',\n} : null;\nconst equipo = $('Comerciales').all().map((i) => i.json).filter((c) => c && c.keyagente);\nconst comercial = agente ? equipo.find((c) => Number(c.keyagente) === agente.keyagente) : null;\n\n// Operación: si el inmueble tiene precio de venta es compra; si solo alquiler, alquiler.\nconst venta = Number(d.precioinmo) > 0, alq = Number(d.precioalq) > 0;\nconst operacion = venta && !alq ? 'compra' : (!venta && alq) ? 'alquiler' : venta && alq ? 'compra-alquiler' : 'desconocida';\n\n// Nombre para la plantilla: si el portal no da un nombre de verdad, \"buenas\".\nconst limpio = (t) => String(t ?? '').replace(/[  -​ 　]/g, ' ').replace(/[\"\\\\\\n\\r\\t]/g, ' ').replace(/\\s+/g, ' ').trim();\nlet nombre = limpio(lead.nombre).split(' ')[0];\nif (!/[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/.test(nombre) || /^\\+?[\\d\\s]+$/.test(nombre)) nombre = 'buenas';\nnombre = nombre.charAt(0).toUpperCase() + nombre.slice(1).toLowerCase();\nconst nombreCompleto = limpio([lead.nombre, lead.apellido].join(' ')) || ('+' + lead.telefono);\n\n// Variable {{2}}: qué ha pedido, en una línea (Meta no admite saltos).\nconst ref = fila.ref || lead.ref;\nconst titulo = limpio(d.tituloes);\n// Si el inmueble está en la web de Inmobros, va el enlace a su ficha en inmobros.com (nunca el\n// de un portal). Si no está en la web, el título y la referencia.\nlet enlace = '';\ntry { enlace = urlWeb({ ...d, cod_ofer: d.cod_ofer || fila.cod_ofer }, fila.ciudad, fila.zona, fila.nodisponible); } catch (e) {}\nconst sobre = enlace ? enlace\n  : titulo ? titulo.slice(0, 80) + (ref ? ` (ref. ${ref})` : '')\n  : ref ? `ref. ${ref}` : 'la que nos indicaste en el portal';\n\n// Plantillas de Meta: la de alquiler para alquiler; para todo lo demás (venta, traspaso…), la de compra.\nconst TEXTOS = {\"bienvenida_lucia_compra\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de compra por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lucia_alquiler\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de alquiler por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lead_compra\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad a la venta: {{2}}\\n*¿Quieres que organicemos una visita?*\", \"bienvenida_lead_alquiler\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad en alquiler: {{2}}\\n*¿Quieres que organicemos una visita?*\"};\nconst CATEGORIAS = {\"bienvenida_lead_compra\": \"MARKETING\", \"bienvenida_lead_alquiler\": \"MARKETING\", \"seguimiento_1\": \"MARKETING\", \"seguimiento_2_oficial\": \"MARKETING\", \"seguimiento_visita\": \"MARKETING\", \"confirmacion_visita\": \"MARKETING\", \"plantilla_abierta\": \"MARKETING\", \"aviso_intervencion\": \"UTILITY\", \"bienvenida_lucia_compra\": \"UTILITY\", \"bienvenida_lucia_alquiler\": \"UTILITY\"};\nconst plantilla = operacion === 'alquiler' ? 'bienvenida_lucia_alquiler' : 'bienvenida_lucia_compra';\nconst categoria = CATEGORIAS[plantilla] || 'MARKETING';\nconst texto = TEXTOS[plantilla].replace('{{1}}', nombre).replace('{{2}}', sobre);\n// Si la ventana de 24 h está abierta va como mensaje libre: sin pie ni botón, así que se añade el pie.\nconst texto_libre = texto + '\\n\\n_IA de Inmobros_';\n\nconst precio = venta ? new Intl.NumberFormat('es-ES').format(d.precioinmo) + ' €'\n  : alq ? new Intl.NumberFormat('es-ES').format(d.precioalq) + ' €/mes' : 'sin precio';\nconst nota = [\n  `📥 **Nuevo lead de ${lead.portal || 'portal'}**`,\n  `**Inmueble:** ${ref || 'sin referencia'} · ${operacion} · ${precio}${titulo ? ' · ' + titulo : ''}`,\n  enlace ? `**Ficha en la web:** ${enlace}` : '**Ficha en la web:** no está publicado en inmobros.com',\n  `**Comercial del inmueble:** ${agente ? agente.nombre : 'sin asignar en Inmovilla'}`,\n  `**Cliente:** ${nombreCompleto} · +${lead.telefono}${lead.email ? ' · ' + lead.email : ''}`,\n  lead.tel_estado === 'corregido' ? `**Teléfono corregido:** el portal dio \"${lead.tel_original}\" (${lead.tel_nota})` : '',\n  lead.mensaje ? `**Mensaje en el portal:** ${lead.mensaje.slice(0, 600)}` : '',\n].filter(Boolean).join('\\n');\n\nreturn [{ json: {\n  ...lead, nombre_plantilla: nombre, nombre_completo: nombreCompleto, sobre, enlace, plantilla, categoria, texto, texto_libre, nota,\n  cod_ofer: fila.cod_ofer || Number(lead.id_inmueble) || null, ref, titulo, operacion,\n  agente, comercial_nombre: agente ? agente.nombre : '',\n  chatwoot_agent_id: comercial && Number(comercial.chatwoot_agent_id) > 0 ? Number(comercial.chatwoot_agent_id) : 0,\n  alta_comercial: !!(agente && !comercial),\n  enviar: lead.tel_estado !== 'dudoso',\n} }];\n"
    }
   },
   {
-   "id": "908a24c6-0ded-4e91-8434-4e6a6f23253e",
-   "name": "Preparar lead",
-   "type": "n8n-nodes-base.code",
-   "typeVersion": 2,
-   "position": [
-    2400,
-    160
-   ],
-   "parameters": {
-    "jsCode": "\n// Junta lead + inmueble + comercial y prepara los textos.\nconst lead = $('Por cada lead').first().json;\nconst fila = $('Inmueble').first().json || {};\nlet d = fila.datos;\nif (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }\nd = d || {};\n\nconst a = $('Agente del inmueble').first().json || {};\nconst agenteOk = a && !a.error && a.id;\nconst agente = agenteOk ? {\n  keyagente: Number(a.id), nombre: [a.nombre, a.apellidos].filter(Boolean).join(' ').trim(),\n  email: a.email || a.email_interno || '',\n} : null;\nconst equipo = $('Comerciales').all().map((i) => i.json).filter((c) => c && c.keyagente);\nconst comercial = agente ? equipo.find((c) => Number(c.keyagente) === agente.keyagente) : null;\n\n// Operación: si el inmueble tiene precio de venta es compra; si solo alquiler, alquiler.\nconst venta = Number(d.precioinmo) > 0, alq = Number(d.precioalq) > 0;\nconst operacion = venta && !alq ? 'compra' : (!venta && alq) ? 'alquiler' : venta && alq ? 'compra-alquiler' : 'desconocida';\n\n// Nombre para la plantilla: si el portal no da un nombre de verdad, \"buenas\".\nconst limpio = (t) => String(t ?? '').replace(/[  -​ 　]/g, ' ').replace(/[\"\\\\\\n\\r\\t]/g, ' ').replace(/\\s+/g, ' ').trim();\nlet nombre = limpio(lead.nombre).split(' ')[0];\nif (!/[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/.test(nombre) || /^\\+?[\\d\\s]+$/.test(nombre)) nombre = 'buenas';\nnombre = nombre.charAt(0).toUpperCase() + nombre.slice(1).toLowerCase();\nconst nombreCompleto = limpio([lead.nombre, lead.apellido].join(' ')) || ('+' + lead.telefono);\n\n// Variable {{2}}: qué ha pedido, en una línea (Meta no admite saltos).\nconst ref = fila.ref || lead.ref;\nconst titulo = limpio(d.tituloes);\n// Si el anuncio tiene URL en algún portal, va el enlace: primero el del portal por el que\n// llegó el lead y, si ese no la tiene, la de otro. Si no hay ninguna, el título y la referencia.\nlet enlace = '';\ntry {\n  const pi = ($('Portales del inmueble').first().json || {}).publishinfo || {};\n  const clave = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');\n  const urls = Object.entries(pi).map(([k, v]) => [clave(k), String((v && v.publication_url) || '').trim()])\n    .filter(([, u]) => /^https?:\\/\\/[^\\s]+$/.test(u) && u.length < 300);\n  const portal = clave(lead.portal);\n  const ORDEN = ['idealista', 'fotocasa', 'habitaclia', 'pisoscom', 'indomio', 'yaencontre'];\n  const pos = (k) => { const i = ORDEN.findIndex((o) => k.includes(o)); return i < 0 ? 99 : i; };\n  const delPortal = urls.find(([k]) => portal && (portal.includes(k) || k.includes(portal)));\n  const elegida = delPortal || urls.sort((x, y) => pos(x[0]) - pos(y[0]))[0];\n  if (elegida) enlace = elegida[1];\n} catch (e) {}\nconst sobre = enlace ? enlace\n  : titulo ? titulo.slice(0, 80) + (ref ? ` (ref. ${ref})` : '')\n  : ref ? `ref. ${ref}` : 'la que nos indicaste en el portal';\n\n// Plantillas de Meta: la de alquiler para alquiler; para todo lo demás (venta, traspaso…), la de compra.\nconst TEXTOS = {\"bienvenida_lucia_compra\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de compra por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lucia_alquiler\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de alquiler por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lead_compra\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad a la venta: {{2}}\\n*¿Quieres que organicemos una visita?*\", \"bienvenida_lead_alquiler\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad en alquiler: {{2}}\\n*¿Quieres que organicemos una visita?*\"};\nconst CATEGORIAS = {\"bienvenida_lead_compra\": \"MARKETING\", \"bienvenida_lead_alquiler\": \"MARKETING\", \"seguimiento_1\": \"MARKETING\", \"seguimiento_2_oficial\": \"MARKETING\", \"seguimiento_visita\": \"MARKETING\", \"confirmacion_visita\": \"MARKETING\", \"plantilla_abierta\": \"MARKETING\", \"aviso_intervencion\": \"UTILITY\", \"bienvenida_lucia_compra\": \"UTILITY\", \"bienvenida_lucia_alquiler\": \"UTILITY\"};\nconst plantilla = operacion === 'alquiler' ? 'bienvenida_lucia_alquiler' : 'bienvenida_lucia_compra';\nconst categoria = CATEGORIAS[plantilla] || 'MARKETING';\nconst texto = TEXTOS[plantilla].replace('{{1}}', nombre).replace('{{2}}', sobre);\n// Si la ventana de 24 h está abierta va como mensaje libre: sin pie ni botón, así que se añade el pie.\nconst texto_libre = texto + '\\n\\n_IA de Inmobros_';\n\nconst precio = venta ? new Intl.NumberFormat('es-ES').format(d.precioinmo) + ' €'\n  : alq ? new Intl.NumberFormat('es-ES').format(d.precioalq) + ' €/mes' : 'sin precio';\nconst nota = [\n  `📥 **Nuevo lead de ${lead.portal || 'portal'}**`,\n  `**Inmueble:** ${ref || 'sin referencia'} · ${operacion} · ${precio}${titulo ? ' · ' + titulo : ''}`,\n  enlace ? `**Anuncio:** ${enlace}` : '',\n  `**Comercial del inmueble:** ${agente ? agente.nombre : 'sin asignar en Inmovilla'}`,\n  `**Cliente:** ${nombreCompleto} · +${lead.telefono}${lead.email ? ' · ' + lead.email : ''}`,\n  lead.tel_estado === 'corregido' ? `**Teléfono corregido:** el portal dio \"${lead.tel_original}\" (${lead.tel_nota})` : '',\n  lead.mensaje ? `**Mensaje en el portal:** ${lead.mensaje.slice(0, 600)}` : '',\n].filter(Boolean).join('\\n');\n\nreturn [{ json: {\n  ...lead, nombre_plantilla: nombre, nombre_completo: nombreCompleto, sobre, enlace, plantilla, categoria, texto, texto_libre, nota,\n  cod_ofer: fila.cod_ofer || Number(lead.id_inmueble) || null, ref, titulo, operacion,\n  agente, comercial_nombre: agente ? agente.nombre : '',\n  chatwoot_agent_id: comercial && Number(comercial.chatwoot_agent_id) > 0 ? Number(comercial.chatwoot_agent_id) : 0,\n  alta_comercial: !!(agente && !comercial),\n  enviar: lead.tel_estado !== 'dudoso',\n} }];\n"
-   }
-  },
-  {
-   "id": "10472bd4-1dad-4640-87ec-62204cf64ced",
+   "id": "77d94256-d62e-4e2d-b059-022ac630f60f",
    "name": "¿Comercial nuevo?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
    "position": [
-    2400,
+    2160,
     380
    ],
    "parameters": {
@@ -301,7 +271,7 @@
      },
      "conditions": [
       {
-       "id": "5419d449-f5f2-43a9-9093-b45b38e8543b",
+       "id": "722d2cc3-8a37-45d1-985b-e3cedfad8874",
        "leftValue": "={{ $json.alta_comercial }}",
        "rightValue": "",
        "operator": {
@@ -318,13 +288,13 @@
    }
   },
   {
-   "id": "ef53c5ba-d5e1-47f4-8398-3ae41d77b3dd",
+   "id": "62889bb5-3d99-4dd5-8a12-41053ff1f4ad",
    "name": "Alta del comercial",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
    "onError": "continueRegularOutput",
    "position": [
-    2640,
+    2400,
     380
    ],
    "parameters": {
@@ -403,13 +373,13 @@
    }
   },
   {
-   "id": "f33566ea-b232-4e1e-9d1a-8dbd2dc9a027",
+   "id": "c45d10e3-56aa-4d72-ac0b-8dcf88008e22",
    "name": "Buscar contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "retryOnFail": true,
    "position": [
-    2640,
+    2400,
     160
    ],
    "parameters": {
@@ -440,12 +410,12 @@
    }
   },
   {
-   "id": "f5892f28-5bf4-42f9-9e3f-937f51b61fe2",
+   "id": "f8afa146-5121-4873-a04d-63a701f4e185",
    "name": "¿Existe el contacto?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
    "position": [
-    2880,
+    2640,
     160
    ],
    "parameters": {
@@ -458,7 +428,7 @@
      },
      "conditions": [
       {
-       "id": "2a1da2e5-436a-4816-9574-cbdf89ae9d7d",
+       "id": "8930f8a0-27b5-4f82-82df-2258dcd9f5c1",
        "leftValue": "={{ ($json.payload || []).some(c => String(c.phone_number || '').replace(/\\D/g, '') === $('Preparar lead').first().json.telefono) }}",
        "rightValue": "",
        "operator": {
@@ -475,13 +445,13 @@
    }
   },
   {
-   "id": "45e39e05-d138-49c7-ac0d-a600a06c0eec",
+   "id": "e348723a-2f3b-4f40-8e06-d99ea39ea2ac",
    "name": "Crear contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "onError": "continueRegularOutput",
    "position": [
-    2880,
+    2640,
     380
    ],
    "parameters": {
@@ -507,12 +477,12 @@
    }
   },
   {
-   "id": "cf914d17-3325-4338-92d0-3fe0fc08f0a2",
+   "id": "37c68fec-5f5a-4d70-ad40-70862ffd06de",
    "name": "Contacto",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    3120,
+    2880,
     160
    ],
    "parameters": {
@@ -520,13 +490,13 @@
    }
   },
   {
-   "id": "7825d2d1-c90e-4ba7-ae65-e2dcd78f9cae",
+   "id": "b664415b-a422-4f97-bd06-34902d972a89",
    "name": "Conversaciones del contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "retryOnFail": true,
    "position": [
-    3360,
+    3120,
     160
    ],
    "parameters": {
@@ -548,12 +518,12 @@
    }
   },
   {
-   "id": "5407628c-62b0-4a7b-9972-90a615b68a69",
+   "id": "e71904da-4254-4d7c-ba0c-92903fec8141",
    "name": "Elegir conversación",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    3600,
+    3360,
     160
    ],
    "parameters": {
@@ -561,12 +531,12 @@
    }
   },
   {
-   "id": "60425304-c3bd-49ea-8cc9-efbf18d74378",
+   "id": "7488b8b5-b43d-4ee5-b4e2-2c2eee8f42e0",
    "name": "¿Hay conversación?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
    "position": [
-    3840,
+    3600,
     160
    ],
    "parameters": {
@@ -579,7 +549,7 @@
      },
      "conditions": [
       {
-       "id": "1e92af1b-34f4-492a-a5b4-f16f8d03f393",
+       "id": "78f89bb1-eb21-48a1-a923-9c8865234532",
        "leftValue": "={{ $json.conversacion_id > 0 }}",
        "rightValue": "",
        "operator": {
@@ -596,13 +566,13 @@
    }
   },
   {
-   "id": "867c88af-490d-4c2f-bb14-677cd15ad40a",
+   "id": "ce916b92-d191-42f0-98fa-c301f6ae99ec",
    "name": "Crear conversación",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "retryOnFail": true,
    "position": [
-    3840,
+    3600,
     380
    ],
    "parameters": {
@@ -628,12 +598,12 @@
    }
   },
   {
-   "id": "92e8104e-83ac-4e0e-8feb-2e3c59cac192",
+   "id": "8645023b-ad62-4234-951d-bdf0202e572d",
    "name": "Conversación",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    4080,
+    3840,
     160
    ],
    "parameters": {
@@ -641,13 +611,13 @@
    }
   },
   {
-   "id": "bf17084a-0b87-41d6-8dcf-fb2d9c11c17c",
+   "id": "7ccc22e7-7728-4324-a7c1-49a58f1062ed",
    "name": "Etiquetas",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "onError": "continueRegularOutput",
    "position": [
-    4320,
+    4080,
     160
    ],
    "parameters": {
@@ -673,13 +643,13 @@
    }
   },
   {
-   "id": "7fbb2fac-4f2e-4921-a372-9f3b8e98c3b6",
+   "id": "143af438-5423-4efd-a7a9-2a50bcf51d72",
    "name": "Ficha de la conversación",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "onError": "continueRegularOutput",
    "position": [
-    4560,
+    4320,
     160
    ],
    "parameters": {
@@ -705,12 +675,12 @@
    }
   },
   {
-   "id": "7db5da28-8326-4ffc-a46c-bfdb49f4ed4c",
+   "id": "4178b57f-e062-4977-8723-4fd58af5a69b",
    "name": "¿Asignar al comercial?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
    "position": [
-    4800,
+    4560,
     160
    ],
    "parameters": {
@@ -723,7 +693,7 @@
      },
      "conditions": [
       {
-       "id": "6cdd220b-c19c-4875-a71f-50c668fc817d",
+       "id": "6f5f7704-1853-476d-a8a4-ca9afc7692f6",
        "leftValue": "={{ $('Preparar lead').first().json.chatwoot_agent_id > 0 }}",
        "rightValue": "",
        "operator": {
@@ -740,13 +710,13 @@
    }
   },
   {
-   "id": "af6fae51-363c-4841-b384-d43690fa7833",
+   "id": "86298cc9-bfc1-4a66-bb79-81a158bfd390",
    "name": "Asignar al comercial",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "onError": "continueRegularOutput",
    "position": [
-    4800,
+    4560,
     380
    ],
    "parameters": {
@@ -772,13 +742,13 @@
    }
   },
   {
-   "id": "5172eee6-1fd9-4975-9a0b-fa7d3e47c8a5",
+   "id": "5963e632-8d20-4188-adb7-02441d536f93",
    "name": "Nota del lead",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "onError": "continueRegularOutput",
    "position": [
-    5040,
+    4800,
     160
    ],
    "parameters": {
@@ -804,12 +774,12 @@
    }
   },
   {
-   "id": "3ba0001b-5c4a-4690-b331-468fd2a55a43",
+   "id": "5c25bba7-1da5-4ef7-9c98-3ebbc92ed640",
    "name": "¿Se envía?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
    "position": [
-    5280,
+    5040,
     160
    ],
    "parameters": {
@@ -822,7 +792,7 @@
      },
      "conditions": [
       {
-       "id": "c1731b1e-3f43-4793-91c6-911db0ea3316",
+       "id": "057b8f06-1add-40a4-bb95-5efe62386ae7",
        "leftValue": "={{ $('Preparar lead').first().json.enviar }}",
        "rightValue": "",
        "operator": {
@@ -839,12 +809,12 @@
    }
   },
   {
-   "id": "9fbe901e-7d5d-4463-95af-17f8d94dd4d6",
+   "id": "37c1720b-ad40-4287-8a7f-ba0ca5766cbd",
    "name": "¿Ventana de 24 h abierta?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
    "position": [
-    5520,
+    5280,
     160
    ],
    "parameters": {
@@ -857,7 +827,7 @@
      },
      "conditions": [
       {
-       "id": "d9be63c6-82b6-455d-865b-bf2afc92617e",
+       "id": "52563810-3aab-4d77-a51b-25ffbfff2562",
        "leftValue": "={{ $('Conversación').first().json.can_reply === true }}",
        "rightValue": "",
        "operator": {
@@ -874,13 +844,13 @@
    }
   },
   {
-   "id": "d7f8bafd-24cc-401f-8ed7-b625053f39bf",
+   "id": "2dc2ac51-1cf7-4743-bbb7-dc11c774a435",
    "name": "Plantilla de bienvenida",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "onError": "continueRegularOutput",
    "position": [
-    5520,
+    5280,
     380
    ],
    "parameters": {
@@ -906,13 +876,13 @@
    }
   },
   {
-   "id": "e8c54b7e-cf1a-4213-86c6-153407a0b2a3",
+   "id": "e179e11b-1358-4e20-a69b-e878d24a1a5f",
    "name": "Mensaje libre",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "onError": "continueRegularOutput",
    "position": [
-    5520,
+    5280,
     160
    ],
    "parameters": {
@@ -938,13 +908,13 @@
    }
   },
   {
-   "id": "67789f9c-e8e1-4f97-8b92-cac91c387cc3",
+   "id": "522882f8-0345-4384-8652-a632f057d52b",
    "name": "Esperar estado del envío",
    "webhookId": "0f3f6b0a-2c1d-4a77-9a39-6b7f3e9d1c20",
    "type": "n8n-nodes-base.wait",
    "typeVersion": 1.1,
    "position": [
-    5760,
+    5520,
     160
    ],
    "parameters": {
@@ -953,14 +923,14 @@
    }
   },
   {
-   "id": "9897c6a2-b120-4826-9af6-536f159e7d2c",
+   "id": "20787aa1-1058-4469-afe0-bff761706639",
    "name": "Estado del envío",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "alwaysOutputData": true,
    "onError": "continueRegularOutput",
    "position": [
-    6000,
+    5760,
     160
    ],
    "parameters": {
@@ -982,12 +952,12 @@
    }
   },
   {
-   "id": "2e1c6c88-5e5b-4493-a507-c3a32f3fe9b9",
+   "id": "fff9c919-b73a-45d4-b658-c2e394f039c7",
    "name": "Resultado del envío",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
-    6240,
+    6000,
     160
    ],
    "parameters": {
@@ -995,12 +965,12 @@
    }
   },
   {
-   "id": "d6cb5e3c-725e-4ca2-9ba6-09f2ef69218a",
+   "id": "7fbee6e1-6d81-4279-8a1e-543d4d36ccb3",
    "name": "¿Envío fallido?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
    "position": [
-    6480,
+    6240,
     160
    ],
    "parameters": {
@@ -1013,7 +983,7 @@
      },
      "conditions": [
       {
-       "id": "f65d367f-07ed-450d-acff-297187aca7f6",
+       "id": "fee8ff6d-0d95-4d95-8682-37e7a12939cc",
        "leftValue": "={{ $json.fallido }}",
        "rightValue": "",
        "operator": {
@@ -1030,13 +1000,13 @@
    }
   },
   {
-   "id": "e1a475bb-cca7-4a0a-90b9-195ff8c88806",
+   "id": "c519ef6f-263f-4b26-8fe5-e7a03b75722f",
    "name": "Marcar revisar teléfono",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "onError": "continueRegularOutput",
    "position": [
-    6480,
+    6240,
     380
    ],
    "parameters": {
@@ -1062,13 +1032,13 @@
    }
   },
   {
-   "id": "695ddeaa-515e-4e7c-8214-9aafa1597c0e",
+   "id": "27b8c0e2-b308-47f4-abf7-8561a6d6bbec",
    "name": "Nota a revisar",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
    "onError": "continueRegularOutput",
    "position": [
-    6720,
+    6480,
     380
    ],
    "parameters": {
@@ -1094,13 +1064,13 @@
    }
   },
   {
-   "id": "22c1a82a-617e-4b64-a8c8-aacd607663ca",
+   "id": "55080b4f-ab2e-4fe8-8814-277ecedf4d79",
    "name": "Guardar lead",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
    "onError": "continueRegularOutput",
    "position": [
-    6720,
+    6480,
     160
    ],
    "parameters": {
@@ -1267,12 +1237,12 @@
    }
   },
   {
-   "id": "8c6e279a-8508-4e0b-b03d-220c5641d379",
+   "id": "f8bc58fe-c604-4cd6-bdd3-39b2e76412f7",
    "name": "¿Guardar en memoria?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
    "position": [
-    6960,
+    6720,
     160
    ],
    "parameters": {
@@ -1285,7 +1255,7 @@
      },
      "conditions": [
       {
-       "id": "2f39f07e-d22b-42f0-9ff9-f6a85d50c89e",
+       "id": "842abd54-ca4e-4255-8959-b46acb0bdf1e",
        "leftValue": "={{ $('Preparar lead').first().json.enviar && (() => { try { return !$('Resultado del envío').first().json.fallido; } catch (e) { return false; } })() }}",
        "rightValue": "",
        "operator": {
@@ -1302,13 +1272,13 @@
    }
   },
   {
-   "id": "55b82ced-b72d-4599-a25f-7814bdacc6dc",
+   "id": "c076cd48-5a73-4487-bfac-a2ef23ddb9c9",
    "name": "Guardar en memoria",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
    "onError": "continueRegularOutput",
    "position": [
-    6960,
+    6720,
     380
    ],
    "parameters": {
@@ -1362,12 +1332,12 @@
    }
   },
   {
-   "id": "2223dc53-ae74-49ef-8e2e-577dd57b11af",
+   "id": "31a87e4d-ee49-4b0a-9d4a-6f22a1ceb09e",
    "name": "Siguiente lead",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,
    "position": [
-    7200,
+    6960,
     160
    ],
    "parameters": {}
@@ -1481,17 +1451,6 @@
    ]
   },
   "Comerciales": {
-   "main": [
-    [
-     {
-      "node": "Portales del inmueble",
-      "type": "main",
-      "index": 0
-     }
-    ]
-   ]
-  },
-  "Portales del inmueble": {
    "main": [
     [
      {
