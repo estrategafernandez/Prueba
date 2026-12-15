@@ -555,8 +555,19 @@ La captación lo volvió a tratar como lead nuevo a las 21:11 (conversación 4) 
 > de compra por este inmueble: https://www.inmobros.com/ficha/piso/guadalajara/centro/9394/30936199/es/
 > *¿Quieres visitar el inmueble?*
 
+El 15-12-2026 se hizo lo mismo con Mayte: memoria, conversación 3 y fila de
+`LeadsInmobros` borradas. A las 9:50 recibió `bienvenida_lucia_compra` con el mismo enlace
+(conversación 5) y WhatsApp la entregó.
+
 Para repetir la prueba con alguien: borrar su conversación, su memoria y su fila de
 `LeadsInmobros`, y dejarlo en `LEAD_PRUEBA`.
+
+**Caída del 14 al 15-12-2026.** Desde las 22:10 del 14-12 hasta el reinicio de n8n del
+15-12 por la mañana fallaron todos los workflows con nodos Code. El error era «Task request
+timed out… the task runner is currently down»: el ejecutor de código de n8n no
+respondía. El servidor estuvo a la vez con la CPU al 100 % en los 12 núcleos. Tras
+reiniciar n8n la captación volvió a funcionar a las 9:40. Si vuelve a pasar: mirar
+`docker stats` en el servidor y reiniciar el contenedor de n8n.
 
 ### Ajustes de prueba que hay que quitar antes de producción
 
