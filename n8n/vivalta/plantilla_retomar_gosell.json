@@ -1,0 +1,24 @@
+{
+  "name": "retomar_gosell",
+  "language": "es",
+  "category": "MARKETING",
+  "components": [
+    {
+      "type": "BODY",
+      "text": "Hola, soy INMA de GOSELL by VIVALTA. Retomo nuestra conversación sobre la venta de tu vivienda.\n\nTe va bien que José Luis te llame estos días? Dime qué día y a qué hora te viene mejor y te lo dejo agendado."
+    },
+    {
+      "type": "BUTTONS",
+      "buttons": [
+        {
+          "type": "QUICK_REPLY",
+          "text": "Si, quiero que me llamen"
+        },
+        {
+          "type": "QUICK_REPLY",
+          "text": "Ahora no, gracias"
+        }
+      ]
+    }
+  ]
+}

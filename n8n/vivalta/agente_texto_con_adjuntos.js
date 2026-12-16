@@ -1,3 +1,4 @@
+// PROPIETARIOS · Agente (7fdXD6AXrgqejJ1p) · nodo «Texto con adjuntos» (copia del 16/12/2026)
 // Rehace lo que ha escrito el propietario con los audios transcritos y las fotos descritas, en su orden
 // (mismo recorrido que «Un item por adjunto»: el resultado i corresponde al adjunto i)
 const MAX_FOTOS = 4;

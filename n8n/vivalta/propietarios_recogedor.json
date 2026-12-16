@@ -1,0 +1,389 @@
+{
+  "name": "PROPIETARIOS · Recogedor",
+  "nodes": [
+    {
+      "id": "13ed6ef4-1ce4-48a3-b29b-561ca2f1072d",
+      "name": "Cada 5 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "be8796ee-812b-49b7-b125-5ff980b405b9",
+      "name": "Páginas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return [{ json: { page: 1 } }, { json: { page: 2 } }];"
+      }
+    },
+    {
+      "id": "eab3c3c2-8bf7-425c-b551-6b0522b33254",
+      "name": "Conversaciones",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/conversations",
+        "options": {
+          "timeout": 20000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api_access_token",
+              "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "inbox_id",
+              "value": "7"
+            },
+            {
+              "name": "status",
+              "value": "all"
+            },
+            {
+              "name": "sort_by",
+              "value": "last_activity_at_desc"
+            },
+            {
+              "name": "page",
+              "value": "={{ $json.page }}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b508376a-2a80-4206-869a-c21366e46ce5",
+      "name": "Candidatas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Conversaciones de propietarios (bandeja 7) cuyo último mensaje es del propietario y lleva más de 6 minutos sin\n// respuesta. Se miran las 50 con actividad más reciente (2 páginas), de sobra para las últimas 72 horas.\nconst MIN = 6 * 60, MAX = 72 * 3600;\nconst ahora = Math.floor(Date.now() / 1000);\nconst vistas = new Set(), cand = [];\nfor (const it of $input.all()) {\n  for (const c of ((it.json.data || {}).payload) || []) {\n    if (vistas.has(c.id) || c.inbox_id !== 7) continue;\n    vistas.add(c.id);\n    const s = (c.meta || {}).sender || {};\n    if (/^off$/i.test(String((s.custom_attributes || {}).bot || '').trim())) continue;   // bot apagado: lo lleva una persona\n    const m = c.last_non_activity_message;\n    if (!m || m.message_type !== 0 || m.private) continue;\n    const edad = ahora - m.created_at;\n    if (edad < MIN || edad > MAX) continue;\n    cand.push({ conv: c.id, msg_id: m.id, edad, nombre: s.name || '', telefono: String(s.phone_number || '').replace(/\\s/g, ''),\n      texto: String(m.content || '').replace(/\\s+/g, ' ').trim().slice(0, 140), adjuntos: (m.attachments || []).length, c });\n  }\n}\nif (!cand.length) return [];\nconst valores = cand.map(x => `(${Number(x.conv)}, ${Number(x.msg_id)})`).join(', ');\nreturn [{ json: { cand, sql:\n  `SELECT c.conv, c.msg, (SELECT ultimo_msg FROM inma_leidos l WHERE l.conv = c.conv) AS leido, ` +\n  `EXISTS (SELECT 1 FROM inma_turnos t WHERE t.conv = c.conv AND t.desde > now() - interval '6 minutes') AS turno, ` +\n  `r.intentos, r.alertado, extract(epoch FROM now() - r.ts)::int AS segundos ` +\n  `FROM (VALUES ${valores}) AS c(conv, msg) LEFT JOIN inma_recogedor r ON r.msg_id = c.msg` } }];\n"
+      }
+    },
+    {
+      "id": "27b4dbc5-64ef-4141-aa99-43676ecc40a1",
+      "name": "Estado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "103782de-c42d-482a-a552-336019b4fc0c",
+      "name": "Decidir",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Qué hacer con cada una:\n//  - relanzar: se le pasa otra vez a INMA, igual que la regla de Chatwoot (como si el mensaje acabara de llegar)\n//  - alertar (a Jaime, una vez por mensaje): 2 reintentos sin respuesta, más de 23 h (ya no se le puede escribir sin\n//    plantilla) o INMA lo leyó pero no le contestó nada\nconst MAX_RELANZAR = 23 * 3600, MAX_INTENTOS = 2, ESPERA = 4 * 60, MAX_POR_PASADA = 5;\nconst cand = $('Candidatas').first().json.cand;\nconst est = new Map($input.all().map(i => [Number(i.json.conv), i.json]));\nconst linea = s => String(s ?? '').replace(/[\\r\\n\\t]+/g, ' ').replace(/\\s{2,}/g, ' ').trim();\nconst out = [];\nlet relanzadas = 0;\nfor (const c of cand) {\n  const e = est.get(Number(c.conv)) || {};\n  if (e.turno) continue;                                                // INMA está ahora mismo con esa conversación\n  const intentos = Number(e.intentos || 0);\n  const leido = e.leido != null && Number(e.leido) >= Number(c.msg_id);\n  const enlace = `https://vivalta-panel.serversvisionarius.com/app/accounts/3/conversations/${c.conv}`;\n  const hace = c.edad >= 5400 ? `${Math.round(c.edad / 360) / 10} h` : `${Math.round(c.edad / 60)} min`;\n  const ultimo = c.texto ? `«${c.texto}»` : (c.adjuntos ? 'un adjunto' : 'sin texto');\n  let motivo = '';\n  if (leido) {\n    // Lo leyó y no contestó: normal si sólo era una reacción o algo sin texto; si tenía texto, que lo mire alguien\n    if (c.texto && c.edad > 15 * 60) motivo = `INMA leyó su mensaje pero no le ha contestado (hace ${hace}): ${ultimo}. Revisa la conversación`;\n  } else if (c.edad > MAX_RELANZAR) {\n    motivo = `lleva ${hace} sin respuesta de INMA y ya no se le puede escribir por WhatsApp sin plantilla. Último mensaje: ${ultimo}. Llámale o escríbele con una plantilla`;\n  } else if (intentos >= MAX_INTENTOS) {\n    motivo = `INMA no consigue contestarle (${intentos} reintentos del recogedor). Último mensaje, hace ${hace}: ${ultimo}. Revisa las ejecuciones de PROPIETARIOS · Agente`;\n  } else {\n    if (intentos > 0 && Number(e.segundos || 0) < ESPERA) continue;   // le da tiempo a contestar al intento anterior\n    if (relanzadas++ >= MAX_POR_PASADA) continue;                     // el resto, en la siguiente pasada\n    const m = c.c.last_non_activity_message;\n    out.push({ json: { accion: 'relanzar', conv: c.conv, msg_id: c.msg_id, nombre: c.nombre, intentos, edad: c.edad,\n      body: { ...c.c, messages: [m], event: 'automation_event.message_created', recogido_por: 'RECOGEDOR PROPIETARIOS' },\n      sql: `INSERT INTO inma_recogedor (msg_id, conv, intentos) VALUES (${Number(c.msg_id)}, ${Number(c.conv)}, 1) ` +\n           `ON CONFLICT (msg_id) DO UPDATE SET intentos = inma_recogedor.intentos + 1, ts = now() RETURNING msg_id, intentos` } });\n    continue;\n  }\n  if (!motivo || e.alertado) continue;\n  const p = { '1': 'Jaime', '2': `${linea(c.nombre) || 'Propietario'} (${c.telefono || 'sin teléfono'})`.slice(0, 80),\n              '3': linea(`Recogedor de propietarios: ${motivo}. Conversación: ${enlace}`).slice(0, 780) };\n  out.push({ json: { accion: 'alertar', conv: c.conv, msg_id: c.msg_id, nombre: c.nombre, edad: c.edad, motivo: p['3'],\n    aviso: { content: `Hola *${p['1']}*, una conversación atendida por INMA necesita tu revisión.\\nContacto: *${p['2']}*\\nMotivo: ${p['3']}\\nRevisa la conversación en el panel de Vivalta.`,\n             message_type: 'outgoing', private: false,\n             template_params: { name: 'aviso_interno', category: 'UTILITY', language: 'es', processed_params: p } },\n    sql: `INSERT INTO inma_recogedor (msg_id, conv, intentos, alertado) VALUES (${Number(c.msg_id)}, ${Number(c.conv)}, ${intentos}, true) ` +\n         `ON CONFLICT (msg_id) DO UPDATE SET alertado = true, ts = now() RETURNING msg_id, alertado` } });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "fcf24946-a755-4ea1-a3d6-9af893903c9f",
+      "name": "¿Relanzar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cf336bda-6c7c-4a44-8763-b9f3eef2b8a3",
+              "leftValue": "={{ $json.accion === 'relanzar' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "52e7b915-ef9a-415b-95db-627251a3f3ce",
+      "name": "Pasar a INMA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1540,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n-vivalta.serversvisionarius.com/webhook/527f992e-b758-4de3-ae5b-9d30a69790b7",
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3000
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      }
+    },
+    {
+      "id": "c97f7155-3172-45d1-9db2-7fc476c65a9a",
+      "name": "Apuntar intento",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [
+        1760,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $('Decidir').item.json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "c38a7fbe-bc18-4044-8b21-9ff26f2373d1",
+      "name": "Aviso a Jaime",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1540,
+        420
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://vivalta-panel.serversvisionarius.com/api/v1/accounts/1/conversations/45/messages",
+        "options": {
+          "timeout": 20000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api_access_token",
+              "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.aviso) }}"
+      }
+    },
+    {
+      "id": "0f191545-3f35-4a86-ba4c-08bfdbe43acb",
+      "name": "Apuntar aviso",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [
+        1760,
+        420
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $('Decidir').item.json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cada 5 minutos": {
+      "main": [
+        [
+          {
+            "node": "Páginas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Páginas": {
+      "main": [
+        [
+          {
+            "node": "Conversaciones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversaciones": {
+      "main": [
+        [
+          {
+            "node": "Candidatas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidatas": {
+      "main": [
+        [
+          {
+            "node": "Estado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estado": {
+      "main": [
+        [
+          {
+            "node": "Decidir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decidir": {
+      "main": [
+        [
+          {
+            "node": "¿Relanzar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Relanzar?": {
+      "main": [
+        [
+          {
+            "node": "Pasar a INMA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Aviso a Jaime",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pasar a INMA": {
+      "main": [
+        [
+          {
+            "node": "Apuntar intento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aviso a Jaime": {
+      "main": [
+        [
+          {
+            "node": "Apuntar aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "Europe/Madrid",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "id": "8gXa9jrv3fKvx0sb"
+}

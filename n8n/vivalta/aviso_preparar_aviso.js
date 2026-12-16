@@ -1,7 +1,4 @@
-// PROPIETARIOS · Aviso (97aZLpCbrnTa4MZI) · nodo «Preparar aviso»
-// Copia del código tras añadir la hora pedida fuera de horario (03/12/2026). El trigger del workflow
-// tiene además la entrada nueva fecha_hora_pedida.
-
+// PROPIETARIOS · Aviso (97aZLpCbrnTa4MZI) · nodo «Preparar aviso» (copia del 16/12/2026)
 // Aviso a José Luis por WhatsApp (plantilla de UTILIDAD aviso_interno, por la línea 1). En pruebas, a la conversación de Jaime
 const e = $('When Executed by Another Workflow').first().json;
 const prueba = e.prueba === true || e.prueba === 'true';

@@ -1,0 +1,28 @@
+{
+  "name": "recordatorio_llamada",
+  "language": "es",
+  "category": "UTILITY",
+  "components": [
+    {
+      "type": "BODY",
+      "text": "Hola {{1}}, te recuerdo que hoy a las {{2}} te llama José Luis, consultor de estrategia de venta de GOSELL by VIVALTA, para hablar de la venta de tu vivienda. Si te viene mal esa hora, contéstame por aquí y la cambiamos.",
+      "example": {
+        "body_text": [
+          [
+            "María",
+            "16:20"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "BUTTONS",
+      "buttons": [
+        {
+          "type": "QUICK_REPLY",
+          "text": "Necesito cambiar la hora"
+        }
+      ]
+    }
+  ]
+}

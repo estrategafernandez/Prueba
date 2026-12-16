@@ -1,0 +1,1058 @@
+{
+  "name": "PROPIETARIOS · Seguimientos",
+  "nodes": [
+    {
+      "id": "38ee3826-ca8b-44b3-91d3-d06b59c4bc87",
+      "name": "Cada hora",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "7 10-18 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "263af372-cfbc-424d-9dc2-a67ea78c4660",
+      "name": "Estado",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT 'seg' AS k, conv, tipo, n, msg_id, ts FROM inma_seguimientos\nUNION ALL SELECT 'aviso', conv, tipo, 0, NULL, ts FROM inma_avisos\n  WHERE ts > now() - interval '7 days' AND tipo NOT IN ('anade', 'ficha', 'resultado_llamada', 'no_interesa', 'inmobiliaria')\nUNION ALL SELECT 'llamada', conv, estado, 0, NULL, cuando FROM inma_llamadas WHERE estado = 'agendada'",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "7ffbb8cf-762b-47b2-a752-276c4c52f9ae",
+      "name": "Páginas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "executeOnce": true,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return Array.from({ length: 15 }, (_, i) => ({ json: { pagina: i + 1 } }));"
+      }
+    },
+    {
+      "id": "d8cc0032-b67f-4e69-98c5-9cf329c16eaf",
+      "name": "Conversaciones",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/conversations?inbox_id=7&status=all&sort_by=last_activity_at_desc&page={{ $json.pagina }}",
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 250
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api_access_token",
+              "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ab4e16f9-7152-4608-92d4-5d56e6a272a5",
+      "name": "Leads del CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "executeOnce": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://crm.vivalta.serversvisionarius.com/api/v1/leads?limite=1000",
+        "options": {
+          "timeout": 40000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer __CRM_API_KEY__"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "74ff8000-f1ba-4a57-af65-c784fda76ce4",
+      "name": "Candidatas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Conversaciones que toca mirar: la última de cada teléfono, con lead del CRM en una fase de INMA y sin nada pendiente\nconst ahora = Date.now() / 1000;\nconst estado = $('Estado').all().map(i => i.json).filter(r => r && r.k);\nconst seg = {}, avisos = new Set(), llamadas = new Set();\nfor (const r of estado) {\n  if (r.k === 'seg') (seg[String(r.conv)] ||= {})[r.tipo + r.n] = r;\n  else if (r.k === 'aviso') avisos.add(String(r.conv));\n  else if (r.k === 'llamada') llamadas.add(String(r.conv));\n}\nconst convs = $('Conversaciones').all().flatMap(i => ((i.json.data || {}).payload) || []);\nconst t9 = s => String(s || '').replace(/\\D/g, '').slice(-9);\nconst porTel = new Map(), cuenta = new Map();\nfor (const c of convs) {\n  const t = t9(((c.meta || {}).sender || {}).phone_number);\n  if (t.length < 9) continue;\n  cuenta.set(t, (cuenta.get(t) || 0) + 1);\n  const p = porTel.get(t);\n  if (!p || c.id > p.id) porTel.set(t, c);\n}\nconst leadPorTel = new Map();\nfor (const l of ($input.first().json.datos || [])) {\n  if (!l.id || l.anterior) continue;\n  const t = t9(l.telefono);\n  if (t.length === 9 && !leadPorTel.has(t)) leadPorTel.set(t, l);\n}\nconst fase = l => (l.estado && typeof l.estado === 'object') ? (l.estado.nombre || '') : String(l.estado || '');\nconst out = [];\nfor (const [t, c] of porTel) {\n  if (cuenta.get(t) > 2) continue;\n  const s = (c.meta || {}).sender || {}, attrs = s.custom_attributes || {};\n  if (/^s[ií]$/i.test(String(attrs.prueba || '').trim()) || /^off$/i.test(String(attrs.bot || '').trim())) continue;\n  const l = leadPorTel.get(t);\n  if (!l) continue;\n  const f = fase(l);\n  if (!['Sin contactar', 'WS enviado', 'SEG- (templado)'].includes(f)) continue;\n  if (String(l.cualificacion || '').trim() || l.llamada_fijada) continue;\n  const conv = String(c.id);\n  if (avisos.has(conv) || llamadas.has(conv)) continue;\n  const m = c.last_non_activity_message;\n  if (!m || !m.id) continue;\n  const edad = (ahora - Number(m.created_at || 0)) / 86400;\n  if (edad > 45) continue;\n  const st = seg[conv] || {};\n  if (st.retomar1 || st.seguimiento2) continue;\n  if (st.revisado0 && Number(st.revisado0.msg_id) === Number(m.id)) continue;\n  const base = { conv, telefono: s.phone_number || ('+' + t), nombre: s.name || '', lead_id: l.id, fase: f, ultimo_id: Number(m.id),\n                 ultimo_tipo: Number(m.message_type), edad: Math.round(edad * 10) / 10 };\n  if (st.seguimiento1 && Number(st.seguimiento1.msg_id) === Number(m.id)) {\n    // Sigue sin contestar al primer seguimiento: el segundo, a los 5 días\n    if ((ahora - Date.parse(st.seguimiento1.ts) / 1000) / 86400 >= 5) out.push({ json: { ...base, accion: 'seguimiento2' } });\n    continue;\n  }\n  if (edad < 2) continue;\n  out.push({ json: { ...base, accion: 'evaluar' } });\n}\n// Primero lo más reciente (los leads más calientes); como mucho 45 por vuelta, el resto en la siguiente\nout.sort((a, b) => a.json.edad - b.json.edad);\nreturn out.slice(0, 45);\n"
+      }
+    },
+    {
+      "id": "691a2132-330f-469f-935f-1eaaca6eee41",
+      "name": "Mensajes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/conversations/{{ $json.conv }}/messages",
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 250
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api_access_token",
+              "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f20ff459-6b32-44a1-bbd2-2d7ded76bae9",
+      "name": "Historial",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "=https://crm.vivalta.serversvisionarius.com/api/v1/leads/{{ $('Candidatas').all()[$itemIndex].json.lead_id }}/eventos?limite=100",
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 600
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer __CRM_API_KEY__"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "da57fd10-9f70-4a57-ab38-03b658f966ae",
+      "name": "Clasificar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Con los mensajes y el historial del CRM: seguimiento (nunca ha contestado), IA (contestó y se paró) o nada\nconst cands = $('Candidatas').all().map(i => i.json);\nconst msgs = $('Mensajes').all().map(i => i.json || {});\nconst hist = $input.all().map(i => (i.json || {}).datos || []);\nconst out = [];\nlet nSeg = 0, nIa = 0;\ncands.forEach((c, i) => {\n  const todos = msgs[i].payload || [];\n  const ms = todos.filter(m => [0, 1].includes(Number(m.message_type)) && !m.private);\n  const nIn = ms.filter(m => Number(m.message_type) === 0).length;\n  const ev = hist[i] || [];\n  const humano = ev.some(e => e.tipo === 'llamada' || e.tipo === 'cita' || e.tipo === 'visita' ||\n    (/@/.test(String(e.autor || '')) && ['cambio_fase', 'cambio_cualificacion'].includes(e.tipo)));\n  const revisado = motivo => out.push({ json: { ...c, accion: 'revisado', motivo } });\n  if (msgs[i].error || !todos.length) return;                    // sin mensajes (fallo de Chatwoot): en la siguiente vuelta\n  if (humano) return revisado('José Luis ya lo lleva en el CRM');\n  if (c.accion === 'seguimiento2') {\n    if (nIn === 0 && nSeg < 10) { nSeg++; out.push({ json: { ...c, n: 2 } }); }\n    return;\n  }\n  if (nIn === 0) {\n    if (todos.length >= 20) return revisado('conversación larga sin mensajes del propietario');\n    // Si la bienvenida no llegó (WhatsApp la dio por fallida: número sin WhatsApp…), no se insiste: hay que llamarle\n    if (!ms.some(m => Number(m.message_type) === 1 && ['sent', 'delivered', 'read'].includes(String(m.status))))\n      return revisado('la bienvenida no se pudo entregar por WhatsApp');\n    if (nSeg < 10) { nSeg++; out.push({ json: { ...c, accion: 'seguimiento1', n: 1 } }); }\n    return;\n  }\n  if (c.edad < 3) return;                                         // ha contestado: se espera a los 3 días\n  if (nIa >= 8) return;\n  nIa++;\n  const hora = ts => DateTime.fromSeconds(Number(ts)).setZone('Europe/Madrid').setLocale('es').toFormat(\"ccc d LLL HH:mm\");\n  const texto = ms.slice(-20).map(m => `[${hora(m.created_at)}] ${Number(m.message_type) === 0 ? 'PROPIETARIO' : 'INMA'}: ` +\n    (String(m.content || '').trim() || ((m.attachments || []).length ? '[adjunto]' : '[mensaje sin texto]'))).join('\\n');\n  out.push({ json: { ...c, accion: 'ia', texto } });\n});\nreturn out;\n"
+      }
+    },
+    {
+      "id": "c892cbe1-5ef9-4e17-b551-83c618808f72",
+      "name": "¿Seguimiento?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ca64f763-b98e-4d97-b8e8-a5ff38eca3d4",
+              "leftValue": "={{ ['seguimiento1', 'seguimiento2'].includes($json.accion) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2eacfca2-5eb2-4f68-b679-ab7d39509d17",
+      "name": "Plantilla seguimiento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Plantilla seguimiento_gosell (sin variables) a la conversación del propietario\nconst TEXTO = \"Hola, soy INMA de GOSELL by VIVALTA. Hace unos días nos pediste información para vender tu vivienda sin necesidad de negociar a la baja.\\n\\nSigues pensando en vender? Si quieres, José Luis, nuestro consultor de estrategia de venta, te llama el día y a la hora que mejor te vengan.\";\nreturn $input.all().map(i => ({ json: { ...i.json, tipo: 'seguimiento', content: TEXTO, cuerpo: { content: TEXTO, message_type: 'outgoing', private: false,\n  template_params: { name: 'seguimiento_gosell', category: 'MARKETING', language: 'es', processed_params: {} } } } }));\n"
+      }
+    },
+    {
+      "id": "a350d82b-6b82-4f29-8270-14cbcdaa2ae2",
+      "name": "¿IA?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2200,
+        460
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "02bd7381-dc3a-407d-8f39-fbdcace94d6f",
+              "leftValue": "={{ $json.accion === 'ia' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6c53066c-1fd6-43b1-9a36-d7e14d6680b7",
+      "name": "Petición IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        400
+      ],
+      "parameters": {
+        "jsCode": "// Petición a OpenAI por conversación (se monta aquí: en una expresión, los «}}» del esquema la cerrarían)\nreturn $input.all().map(i => ({ json: { ...i.json, peticion: { model: 'gpt-5.5', reasoning_effort: 'low', messages: [\n  { role: 'system', content: \"Revisas conversaciones de WhatsApp de INMA, la asistente de captación de GOSELL by VIVALTA (venta de viviendas sin negociar a la baja). INMA escribe a propietarios que dejaron sus datos en un anuncio, para que José Luis, el consultor, les llame. La conversación que te paso lleva días parada.\\n\\nDecide si tiene sentido mandarle este mensaje para retomarla:\\n«Hola, soy INMA de GOSELL by VIVALTA. Retomo nuestra conversación sobre la venta de tu vivienda. Te va bien que José Luis te llame estos días? Dime qué día y a qué hora te viene mejor y te lo dejo agendado.»\\n\\nretomar = true si el propietario mostró interés (pidió que le llamaran, eligió o propuso un día o una hora, hizo preguntas o dio datos de la vivienda) y la llamada no llegó a quedar cerrada; o si su último mensaje se quedó sin contestar y no era un no.\\nLa llamada sólo está cerrada si INMA confirmó expresamente día y hora («Hecho, José Luis te llama el…», «Hablas con él el lunes a las…»). Si INMA propuso horas o preguntó para confirmar («¿El lunes a las 16:00?») y el propietario no contestó, NO está cerrada.\\n\\nretomar = false si: dijo que no le interesa, que ahora no o que más adelante; ya ha vendido, alquilado o lo ha resuelto; vende con una agencia o tiene exclusiva o agente único; es una inmobiliaria o un agente; pidió que no le escriban; la llamada quedó cerrada (como se explica arriba); ya habló con José Luis; o todo lo que ha escrito son respuestas automáticas.\\nRespuestas automáticas: mensajes de ausencia o de bienvenida de un negocio («Gracias por tu mensaje. En este momento no estamos disponibles…», «En cuanto pueda, te responderé…», presentaciones de una asesora o agencia). No son interés ni un no de la persona: con sólo eso, false.\\nmotivo: una frase corta en español que lo explique.\" },\n  { role: 'user', content: `Fase en el CRM: ${i.json.fase}. Lleva ${i.json.edad} días parada.\\n\\n${i.json.texto}` } ],\n  response_format: { type: 'json_schema', json_schema: { name: 'retomar', strict: true, schema: {\"type\": \"object\", \"additionalProperties\": false, \"required\": [\"retomar\", \"motivo\"], \"properties\": {\"retomar\": {\"type\": \"boolean\"}, \"motivo\": {\"type\": \"string\"}}} } } } } }));\n"
+      }
+    },
+    {
+      "id": "23a86dbf-60d1-4bd1-9983-99083ed8648f",
+      "name": "OpenAI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        2640,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "options": {
+          "timeout": 90000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.peticion) }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi"
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "CH0GesHcZ0W7LZRi",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "id": "bcf6dc6c-2008-46f6-bc12-d881fd01c0ae",
+      "name": "Decisión",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        400
+      ],
+      "parameters": {
+        "jsCode": "// Lo que dice la IA; si falla, nada (se vuelve a mirar en la siguiente vuelta)\nconst ps = $('Petición IA').all().map(i => i.json);\nreturn $input.all().map((it, i) => {\n  let d = null;\n  try { d = JSON.parse(((((it.json || {}).choices || [])[0] || {}).message || {}).content || 'null'); } catch (e) { d = null; }\n  const { peticion, texto, ...c } = ps[i];\n  if (!d || typeof d.retomar !== 'boolean') return { json: { ...c, accion: 'error_ia', motivo: 'la IA no ha contestado' } };\n  return { json: { ...c, accion: d.retomar ? 'retomar' : 'revisado', motivo: 'IA: ' + String(d.motivo || '').slice(0, 300), n: 1 } };\n}).filter(x => x.json.accion !== 'error_ia');\n"
+      }
+    },
+    {
+      "id": "92b98441-a564-481f-b99c-f6caff21dd67",
+      "name": "¿Retomar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3080,
+        400
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ade441b8-3a77-469a-9d77-2cca7b4fb505",
+              "leftValue": "={{ $json.accion === 'retomar' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9708fef1-33d1-4aab-89cb-0cf898c681bd",
+      "name": "Plantilla retomar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Plantilla retomar_gosell (sin variables) a la conversación del propietario\nconst TEXTO = \"Hola, soy INMA de GOSELL by VIVALTA. Retomo nuestra conversación sobre la venta de tu vivienda.\\n\\nTe va bien que José Luis te llame estos días? Dime qué día y a qué hora te viene mejor y te lo dejo agendado.\";\nreturn $input.all().map(i => ({ json: { ...i.json, tipo: 'retomar', content: TEXTO, cuerpo: { content: TEXTO, message_type: 'outgoing', private: false,\n  template_params: { name: 'retomar_gosell', category: 'MARKETING', language: 'es', processed_params: {} } } } }));\n"
+      }
+    },
+    {
+      "id": "191a0f78-cc61-4cf8-9012-d393393d3d70",
+      "name": "Enviar seguimiento",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        2420,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/conversations/{{ $json.conv }}/messages",
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api_access_token",
+              "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}"
+      }
+    },
+    {
+      "id": "77784d01-3751-4a6f-8356-696fd1c9b3a8",
+      "name": "Apuntar seguimiento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        100
+      ],
+      "parameters": {
+        "jsCode": "// Lo enviado: a inma_seguimientos (con el id del mensaje), a la memoria de INMA y una nota para el CRM\nconst q = s => \"'\" + String(s ?? '').replace(/'/g, \"''\") + \"'\";\nconst ms = $('Plantilla seguimiento').all().map(i => i.json);\nconst res = $input.all().map(i => i.json || {});\nconst filas = [], memoria = [], notas = [];\nms.forEach((m, i) => {\n  const id = Number((res[i] || {}).id) || 0;\n  if (!id) return;                                   // no ha salido: se vuelve a intentar en la siguiente vuelta\n  filas.push(`(${Number(m.conv)}, ${q(m.tipo)}, ${Number(m.n) || 1}, ${q(m.lead_id)}, ${id}, ${q(m.motivo || '')})`);\n  const t9 = String(m.telefono || '').replace(/\\D/g, '').slice(-9);\n  const msg = { type: 'ai', content: m.content, tool_calls: [], additional_kwargs: {}, response_metadata: {}, invalid_tool_calls: [] };\n  memoria.push(`(COALESCE((SELECT session_id FROM n8n_chat_histories_propietarios WHERE session_id LIKE 'prop:%' AND ` +\n    `right(regexp_replace(session_id, '\\\\D', '', 'g'), 9) = ${q(t9)} ORDER BY id DESC LIMIT 1), ${q('prop:+' + String(m.telefono || '').replace(/\\D/g, ''))}), ${q(JSON.stringify(msg))}::jsonb)`);\n  notas.push({ lead_id: m.lead_id, nota: m.tipo === 'seguimiento'\n    ? `INMA le ha mandado un seguimiento por WhatsApp (${m.n} de 2): no ha contestado a la bienvenida.`\n    : `INMA ha retomado la conversación por WhatsApp (llevaba ${Math.round(m.edad)} días parada). ${m.motivo || ''}`.trim() });\n});\nif (!filas.length) return [];\nconst sql = `WITH a AS (INSERT INTO inma_seguimientos (conv, tipo, n, lead_id, msg_id, motivo) VALUES ${filas.join(', ')} ON CONFLICT (conv, tipo, n) DO NOTHING RETURNING 1), ` +\n  `m AS (INSERT INTO n8n_chat_histories_propietarios (session_id, message) VALUES ${memoria.join(', ')} RETURNING 1) ` +\n  'SELECT (SELECT count(*) FROM a) AS apuntados, (SELECT count(*) FROM m) AS en_memoria';\nreturn [{ json: { sql, notas } }];\n"
+      }
+    },
+    {
+      "id": "a8fcd3ea-17da-428e-a52e-e9163d4f2343",
+      "name": "Guardar seguimiento",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [
+        2860,
+        100
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "c0ab505b-09bb-4a1d-8a56-80d02ef7bb29",
+      "name": "Notas seguimiento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        100
+      ],
+      "parameters": {
+        "jsCode": "return ($('Apuntar seguimiento').first().json.notas || []).filter(n => n.lead_id).map(n => ({ json: n }));"
+      }
+    },
+    {
+      "id": "388c684b-1e1b-4cf7-a2e4-ed2f1907707e",
+      "name": "Nota seguimiento",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        3300,
+        100
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://crm.vivalta.serversvisionarius.com/api/v1/leads/{{ $json.lead_id }}",
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 600
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer __CRM_API_KEY__"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ anadir_nota: $json.nota }) }}"
+      }
+    },
+    {
+      "id": "f79fb124-53b4-4cba-bca9-3c451d75d25b",
+      "name": "Enviar retomar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        3520,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/conversations/{{ $json.conv }}/messages",
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 2000
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api_access_token",
+              "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}"
+      }
+    },
+    {
+      "id": "e011b2fc-a5e2-4809-be13-51145063ebcb",
+      "name": "Apuntar retomar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Lo enviado: a inma_seguimientos (con el id del mensaje), a la memoria de INMA y una nota para el CRM\nconst q = s => \"'\" + String(s ?? '').replace(/'/g, \"''\") + \"'\";\nconst ms = $('Plantilla retomar').all().map(i => i.json);\nconst res = $input.all().map(i => i.json || {});\nconst filas = [], memoria = [], notas = [];\nms.forEach((m, i) => {\n  const id = Number((res[i] || {}).id) || 0;\n  if (!id) return;                                   // no ha salido: se vuelve a intentar en la siguiente vuelta\n  filas.push(`(${Number(m.conv)}, ${q(m.tipo)}, ${Number(m.n) || 1}, ${q(m.lead_id)}, ${id}, ${q(m.motivo || '')})`);\n  const t9 = String(m.telefono || '').replace(/\\D/g, '').slice(-9);\n  const msg = { type: 'ai', content: m.content, tool_calls: [], additional_kwargs: {}, response_metadata: {}, invalid_tool_calls: [] };\n  memoria.push(`(COALESCE((SELECT session_id FROM n8n_chat_histories_propietarios WHERE session_id LIKE 'prop:%' AND ` +\n    `right(regexp_replace(session_id, '\\\\D', '', 'g'), 9) = ${q(t9)} ORDER BY id DESC LIMIT 1), ${q('prop:+' + String(m.telefono || '').replace(/\\D/g, ''))}), ${q(JSON.stringify(msg))}::jsonb)`);\n  notas.push({ lead_id: m.lead_id, nota: m.tipo === 'seguimiento'\n    ? `INMA le ha mandado un seguimiento por WhatsApp (${m.n} de 2): no ha contestado a la bienvenida.`\n    : `INMA ha retomado la conversación por WhatsApp (llevaba ${Math.round(m.edad)} días parada). ${m.motivo || ''}`.trim() });\n});\nif (!filas.length) return [];\nconst sql = `WITH a AS (INSERT INTO inma_seguimientos (conv, tipo, n, lead_id, msg_id, motivo) VALUES ${filas.join(', ')} ON CONFLICT (conv, tipo, n) DO NOTHING RETURNING 1), ` +\n  `m AS (INSERT INTO n8n_chat_histories_propietarios (session_id, message) VALUES ${memoria.join(', ')} RETURNING 1) ` +\n  'SELECT (SELECT count(*) FROM a) AS apuntados, (SELECT count(*) FROM m) AS en_memoria';\nreturn [{ json: { sql, notas } }];\n"
+      }
+    },
+    {
+      "id": "31418cec-5ec4-4e6e-9abd-d69e61afc7db",
+      "name": "Guardar retomar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [
+        3960,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "89a77084-8cf1-4251-9455-c3229774451f",
+      "name": "Notas retomar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4180,
+        300
+      ],
+      "parameters": {
+        "jsCode": "return ($('Apuntar retomar').first().json.notas || []).filter(n => n.lead_id).map(n => ({ json: n }));"
+      }
+    },
+    {
+      "id": "f802c534-2559-4ffb-ae89-d1bf71e8ae47",
+      "name": "Nota retomar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        4400,
+        300
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://crm.vivalta.serversvisionarius.com/api/v1/leads/{{ $json.lead_id }}",
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 600
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer __CRM_API_KEY__"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ anadir_nota: $json.nota }) }}"
+      }
+    },
+    {
+      "id": "9a9b3f16-82cd-4292-9b26-78bf6039f6fe",
+      "name": "Revisión IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        520
+      ],
+      "parameters": {
+        "jsCode": "// Revisadas sin enviar nada: no se vuelven a mirar hasta que haya un mensaje nuevo en la conversación\nconst q = s => \"'\" + String(s ?? '').replace(/'/g, \"''\") + \"'\";\nconst vals = $input.all().map(i => i.json).filter(r => r.conv && r.ultimo_id)\n  .map(r => `(${Number(r.conv)}, 'revisado', 0, ${q(r.lead_id)}, ${Number(r.ultimo_id)}, ${q(r.motivo || '')})`);\nif (!vals.length) return [];\nreturn [{ json: { sql: `INSERT INTO inma_seguimientos (conv, tipo, n, lead_id, msg_id, motivo) VALUES ${vals.join(', ')} ` +\n  'ON CONFLICT (conv, tipo, n) DO UPDATE SET lead_id = EXCLUDED.lead_id, msg_id = EXCLUDED.msg_id, motivo = EXCLUDED.motivo, ts = now() RETURNING conv' } }];\n"
+      }
+    },
+    {
+      "id": "9b2d444e-701a-4754-b5a8-7e6a0b072851",
+      "name": "Guardar revisión IA",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [
+        3520,
+        520
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "8ef635d2-d8e3-4ee5-8bfd-41a014a51b71",
+      "name": "Revisión",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        620
+      ],
+      "parameters": {
+        "jsCode": "// Revisadas sin enviar nada: no se vuelven a mirar hasta que haya un mensaje nuevo en la conversación\nconst q = s => \"'\" + String(s ?? '').replace(/'/g, \"''\") + \"'\";\nconst vals = $input.all().map(i => i.json).filter(r => r.conv && r.ultimo_id)\n  .map(r => `(${Number(r.conv)}, 'revisado', 0, ${q(r.lead_id)}, ${Number(r.ultimo_id)}, ${q(r.motivo || '')})`);\nif (!vals.length) return [];\nreturn [{ json: { sql: `INSERT INTO inma_seguimientos (conv, tipo, n, lead_id, msg_id, motivo) VALUES ${vals.join(', ')} ` +\n  'ON CONFLICT (conv, tipo, n) DO UPDATE SET lead_id = EXCLUDED.lead_id, msg_id = EXCLUDED.msg_id, motivo = EXCLUDED.motivo, ts = now() RETURNING conv' } }];\n"
+      }
+    },
+    {
+      "id": "45808eaa-2567-4abd-930a-988df1b39b2d",
+      "name": "Guardar revisión",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [
+        2640,
+        620
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Cada hora": {
+      "main": [
+        [
+          {
+            "node": "Estado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Estado": {
+      "main": [
+        [
+          {
+            "node": "Páginas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Páginas": {
+      "main": [
+        [
+          {
+            "node": "Conversaciones",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversaciones": {
+      "main": [
+        [
+          {
+            "node": "Leads del CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leads del CRM": {
+      "main": [
+        [
+          {
+            "node": "Candidatas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidatas": {
+      "main": [
+        [
+          {
+            "node": "Mensajes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensajes": {
+      "main": [
+        [
+          {
+            "node": "Historial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Historial": {
+      "main": [
+        [
+          {
+            "node": "Clasificar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar": {
+      "main": [
+        [
+          {
+            "node": "¿Seguimiento?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Seguimiento?": {
+      "main": [
+        [
+          {
+            "node": "Plantilla seguimiento",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿IA?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plantilla seguimiento": {
+      "main": [
+        [
+          {
+            "node": "Enviar seguimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿IA?": {
+      "main": [
+        [
+          {
+            "node": "Petición IA",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Revisión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Petición IA": {
+      "main": [
+        [
+          {
+            "node": "OpenAI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "main": [
+        [
+          {
+            "node": "Decisión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decisión": {
+      "main": [
+        [
+          {
+            "node": "¿Retomar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Retomar?": {
+      "main": [
+        [
+          {
+            "node": "Plantilla retomar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Revisión IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plantilla retomar": {
+      "main": [
+        [
+          {
+            "node": "Enviar retomar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar seguimiento": {
+      "main": [
+        [
+          {
+            "node": "Apuntar seguimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apuntar seguimiento": {
+      "main": [
+        [
+          {
+            "node": "Guardar seguimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar seguimiento": {
+      "main": [
+        [
+          {
+            "node": "Notas seguimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notas seguimiento": {
+      "main": [
+        [
+          {
+            "node": "Nota seguimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar retomar": {
+      "main": [
+        [
+          {
+            "node": "Apuntar retomar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apuntar retomar": {
+      "main": [
+        [
+          {
+            "node": "Guardar retomar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar retomar": {
+      "main": [
+        [
+          {
+            "node": "Notas retomar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notas retomar": {
+      "main": [
+        [
+          {
+            "node": "Nota retomar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisión IA": {
+      "main": [
+        [
+          {
+            "node": "Guardar revisión IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Revisión": {
+      "main": [
+        [
+          {
+            "node": "Guardar revisión",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "Europe/Madrid",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "id": "OLvtr6Lt3sVszy38"
+}

@@ -1,0 +1,225 @@
+{
+  "name": "PROPIETARIOS · Calendario",
+  "nodes": [
+    {
+      "id": "c9eef44f-bcd2-4199-bfce-d7e42e2eb0fa",
+      "name": "Enlace",
+      "webhookId": "45ae4f8a-668d-4258-a7a5-a937a351edcb",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "llamada-gosell",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "15cc7b1c-d382-4355-9402-22321a9f14b9",
+      "name": "Preparar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Busca la llamada del enlace (sólo letras, números y guiones en el token)\nconst t = String(($json.query || {}).t || '').replace(/[^0-9a-fA-F-]/g, '').slice(0, 64);\nreturn [{ json: { t, ua: String(($json.headers || {})['user-agent'] || ''),\n  sql: t ? `SELECT conv, nombre, cuando, estado FROM inma_llamadas WHERE token = '${t}' LIMIT 1` : 'SELECT NULL AS conv WHERE false' } }];\n"
+      }
+    },
+    {
+      "id": "2fde8f81-013e-46b5-9311-fb268c6cdd19",
+      "name": "Llamada",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "6d451183-7016-4cd5-b70e-5f540a260406",
+      "name": "Respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// .ics para Apple, Google Calendar para el resto; si no hay llamada, una página sencilla\nconst TZ = 'Europe/Madrid', DURACION = 20;\nconst e = $('Preparar').first().json;\nconst l = $input.first().json || {};\nconst pagina = (titulo, texto) => `<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>${titulo}</title>` +\n  `<style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:15vh auto;padding:0 24px;color:#1d2b36;text-align:center}h1{font-size:1.3rem}p{color:#4a5a66;line-height:1.5}</style></head>` +\n  `<body><h1>${titulo}</h1><p>${texto}</p><p style=\"font-size:.85rem;margin-top:3rem\">GOSELL by VIVALTA</p></body></html>`;\nif (!l.conv || !l.cuando || l.estado !== 'agendada') {\n  return [{ json: { modo: 'pagina', tipo: 'text/html; charset=utf-8', disposicion: 'inline',\n    cuerpo: pagina('Esta llamada ya no está en la agenda', 'Si quieres hablar con José Luis, escríbenos por WhatsApp y te buscamos otra hora.') } }];\n}\nconst ini = DateTime.fromISO(new Date(l.cuando).toISOString()).setZone(TZ);\nconst fin = ini.plus({ minutes: DURACION });\nconst utc = d => d.toUTC().toFormat(\"yyyyMMdd'T'HHmmss'Z'\");\nconst titulo = 'Llamada con José Luis (GOSELL by VIVALTA)';\nconst detalle = 'José Luis, consultor de estrategia de venta de GOSELL by VIVALTA, te llama para hablar de la venta de tu vivienda. Si necesitas cambiar la hora, escríbenos por WhatsApp.';\nif (/iPhone|iPad|iPod|Macintosh|Mac OS X/i.test(e.ua)) {\n  const esc = s => String(s).replace(/\\\\/g, '\\\\\\\\').replace(/([,;])/g, '\\\\$1').replace(/\\n/g, '\\\\n');\n  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GOSELL by VIVALTA//INMA//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',\n    'BEGIN:VEVENT', `UID:llamada-${l.conv}-${ini.toMillis()}@gosell.es`, `DTSTAMP:${utc(DateTime.utc())}`,\n    `DTSTART:${utc(ini)}`, `DTEND:${utc(fin)}`, `SUMMARY:${esc(titulo)}`, `DESCRIPTION:${esc(detalle)}`,\n    'BEGIN:VALARM', 'TRIGGER:-PT30M', 'ACTION:DISPLAY', `DESCRIPTION:${esc(titulo)}`, 'END:VALARM',\n    'END:VEVENT', 'END:VCALENDAR'].join('\\r\\n') + '\\r\\n';\n  return [{ json: { modo: 'pagina', tipo: 'text/calendar; charset=utf-8', disposicion: 'inline; filename=\"llamada-gosell.ics\"', cuerpo: ics } }];\n}\nconst url = 'https://calendar.google.com/calendar/render?action=TEMPLATE' +\n  `&text=${encodeURIComponent(titulo)}&dates=${utc(ini)}/${utc(fin)}&details=${encodeURIComponent(detalle)}&ctz=${encodeURIComponent(TZ)}`;\nreturn [{ json: { modo: 'redirigir', url } }];\n"
+      }
+    },
+    {
+      "id": "56fb9a23-969a-4a32-86b3-1787e24f93b9",
+      "name": "¿Google?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4286bc5c-e920-4354-9f7b-0d96c0e2e63c",
+              "leftValue": "={{ $json.modo === 'redirigir' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "22bfaaa7-c85b-40dc-906f-f469827d5596",
+      "name": "A Google Calendar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "respondWith": "redirect",
+        "redirectURL": "={{ $json.url }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "4c68af34-4586-4920-bdb4-17a8b2b93371",
+      "name": "Archivo o página",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        400
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.cuerpo }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "={{ $json.tipo }}"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              },
+              {
+                "name": "Content-Disposition",
+                "value": "={{ $json.disposicion }}"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Enlace": {
+      "main": [
+        [
+          {
+            "node": "Preparar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar": {
+      "main": [
+        [
+          {
+            "node": "Llamada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Llamada": {
+      "main": [
+        [
+          {
+            "node": "Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respuesta": {
+      "main": [
+        [
+          {
+            "node": "¿Google?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Google?": {
+      "main": [
+        [
+          {
+            "node": "A Google Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archivo o página",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "Europe/Madrid",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "id": "iwTho6DndDV28y2L"
+}

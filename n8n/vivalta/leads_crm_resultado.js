@@ -1,3 +1,5 @@
+// PROPIETARIOS · Leads del CRM (TuL5s9jbDuX78Uzm) · nodo «Resultado» (copia del 16/12/2026)
+// Estados del CRM desde el 08/12/2026: «Contactado» ya no existe, el de WhatsApp enviado es «WS enviado».
 // Por cada lead enviado: ¿salió la plantilla? Mira la última conversación de WhatsApp (bandeja 7) del contacto.
 // Enviada o entregada → «Contactado» con nota. Fallida o sin rastro → se queda en «Sin contactar» con una nota del motivo
 // (la nota lleva «bienvenida», así que no se vuelve a intentar).
@@ -15,7 +17,7 @@ items.forEach((it, i) => {
     out.push({ json: {
       lead_id: id, telefono: lead.telefono, estado_envio: st, conv: conv ? conv.id : null,
       cambio: ok
-        ? { estado: 'Contactado', anadir_nota: `INMA (asistente de captación) le ha escrito por WhatsApp con la bienvenida GOSELL. Conversación ${conv.id} en Chatwoot (Vendedores).` }
+        ? { estado: 'WS enviado', anadir_nota: `INMA (asistente de captación) le ha escrito por WhatsApp con la bienvenida GOSELL. Conversación ${conv.id} en Chatwoot (Vendedores).` }
         : { anadir_nota: `No se ha podido enviar la bienvenida por WhatsApp (${st}${err ? ': ' + err : ''}). Hay que llamarle.` },
     } });
   }

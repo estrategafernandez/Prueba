@@ -1,0 +1,24 @@
+{
+  "name": "seguimiento_gosell",
+  "language": "es",
+  "category": "MARKETING",
+  "components": [
+    {
+      "type": "BODY",
+      "text": "Hola, soy INMA de GOSELL by VIVALTA. Hace unos días nos pediste información para vender tu vivienda sin necesidad de negociar a la baja.\n\nSigues pensando en vender? Si quieres, José Luis, nuestro consultor de estrategia de venta, te llama el día y a la hora que mejor te vengan."
+    },
+    {
+      "type": "BUTTONS",
+      "buttons": [
+        {
+          "type": "QUICK_REPLY",
+          "text": "Si, quiero que me llamen"
+        },
+        {
+          "type": "QUICK_REPLY",
+          "text": "Ya no me interesa"
+        }
+      ]
+    }
+  ]
+}

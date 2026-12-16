@@ -1,6 +1,8 @@
+// PROPIETARIOS · Leads del CRM (TuL5s9jbDuX78Uzm) · nodo «Leads nuevos» (copia del 16/12/2026)
 // Leads nuevos del CRM (formulario web GOSELL) a los que todavía no se ha escrito. Sólo de 9:00 a 21:00 (hora de
 // España): lo que entra de noche se queda en «Sin contactar» y sale en la primera pasada de la mañana.
-// No se reintenta nunca un lead que ya tenga en las notas la marca de la bienvenida (enviada o fallida).
+// No se reintenta nunca un lead ya procesado (enviada o fallida): se apuntan en Postgres (inma_bienvenidas_crm),
+// porque el CRM ya no copia en «notas» lo que se apunta con anadir_nota (16/12/2026).
 const DESDE = '2026-12-03T16:00:00Z';      // los anteriores se contactaron a mano en el envío inicial del 03/12/2026
 const MAX = 10;                            // por pasada
 const ahora = DateTime.now().setZone('Europe/Madrid');
@@ -13,8 +15,10 @@ const norm = t => {
   if (/^[6789]\d{8}$/.test(d)) d = '+34' + d;
   return d;
 };
+let ya = new Set();
+try { ya = new Set($('Ya procesados').first().json.ids || []); } catch (e) { ya = new Set(); }
 const leads = ($input.first().json.datos || [])
-  .filter(l => l.estado === 'Sin contactar' && !l.anterior && String(l.created_at || '') > DESDE && !/bienvenida/i.test(l.notas || ''))
+  .filter(l => l.estado === 'Sin contactar' && !l.anterior && String(l.created_at || '') > DESDE && !/bienvenida/i.test(l.notas || '') && !ya.has(l.id))
   .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
 const porTel = new Map();
 for (const l of leads) {

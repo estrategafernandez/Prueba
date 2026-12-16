@@ -1,3 +1,4 @@
+// PROPIETARIOS · Agente (7fdXD6AXrgqejJ1p) · nodo «Un item por adjunto» (copia del 16/12/2026)
 // Un item por audio o foto a leer (como mucho 4 fotos por turno; el resto le llega a José Luis con la conversación)
 const MAX_FOTOS = 4;
 const p = $input.first().json;

@@ -1,0 +1,589 @@
+{
+  "name": "PROPIETARIOS · Resultado llamada",
+  "nodes": [
+    {
+      "id": "7cb4d4fc-b336-4e6a-9c71-97b3e8cd397e",
+      "name": "Enlace",
+      "webhookId": "38b76180-eb25-4143-8034-11b0949970c4",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "resultado-llamada",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "56443589-a5d4-4cda-b6d9-1fd6fa326614",
+      "name": "Leer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Enlace de la pregunta a José Luis: t = token de la llamada, r = resultado marcado, c = comentario (opcional)\nconst qy = $input.first().json.query || {};\nconst t = String(qy.t || '').trim().toLowerCase();\nconst r = String(qy.r || '').trim();\nconst c = String(qy.c || '').replace(/[\\u0000-\\u001f]+/g, ' ').trim().slice(0, 500);\nconst valido = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(t);\nconst sql = valido\n  ? `SELECT r.clave, r.lead_id, r.conv, r.nombre, r.cuando, r.prueba, r.resultado, r.resuelto, l.telefono, l.estado AS estado_llamada, l.cuando AS cuando_llamada\n     FROM inma_recordatorios r LEFT JOIN inma_llamadas l ON l.conv = r.conv WHERE r.token = '${t}' AND r.tipo = 'resultado'`\n  : 'SELECT 1 AS no_valido WHERE false';\nreturn [{ json: { t: valido ? t : '', r: ['hecha', 'no_contesta', 'aplazada'].includes(r) ? r : '', c, sql } }];\n"
+      }
+    },
+    {
+      "id": "10c52607-2b1f-4fbb-83c1-a6877acddd55",
+      "name": "Buscar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "b59382c8-87a1-48a5-98ae-94826d92ff08",
+      "name": "Decidir",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Qué se enseña: la llamada con los tres botones, o que ya está marcada, o que el enlace no vale.\n// Si llega un resultado y la llamada está sin marcar, se aplica (siguiente nodo)\n\nconst esc = s => String(s ?? '').replace(/[&<>\"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[ch]));\nconst ETIQUETA = { hecha: '✅ Hecha', no_contesta: '📵 No contesta', aplazada: '🕓 Aplazada o no se hizo' };\nconst pagina = (titulo, cuerpo) => `<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"robots\" content=\"noindex\"><title>${esc(titulo)}</title><style>\nbody{font-family:-apple-system,system-ui,\"Segoe UI\",Roboto,sans-serif;margin:0;background:#f5f5f4;color:#1c1917}\nmain{max-width:480px;margin:0 auto;padding:28px 18px}h1{font-size:21px;margin:0 0 6px}p{margin:6px 0 14px;color:#44403c;line-height:1.4}\nlabel{display:block;font-size:14px;color:#57534e;margin:14px 0 6px}textarea{width:100%;box-sizing:border-box;min-height:74px;font:inherit;padding:10px;border-radius:10px;border:1px solid #d6d3d1;background:#fff}\nbutton{display:block;width:100%;padding:16px;margin:10px 0;font:inherit;font-size:17px;text-align:left;border-radius:12px;border:1px solid #d6d3d1;background:#fff;color:#1c1917}\n.aviso{font-size:13px;color:#78716c}.ok{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:14px}\n</style></head><body><main>${cuerpo}</main></body></html>`;\nconst cuandoTxt = v => { const d = DateTime.fromISO(String(v || '')).setZone('Europe/Madrid').setLocale('es');\n  return d.isValid ? d.toFormat(\"cccc d 'de' LLLL 'a las' HH:mm\") : ''; };\n\nconst e = $('Leer').first().json;\nconst f = $input.first().json || {};\nif (!e.t || !f.clave) return [{ json: { aplicar: false, html: pagina('Enlace no válido', '<h1>Este enlace no es válido</h1><p>Puede que esté incompleto. Revisa la llamada en el CRM.</p>') } }];\nconst titulo = `Llamada con ${f.nombre || 'el propietario'}`;\nconst cab = `<h1>${esc(titulo)}</h1><p>${esc(cuandoTxt(f.cuando))}${f.telefono ? ' · ' + esc(f.telefono) : ''}${f.prueba ? ' · PRUEBA' : ''}</p>`;\nif (f.resultado) return [{ json: { aplicar: false, html: pagina(titulo, cab + `<div class=\"ok\">Ya está marcada: <b>${esc(ETIQUETA[f.resultado] || f.resultado)}</b>.</div>` +\n  '<p class=\"aviso\">Si no es correcto, cámbialo en el CRM.</p>') } }];\nif (!e.r) return [{ json: { aplicar: false, html: pagina(titulo, cab + `<form method=\"get\"><input type=\"hidden\" name=\"t\" value=\"${esc(e.t)}\">\n<label for=\"c\">Comentario para el CRM (opcional)</label><textarea id=\"c\" name=\"c\" maxlength=\"500\"></textarea>\n<button name=\"r\" value=\"hecha\">${ETIQUETA.hecha}: he hablado con él o ella</button>\n<button name=\"r\" value=\"no_contesta\">${ETIQUETA.no_contesta}</button>\n<button name=\"r\" value=\"aplazada\">${ETIQUETA.aplazada}</button></form>\n<p class=\"aviso\">Se apunta en el CRM. Si la llamada ya la has registrado allí, no hace falta que marques nada.</p>`) } }];\nconst q = s => \"'\" + String(s ?? '').replace(/'/g, \"''\") + \"'\";\n// Se marca sólo si sigue sin marcar (dos toques seguidos no hacen dos apuntes); la llamada guardada pasa al mismo estado\nconst sql = `WITH m AS (UPDATE inma_recordatorios SET resultado = ${q(e.r)}, resuelto = now() WHERE clave = ${q(f.clave)} AND resultado IS NULL RETURNING clave), ` +\n  `l AS (UPDATE inma_llamadas SET estado = ${q(e.r)}, ts = now() WHERE conv = ${Number(f.conv)} AND cuando = ${q(f.cuando)} AND estado = 'agendada' AND EXISTS (SELECT 1 FROM m) RETURNING conv) ` +\n  'SELECT (SELECT count(*) FROM m) AS marcada, (SELECT count(*) FROM l) AS llamada';\nreturn [{ json: { aplicar: true, sql, fila: f, r: e.r, c: e.c } }];\n"
+      }
+    },
+    {
+      "id": "adb75d8f-e465-4f80-994c-02d5c9705171",
+      "name": "¿Aplicar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "685bdbef-2563-4163-9187-1c2d1e238bf4",
+              "leftValue": "={{ $json.aplicar === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b972c190-cda4-4f58-8a07-769c0aedb1e7",
+      "name": "Página",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        480
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "e521e2d6-b545-4b8e-891f-7fb4fe5a2b29",
+      "name": "Marcar",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "484de128-637e-4a99-a882-ae660c0405d0",
+      "name": "Efectos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Lo que se apunta en el CRM (las de prueba y las de un propietario que no está en el CRM, nada):\n//  - hecha: evento de llamada saliente «Contesta» (el CRM la marca como realizada)\n//  - no_contesta: evento de llamada saliente «No contesta»; el lead vuelve a SEG- (templado), sin llamada fijada y con\n//    seguimiento el siguiente día laborable\n//  - aplazada: nota; el lead vuelve a SEG- (templado), sin llamada fijada y con seguimiento el siguiente día laborable\n// La fase y la llamada fijada no se tocan si José Luis ya ha fijado otra llamada en el CRM (lo controla «Etapa CRM»)\nconst d = $('Decidir').first().json;\nconst marcada = Number(($input.first().json || {}).marcada || 0) > 0;\nconst f = d.fila, r = d.r, c = d.c;\nconst crm = marcada && !f.prueba && !!f.lead_id;\nconst cuando = DateTime.fromISO(String(f.cuando)).setZone('Europe/Madrid');\nlet sig = DateTime.now().setZone('Europe/Madrid').plus({ days: 1 });\nwhile (sig.weekday > 5) sig = sig.plus({ days: 1 });\nconst fecha = cuando.setLocale('es').toFormat(\"d 'de' LLLL 'a las' HH:mm\");\nconst comentario = c ? ` Comentario: ${c}` : '';\nconst evento = r === 'aplazada' ? null : {\n  tipo: 'llamada', direccion: 'saliente', resultado: r === 'hecha' ? 'Contesta' : 'No contesta', fecha: cuando.toISO(),\n  texto: (r === 'hecha' ? `Llamada del ${fecha} agendada por INMA: hecha.` : `Llamada del ${fecha} agendada por INMA: no contesta.`) + ' Marcado por José Luis desde el aviso de INMA.' + comentario,\n};\nconst etapa = r === 'hecha' ? null : {\n  telefono: String(f.telefono || ''), crm_leads: f.lead_id, etapa: 'SEG- (templado)', forzar: 'si', nota: '', simular: 'no', origen: 'resultado',\n  campos: JSON.stringify({ llamada_fijada: null, llamada_anterior: cuando.toISO(), proximo_seguimiento: sig.toISODate(),\n    ...(r === 'aplazada' ? { anadir_nota: `Llamada del ${fecha} agendada por INMA: aplazada o no se hizo. Marcado por José Luis desde el aviso de INMA.${comentario}` } : {}) }),\n};\nreturn [{ json: { marcada, crm, r, lead_id: f.lead_id, evento, etapa, seguimiento: sig.setLocale('es').toFormat(\"cccc d 'de' LLLL\") } }];\n"
+      }
+    },
+    {
+      "id": "173038cf-553a-4b0d-acb6-568d6bf3b869",
+      "name": "¿Evento?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5ca0ad1c-05c8-412d-9807-fd5896af34b2",
+              "leftValue": "={{ $json.crm === true && !!$json.evento }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9f84f77f-7d96-4634-a9b9-710ddae57c97",
+      "name": "¿Fase?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "976faff0-a134-4eaa-97d7-d247a8b1c300",
+              "leftValue": "={{ $('Efectos').first().json.crm === true && !!$('Efectos').first().json.etapa }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9ce2e5bf-75cd-4da1-a20e-a8fb4f0f1ac8",
+      "name": "Al CRM",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        2200,
+        100
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mBvQf7QNwyk8hrfO",
+          "mode": "list",
+          "cachedResultName": "PROPIETARIOS · Etapa CRM"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telefono": "={{ $('Efectos').first().json.etapa.telefono }}",
+            "crm_leads": "={{ $('Efectos').first().json.etapa.crm_leads }}",
+            "etapa": "={{ $('Efectos').first().json.etapa.etapa }}",
+            "nota": "={{ $('Efectos').first().json.etapa.nota }}",
+            "forzar": "={{ $('Efectos').first().json.etapa.forzar }}",
+            "campos": "={{ $('Efectos').first().json.etapa.campos }}",
+            "simular": "={{ $('Efectos').first().json.etapa.simular }}",
+            "origen": "={{ $('Efectos').first().json.etapa.origen }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telefono",
+              "displayName": "telefono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "crm_leads",
+              "displayName": "crm_leads",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "etapa",
+              "displayName": "etapa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nota",
+              "displayName": "nota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "forzar",
+              "displayName": "forzar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "campos",
+              "displayName": "campos",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "simular",
+              "displayName": "simular",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "origen",
+              "displayName": "origen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "4b0d0741-26ba-4a71-b609-a4690edd791c",
+      "name": "Página final",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        200
+      ],
+      "parameters": {
+        "jsCode": "// Confirmación para José Luis\n\nconst esc = s => String(s ?? '').replace(/[&<>\"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[ch]));\nconst ETIQUETA = { hecha: '✅ Hecha', no_contesta: '📵 No contesta', aplazada: '🕓 Aplazada o no se hizo' };\nconst pagina = (titulo, cuerpo) => `<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"robots\" content=\"noindex\"><title>${esc(titulo)}</title><style>\nbody{font-family:-apple-system,system-ui,\"Segoe UI\",Roboto,sans-serif;margin:0;background:#f5f5f4;color:#1c1917}\nmain{max-width:480px;margin:0 auto;padding:28px 18px}h1{font-size:21px;margin:0 0 6px}p{margin:6px 0 14px;color:#44403c;line-height:1.4}\nlabel{display:block;font-size:14px;color:#57534e;margin:14px 0 6px}textarea{width:100%;box-sizing:border-box;min-height:74px;font:inherit;padding:10px;border-radius:10px;border:1px solid #d6d3d1;background:#fff}\nbutton{display:block;width:100%;padding:16px;margin:10px 0;font:inherit;font-size:17px;text-align:left;border-radius:12px;border:1px solid #d6d3d1;background:#fff;color:#1c1917}\n.aviso{font-size:13px;color:#78716c}.ok{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:14px}\n</style></head><body><main>${cuerpo}</main></body></html>`;\nconst cuandoTxt = v => { const d = DateTime.fromISO(String(v || '')).setZone('Europe/Madrid').setLocale('es');\n  return d.isValid ? d.toFormat(\"cccc d 'de' LLLL 'a las' HH:mm\") : ''; };\n\nconst x = $('Efectos').first().json;\nconst f = $('Decidir').first().json.fila;\nconst titulo = `Llamada con ${f.nombre || 'el propietario'}`;\nconst cab = `<h1>${esc(titulo)}</h1><p>${esc(cuandoTxt(f.cuando))}${f.telefono ? ' · ' + esc(f.telefono) : ''}${f.prueba ? ' · PRUEBA' : ''}</p>`;\nif (!x.marcada) return [{ json: { html: pagina(titulo, cab + '<div class=\"ok\">Esta llamada ya estaba marcada.</div><p class=\"aviso\">Si no es correcto, cámbialo en el CRM.</p>') } }];\nlet error = '';\ntry { const ev = $('Evento en el CRM').first().json; if (ev && ev.error) error = 'el evento de la llamada'; } catch (_) {}\ntry { const et = $('Al CRM').first().json || {};\n  if (et.error || (et.cambios || []).some(c => c.error)) error = error ? error + ' y la fase' : 'la fase'; } catch (_) {}\nconst texto = !x.crm ? (f.prueba ? 'Es una llamada de prueba: no se apunta nada en el CRM.' : 'Este propietario no está en el CRM: no se ha apuntado nada allí.')\n  : error ? `No se ha podido apuntar ${error} en el CRM: apúntalo a mano, por favor.`\n  : x.r === 'hecha' ? 'Apuntada en el CRM como llamada hecha.'\n  : `Apuntado en el CRM. El lead vuelve a SEG- (templado), sin llamada fijada y con seguimiento el ${x.seguimiento}.`;\nreturn [{ json: { html: pagina(titulo, cab + `<div class=\"ok\">Marcada: <b>${esc(ETIQUETA[x.r] || x.r)}</b>.</div><p>${esc(texto)}</p>`) } }];\n"
+      }
+    },
+    {
+      "id": "4d01defc-c6f1-4c41-8b33-130980d91ebf",
+      "name": "Confirmación",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        200
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              },
+              {
+                "name": "Cache-Control",
+                "value": "no-store"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "378afa03-848a-4a94-a7d4-1aaec8b8ba30",
+      "name": "Evento en el CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1760,
+        100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://crm.vivalta.serversvisionarius.com/api/v1/leads/{{ $json.lead_id }}/eventos",
+        "options": {
+          "timeout": 20000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer __CRM_API_KEY__"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.evento) }}"
+      }
+    }
+  ],
+  "connections": {
+    "Enlace": {
+      "main": [
+        [
+          {
+            "node": "Leer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer": {
+      "main": [
+        [
+          {
+            "node": "Buscar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar": {
+      "main": [
+        [
+          {
+            "node": "Decidir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decidir": {
+      "main": [
+        [
+          {
+            "node": "¿Aplicar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Aplicar?": {
+      "main": [
+        [
+          {
+            "node": "Marcar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Página",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar": {
+      "main": [
+        [
+          {
+            "node": "Efectos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Efectos": {
+      "main": [
+        [
+          {
+            "node": "¿Evento?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Evento?": {
+      "main": [
+        [
+          {
+            "node": "Evento en el CRM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Fase?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evento en el CRM": {
+      "main": [
+        [
+          {
+            "node": "¿Fase?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Fase?": {
+      "main": [
+        [
+          {
+            "node": "Al CRM",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Página final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Al CRM": {
+      "main": [
+        [
+          {
+            "node": "Página final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Página final": {
+      "main": [
+        [
+          {
+            "node": "Confirmación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "Europe/Madrid",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "id": "5MiAUYmQqGS3Lmmw"
+}

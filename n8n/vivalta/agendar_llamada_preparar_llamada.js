@@ -1,24 +1,30 @@
 // PROPIETARIOS · Agendar llamada (GfKquccAaPft05fD) · nodo «Preparar llamada»
-// Copia del código tras añadir la guarda «ya_agendada» (03/12/2026). El workflow completo no se
-// guarda aquí porque lleva dentro las credenciales de Mobilia.
-
+// Copia del código (16/12/2026). El workflow completo no se guarda aquí porque lleva dentro las credenciales de Mobilia.
 // Agenda, cambia o anula la llamada de José Luis con el propietario en su agenda de Mobilia (tarea «LL Saliente»).
 // Si el propietario ya tenía una llamada pendiente, se anula y se crea la nueva: nunca quedan dos.
-// ===== Agenda de llamadas de José Luis (regla del 03/12/2026): lunes a viernes, 13:00-14:00 y 16:00-17:00, 15 min =====
+// ===== Agenda de llamadas de José Luis (regla del 16/12/2026): lunes a viernes, 13:00-14:00 y 16:00-17:00, 20 min =====
 const TZ = 'Europe/Madrid';
 const FRANJAS = [[13, 14], [16, 17]];
-const DURACION = 15;
+const DURACION = 20;
 // Festivos nacionales en los que no se agendan llamadas (añadir aquí los locales si José Luis no trabaja)
 const FESTIVOS = ['2026-12-08', '2026-12-25', '2027-01-01', '2027-01-06', '2027-03-26', '2027-05-01',
                   '2027-08-15', '2027-10-12', '2027-11-01', '2027-12-06', '2027-12-08', '2027-12-25'];
 const lista = n => { try { return $(n).first().json.elementos || []; } catch (_) { return []; } };
-// Todo lo que ya tiene en Mobilia: tareas (incluido su Google Calendar) y visitas, salvo canceladas y archivadas
+// Todo lo que ya tiene en Mobilia: tareas (incluido su Google Calendar) y visitas, salvo canceladas y archivadas.
+// Para bloquear un día entero (16/12/2026): una tarea de día completo (desde las 00:00, sin hora de fin o hasta las 23:59)
+// o una tarea sin hora de fin cuyo asunto empiece por «Sin llamadas», «Bloqueo» o «Vacaciones». Con hora de fin,
+// cualquier tarea bloquea de su inicio a su fin (también varios días seguidos). Sin hora de fin, ocupa una llamada.
+const DIA_ENTERO = /^\s*(sin llamadas|no llamadas|bloque|vacaciones|festivo)/i;
+const medianoche = t => t.hour === 0 && t.minute === 0;
 const ocupado = [...lista('Tareas de José Luis'), ...lista('Visitas de José Luis')]
   .filter(x => x.fechaInicio && x.estado !== 'Cancelado' && ![1957, 1959].includes(x.idEstadoTarea ?? x.idEstadoVisita))
   .map(x => {
     const ini = DateTime.fromISO(x.fechaInicio).setZone(TZ);
-    let fin = x.fechaFin ? DateTime.fromISO(x.fechaFin).setZone(TZ) : ini;
-    if (fin <= ini) fin = ini.plus({ minutes: 1 });
+    let fin = x.fechaFin ? DateTime.fromISO(x.fechaFin).setZone(TZ) : null;
+    const sinFin = !fin || fin <= ini || (medianoche(ini) && fin.hour === 23 && fin.minute >= 59);
+    if (sinFin && (medianoche(ini) || DIA_ENTERO.test(String(x.asunto || ''))))
+      return { ini: ini.startOf('day'), fin: (fin && fin > ini ? fin : ini).endOf('day'), id: x.idTarea || x.idVisita };
+    if (!fin || fin <= ini) fin = ini.plus({ minutes: DURACION });
     return { ini, fin, id: x.idTarea || x.idVisita };
   });
 // ignorar: ids de tareas que se van a anular (al cambiar una llamada, su propio hueco no cuenta como ocupado)
@@ -38,7 +44,8 @@ const whatsapp = valor(e.telefono);
 
 // Llamadas pendientes de este propietario (se reconocen por su WhatsApp en los comentarios)
 const anteriores = lista('Tareas de José Luis').filter(x => x.idTipo === LL_SALIENTE && x.estado === 'Pendiente'
-  && whatsapp && String(x.comentarios || '').includes(whatsapp));
+  && whatsapp && String(x.comentarios || '').includes(whatsapp)
+  && DateTime.fromISO(x.fechaInicio).setZone(TZ) >= DateTime.now().setZone(TZ).startOf('day'));
 const anular = anteriores.map(x => ({
   idTarea: x.idTarea,
   cuando: texto(DateTime.fromISO(x.fechaInicio).setZone(TZ)),
@@ -64,8 +71,11 @@ if (accion === 'anular') {
 }
 
 const t = DateTime.fromISO(String(e.fecha_hora || '').trim().slice(0, 16), { zone: TZ });
+const enHorario = x => x.isValid && x.weekday <= 5 && !FESTIVOS.includes(x.toISODate()) && FRANJAS.some(([a, b]) => x.hour >= a && x.hour < b);
+if (!enFranja(t) && enHorario(t)) return [{ json: { ok: false, resultado: 'hueco_ocupado',
+  nota: 'Esa hora no está libre (las llamadas van cada 20 minutos: y 00, y 20, y 40). Consulta Huecos_llamada y ofrece las más cercanas.' } }];
 if (!enFranja(t)) return [{ json: { ok: false, resultado: 'fuera_de_horario',
-  nota: 'José Luis sólo llama de lunes a viernes laborables, de 13:00 a 14:00 y de 16:00 a 17:00, en huecos de 15 minutos. Consulta Huecos_llamada y ofrece uno.' } }];
+  nota: 'José Luis sólo llama de lunes a viernes laborables, de 13:00 a 14:00 y de 16:00 a 17:00, en huecos de 20 minutos. Consulta Huecos_llamada y ofrece uno.' } }];
 if (t < DateTime.now().setZone(TZ).plus({ minutes: 30 })) return [{ json: { ok: false, resultado: 'hueco_pasado',
   nota: 'Esa hora ya ha pasado o es demasiado pronto. Consulta Huecos_llamada y ofrece otra.' } }];
 if (!estaLibre(t, anular.map(a => a.idTarea))) return [{ json: { ok: false, resultado: 'hueco_ocupado',

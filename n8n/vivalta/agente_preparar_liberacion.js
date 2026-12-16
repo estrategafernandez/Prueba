@@ -1,3 +1,4 @@
+// PROPIETARIOS · Agente (7fdXD6AXrgqejJ1p) · nodo «Preparar liberación» (copia del 16/12/2026)
 // Suelta el turno de la conversación y apunta hasta qué mensaje se ha leído. Si la IA ha fallado, esos mensajes
 // siguen pendientes (los recoge la próxima respuesta) y el nodo «¿Ha fallado la IA?» marca la ejecución con error.
 const e = $('Entrada').first().json;

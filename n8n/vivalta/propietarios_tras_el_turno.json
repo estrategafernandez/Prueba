@@ -1,0 +1,446 @@
+{
+  "name": "PROPIETARIOS · Tras el turno",
+  "nodes": [
+    {
+      "id": "8f650e95-fb30-4f40-9708-0f815e15d53a",
+      "name": "Del agente",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "conv"
+            },
+            {
+              "name": "telefono"
+            },
+            {
+              "name": "nombre"
+            },
+            {
+              "name": "prueba"
+            },
+            {
+              "name": "simulacion"
+            },
+            {
+              "name": "session"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "0b6e3c46-6d92-45c7-ae57-c6b61b62c7c1",
+      "name": "¿Seguir?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Sólo conversaciones reales con teléfono (las simulaciones no tocan el CRM)\nconst e = $('Del agente').first().json;\nif (e.simulacion === true || e.simulacion === 'true' || !String(e.telefono || '').trim()) return [];\nconst session = String(e.session || '').replace(/[^\\w+:]/g, '');\nif (!session) return [];\nreturn [{ json: { ...e, session, prueba: e.prueba === true || e.prueba === 'true',\n  sql: `SELECT message FROM (SELECT id, message FROM n8n_chat_histories_propietarios WHERE session_id = '${session}' ORDER BY id DESC LIMIT 80) m ORDER BY id` } }];\n"
+      }
+    },
+    {
+      "id": "a7dea734-3675-4204-9b7a-0856b12b1f8e",
+      "name": "Ha contestado",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        440,
+        160
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mBvQf7QNwyk8hrfO",
+          "mode": "list",
+          "cachedResultName": "PROPIETARIOS · Etapa CRM"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telefono": "={{ $json.telefono }}",
+            "etapa": "SEG- (templado)",
+            "nota": "ha contestado por WhatsApp.",
+            "simular": "={{ $json.prueba ? 'si' : 'no' }}",
+            "origen": "turno"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telefono",
+              "displayName": "telefono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "etapa",
+              "displayName": "etapa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nota",
+              "displayName": "nota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "simular",
+              "displayName": "simular",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "origen",
+              "displayName": "origen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "cb2f3532-cd7c-4ca9-8035-93139a2d26e2",
+      "name": "Memoria",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $('¿Seguir?').first().json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "f32fc27d-7882-4efa-bdcf-627bbbb49d07",
+      "name": "Conversación",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        220
+      ],
+      "parameters": {
+        "jsCode": "// La conversación tal y como la ha visto INMA (los audios ya van transcritos y las fotos descritas)\nconst e = $('¿Seguir?').first().json;\nconst lineas = [];\nlet delPropietario = 0;\nfor (const it of $input.all()) {\n  let m = it.json.message;\n  if (typeof m === 'string') { try { m = JSON.parse(m); } catch (x) { m = null; } }\n  if (!m || !m.content) continue;\n  const quien = m.type === 'human' ? 'Propietario' : m.type === 'ai' ? 'INMA' : '';\n  if (!quien) continue;\n  if (quien === 'Propietario') delPropietario++;\n  lineas.push(`${quien}: ${String(m.content).trim()}`);\n}\nif (!delPropietario) return [];\nlet texto = lineas.join('\\n');\nif (texto.length > 14000) texto = texto.slice(-14000);\nreturn [{ json: { ...e, texto } }];\n"
+      }
+    },
+    {
+      "id": "b101fc66-3e3d-4519-a4ed-cfdf378f36e4",
+      "name": "Petición",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        400
+      ],
+      "parameters": {
+        "jsCode": "// Petición a OpenAI: datos estructurados con el esquema de la ficha\nconst e = $input.first().json;\nreturn [{ json: { ...e, peticion: { model: 'gpt-5.4-mini', reasoning_effort: 'low', messages: [\n  { role: 'system', content: \"Extraes los datos de la vivienda que un propietario quiere vender a partir de su conversación por WhatsApp con INMA, la asistente de GOSELL by VIVALTA, para rellenar su ficha en el CRM.\\n- Usa SOLO lo que dice el propietario en sus mensajes (líneas «Propietario:»). Lo que dice INMA sólo sirve para entender a qué responde. Los mensajes que empiezan por [Audio transcrito] o [Foto] también son suyos.\\n- No inventes ni supongas: si no lo ha dicho claramente, deja el campo vacío (\\\"\\\"). La provincia sí puedes deducirla de la población si no hay duda.\\n- Si habla de varias viviendas, usa la que quiere vender (si vende varias, la primera de la que habla).\\n- direccion: calle y número, o urbanización, tal y como la dice. Si sólo dice la población o el barrio, vacío.\\n- ciudad: la población (municipio) donde está la vivienda. provincia: su provincia.\\n- tipo_propiedad: Piso (también ático, dúplex, estudio o apartamento en edificio), Casa adosada (adosada o pareada), Chalet (casa independiente o unifamiliar), Casa con terreno rústico (finca, casa de campo), Edificio, Local u Otros.\\n- habitaciones y banos: sólo el número (\\\"3\\\").\\n- ascensor, terraza, jardin, balcon: \\\"si\\\" o \\\"no\\\" sólo si lo dice; si no, vacío.\\n- estado_vivienda: Reformado (reformada, recién reformada), Buen estado (bien, para entrar a vivir), Origen (original, sin reformar pero habitable), A reformar (para reformar, necesita reforma).\\n- anio_reforma: el año de la reforma o cuándo fue, como lo diga (\\\"2019\\\", \\\"hace 5 años\\\").\\n- motivo_categoria: Herencia, Cambio de vivienda (vende para comprar otra o para mudarse), Vivienda que no uso (segunda residencia, alquilada que ya no quiere), Divorcio, Deuda u Otros. motivo_venta: el motivo en una frase corta con sus palabras.\\n- objetivo_precio: sólo si dice una cifra concreta que quiere conseguir, en euros y sin puntos (\\\"230000\\\"). Nunca una cifra de reforma u otra cosa.\\n- plazo_venta: para cuándo quiere tenerla vendida, en pocas palabras (\\\"cuanto antes\\\", \\\"unos meses\\\", \\\"antes del verano\\\").\" },\n  { role: 'user', content: e.texto } ],\n  response_format: { type: 'json_schema', json_schema: { name: 'ficha_vivienda', strict: true, schema: {\"type\": \"object\", \"additionalProperties\": false, \"properties\": {\"direccion\": {\"type\": \"string\"}, \"ciudad\": {\"type\": \"string\"}, \"provincia\": {\"type\": \"string\"}, \"tipo_propiedad\": {\"type\": \"string\", \"enum\": [\"Piso\", \"Casa adosada\", \"Chalet\", \"Casa con terreno rústico\", \"Edificio\", \"Local\", \"Otros\", \"\"]}, \"habitaciones\": {\"type\": \"string\"}, \"banos\": {\"type\": \"string\"}, \"ascensor\": {\"type\": \"string\", \"enum\": [\"si\", \"no\", \"\"]}, \"terraza\": {\"type\": \"string\", \"enum\": [\"si\", \"no\", \"\"]}, \"jardin\": {\"type\": \"string\", \"enum\": [\"si\", \"no\", \"\"]}, \"balcon\": {\"type\": \"string\", \"enum\": [\"si\", \"no\", \"\"]}, \"estado_vivienda\": {\"type\": \"string\", \"enum\": [\"Reformado\", \"Buen estado\", \"Origen\", \"A reformar\", \"\"]}, \"anio_reforma\": {\"type\": \"string\"}, \"motivo_categoria\": {\"type\": \"string\", \"enum\": [\"Herencia\", \"Cambio de vivienda\", \"Vivienda que no uso\", \"Divorcio\", \"Deuda\", \"Otros\", \"\"]}, \"motivo_venta\": {\"type\": \"string\"}, \"objetivo_precio\": {\"type\": \"string\"}, \"plazo_venta\": {\"type\": \"string\"}}, \"required\": [\"direccion\", \"ciudad\", \"provincia\", \"tipo_propiedad\", \"habitaciones\", \"banos\", \"ascensor\", \"terraza\", \"jardin\", \"balcon\", \"estado_vivienda\", \"anio_reforma\", \"motivo_categoria\", \"motivo_venta\", \"objetivo_precio\", \"plazo_venta\"]} } } } } }];\n"
+      }
+    },
+    {
+      "id": "1dcb699d-6887-4adc-a145-aa7282df5615",
+      "name": "Extraer ficha",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput",
+      "position": [
+        1100,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "options": {
+          "timeout": 90000
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.peticion) }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi"
+      },
+      "credentials": {
+        "openAiApi": {
+          "id": "CH0GesHcZ0W7LZRi",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "id": "517e2632-0bf8-4ccf-88ac-90c9ca642b21",
+      "name": "Campos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// De lo extraído a los campos del CRM (sólo lo que tiene valor; «Etapa CRM» decide qué se escribe)\nconst e = $('Conversación').first().json;\nlet f = {};\ntry { f = JSON.parse((((($input.first().json.choices || [])[0] || {}).message || {}).content) || '{}'); } catch (x) { f = {}; }\nconst limpio = v => String(v ?? '').replace(/\\s+/g, ' ').trim();\nconst campos = {};\nfor (const k of ['direccion', 'ciudad', 'provincia', 'tipo_propiedad', 'estado_vivienda', 'anio_reforma', 'motivo_categoria', 'motivo_venta', 'plazo_venta'])\n  if (limpio(f[k])) campos[k] = limpio(f[k]).slice(0, 200);\nfor (const k of ['habitaciones', 'banos']) { const n = limpio(f[k]).match(/\\d+/); if (n) campos[k] = n[0]; }\nfor (const k of ['ascensor', 'terraza', 'jardin', 'balcon']) if (/^(si|no)$/i.test(limpio(f[k]))) campos[k] = /^si$/i.test(limpio(f[k]));\nconst precio = limpio(f.objetivo_precio).replace(/[^\\d]/g, '');\nif (precio && Number(precio) >= 10000) campos.objetivo_precio = precio;\nreturn [{ json: { telefono: e.telefono, campos: JSON.stringify(campos), n: Object.keys(campos).length, simular: e.prueba ? 'si' : 'no' } }];\n"
+      }
+    },
+    {
+      "id": "ea24b666-edaa-4591-9b8a-9ff721f020ef",
+      "name": "¿Hay datos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1875f53e-706c-494a-9da0-9efd715962bb",
+              "leftValue": "={{ $json.n > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "51e828d2-3e0c-46a6-b0ae-7fa51293d87f",
+      "name": "Ficha al CRM",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1760,
+        300
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mBvQf7QNwyk8hrfO",
+          "mode": "list",
+          "cachedResultName": "PROPIETARIOS · Etapa CRM"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telefono": "={{ $json.telefono }}",
+            "campos": "={{ $json.campos }}",
+            "simular": "={{ $json.simular }}",
+            "origen": "ficha"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telefono",
+              "displayName": "telefono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "campos",
+              "displayName": "campos",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "simular",
+              "displayName": "simular",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "origen",
+              "displayName": "origen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Del agente": {
+      "main": [
+        [
+          {
+            "node": "¿Seguir?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Seguir?": {
+      "main": [
+        [
+          {
+            "node": "Ha contestado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ha contestado": {
+      "main": [
+        [
+          {
+            "node": "Memoria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria": {
+      "main": [
+        [
+          {
+            "node": "Conversación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversación": {
+      "main": [
+        [
+          {
+            "node": "Petición",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Petición": {
+      "main": [
+        [
+          {
+            "node": "Extraer ficha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer ficha": {
+      "main": [
+        [
+          {
+            "node": "Campos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Campos": {
+      "main": [
+        [
+          {
+            "node": "¿Hay datos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hay datos?": {
+      "main": [
+        [
+          {
+            "node": "Ficha al CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all",
+    "timezone": "Europe/Madrid",
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "id": "Z7Tq8L5OajYLbC0u"
+}

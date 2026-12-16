@@ -1,0 +1,452 @@
+{
+  "name": "PROPIETARIOS · Aviso",
+  "nodes": [
+    {
+      "id": "8be4c5b0-8cf2-45a1-9dba-257f4c4d1eb8",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "motivo"
+            },
+            {
+              "name": "zona"
+            },
+            {
+              "name": "notas"
+            },
+            {
+              "name": "nombre"
+            },
+            {
+              "name": "telefono"
+            },
+            {
+              "name": "id_conver"
+            },
+            {
+              "name": "prueba"
+            },
+            {
+              "name": "fecha_hora_pedida"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "60a9a10a-b7ed-4c7d-9aaf-bf451e429e7e",
+      "name": "Preparar aviso",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Aviso a José Luis por WhatsApp (plantilla de UTILIDAD aviso_interno, por la línea 1). En pruebas, a la conversación de Jaime\nconst e = $('When Executed by Another Workflow').first().json;\nconst prueba = e.prueba === true || e.prueba === 'true';\nconst DEST = prueba ? { conv: 45, nombre: 'Jaime' } : { conv: 1673, nombre: 'José Luis' };\nconst linea = s => String(s ?? '').replace(/[\\r\\n\\t]+/g, ' · ').replace(/\\s{2,}/g, ' ').trim();\nconst valor = s => { const v = linea(s); return v && v !== '-' ? v : ''; };\nconst enlace = valor(e.id_conver) && `Conversación: https://vivalta-panel.serversvisionarius.com/app/accounts/3/conversations/${valor(e.id_conver)}`;\n// Hora que pide el propietario fuera del horario de llamadas: INMA le ha dicho que lo consulta con José Luis.\n// Si le interesa, José Luis le contesta él directamente en la conversación\nconst pedida = DateTime.fromISO(String(e.fecha_hora_pedida || '').trim().slice(0, 16), { zone: 'Europe/Madrid' });\nconst pide = pedida.isValid\n  ? `Pide que le llames el ${pedida.setLocale('es').toFormat(\"cccc d 'de' LLLL 'a las' HH:mm\")}, fuera de tu horario. Le he dicho que lo consulto contigo: si te interesa, contéstale tú en la conversación`\n  : '';\nconst MAX = 780;\nlet notas = valor(e.notas);\nconst montar = () => [\n  `${prueba ? 'PRUEBA. ' : ''}Propietario: ${valor(e.motivo) || 'necesita que le atiendas'}`,\n  pide,\n  valor(e.zona) && `Zona: ${valor(e.zona)}`,\n  notas && `Lo que ha contado: ${notas}`,\n  enlace,\n].filter(Boolean).join('. ');\nlet motivo = montar();\nif (motivo.length > MAX && notas) { notas = notas.slice(0, Math.max(0, notas.length - (motivo.length - MAX) - 3)).trim() + '...'; motivo = montar(); }\nmotivo = motivo.slice(0, MAX);\nconst p = { '1': DEST.nombre, '2': `${valor(e.nombre) || 'Propietario'} (${valor(e.telefono) || 'sin teléfono'})`.slice(0, 80), '3': motivo };\nreturn [{ json: { conv: DEST.conv, cuerpo: {\n  content: `Hola *${p['1']}*, una conversación atendida por INMA necesita tu revisión.\\nContacto: *${p['2']}*\\nMotivo: ${p['3']}\\nRevisa la conversación en el panel de Vivalta.`,\n  message_type: 'outgoing', private: false,\n  template_params: { name: 'aviso_interno', category: 'UTILITY', language: 'es', processed_params: p },\n} } }];\n"
+      }
+    },
+    {
+      "id": "f736bef3-bcd3-4e8e-b0d6-20c269e6c9d2",
+      "name": "WhatsApp a José Luis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $json.conv }}/messages",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api_access_token",
+              "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cuerpo) }}"
+      }
+    },
+    {
+      "id": "227badcc-e8de-409c-b9b2-03586695b854",
+      "name": "Respuesta a la IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Para la IA el aviso está hecho aunque no haya salido por WhatsApp (va al CRM o ya se había mandado)\nconst r = $('Registro').first().json;\nconst c = $('Clasificar').first().json;\nconst ok = r.enviado || !c.whatsapp || r.dup;\nreturn [{ json: { resultado: ok ? 'aviso_enviado' : 'aviso_no_enviado',\n  nota: 'Ya está hecho: NO vuelvas a ejecutar Aviso por lo mismo; responde al propietario.' } }];\n"
+      }
+    },
+    {
+      "id": "cbb5ab14-013d-4dbd-bb08-40618aee3d91",
+      "name": "Clasificar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Menos avisos a José Luis (16/12/2026):\n//  - «añade a la ficha» y «no le interesa» van sólo al CRM (nota y descarte), sin WhatsApp\n//  - la ficha del propietario, una vez por conversación cada 24 h; el resto de motivos, una vez cada 2 h\n// Lo que no sale por WhatsApp queda igualmente apuntado en el CRM.\nconst e = $('When Executed by Another Workflow').first().json;\nconst motivo = String(e.motivo || '').trim();\nconst TIPOS = [\n  ['anade', /^a[ñn]ade a la ficha/i], ['ficha', /^ficha del propietario/i], ['no_interesa', /^no le interesa/i],\n  ['inmobiliaria', /^es (una )?inmobiliaria|^es un agente/i], ['whatsapp', /^prefiere hablar por whatsapp/i],\n  ['fuera_horario', /^pide una llamada fuera de horario/i], ['no_agendada', /^no se ha podido agendar/i],\n  ['pide_hablar', /^pide hablar/i],\n];\nconst tipo = (TIPOS.find(([, re]) => re.test(motivo)) || ['otro'])[0];\nconst clave = tipo === 'otro' ? 'otro:' + motivo.toLowerCase().replace(/[^a-z0-9áéíóúñü ]/g, '').slice(0, 40) : tipo;\nconst conv = Number(String(e.id_conver || '').trim()) || 0;\nconst whatsapp = !['anade', 'no_interesa'].includes(tipo);\nconst horas = tipo === 'ficha' ? 24 : 2;\nconst sql = conv && whatsapp\n  ? `SELECT count(*)::int AS recientes FROM inma_avisos WHERE conv = ${conv} AND tipo = '${clave.replace(/'/g, \"''\")}' AND enviado AND ts > now() - interval '${horas} hours'`\n  : 'SELECT 0 AS recientes';\nreturn [{ json: { tipo, clave, conv, whatsapp, sql } }];\n"
+      }
+    },
+    {
+      "id": "37644dab-97e2-4a35-b328-f45ac04ea28d",
+      "name": "Avisos recientes",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "c622996c-efdb-4c3a-b4c3-736557e723a2",
+      "name": "¿Mandar WhatsApp?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "758253fb-a3f4-4dd1-965f-97513e095054",
+              "leftValue": "={{ $('Clasificar').first().json.whatsapp === true && Number(($('Avisos recientes').first().json || {}).recientes || 0) === 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "95f2b1ac-b8b1-4239-8081-ae1c2947e1a0",
+      "name": "Registro",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Se apunta el aviso (para no repetirlo) y si ha salido por WhatsApp\nconst c = $('Clasificar').first().json;\nconst e = $('When Executed by Another Workflow').first().json;\nlet id = null;\ntry { id = ($('WhatsApp a José Luis').first().json || {}).id || null; } catch (_) {}\nconst dup = c.whatsapp && Number(($('Avisos recientes').first().json || {}).recientes || 0) > 0;\nconst q = s => \"'\" + String(s ?? '').replace(/'/g, \"''\").slice(0, 900) + \"'\";\nreturn [{ json: { enviado: !!id, dup,\n  sql: `INSERT INTO inma_avisos (conv, telefono, tipo, motivo, enviado) VALUES (${c.conv || 'NULL'}, ${q(String(e.telefono || '').replace(/\\s/g, ''))}, ${q(c.clave)}, ${q(e.motivo)}, ${!!id}) RETURNING id` } }];\n"
+      }
+    },
+    {
+      "id": "32e1d726-321a-4daa-b04a-8b2c13651007",
+      "name": "Apuntar aviso",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        1540,
+        300
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "1eb5d35d-dc2d-4c27-b4e2-7648cb45a61e",
+      "name": "Datos para el CRM",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Lo que el aviso deja en el CRM (en pruebas, sólo se simula)\nconst e = $('When Executed by Another Workflow').first().json;\nconst c = $('Clasificar').first().json;\nconst r = $('Registro').first().json;\nconst prueba = e.prueba === true || e.prueba === 'true';\nconst linea = s => String(s ?? '').replace(/[\\r\\n\\t]+/g, ' · ').replace(/\\s{2,}/g, ' ').trim();\nconst valor = s => { const v = linea(s); return v && v !== '-' ? v : ''; };\nconst motivo = valor(e.motivo);\nconst detalle = motivo.includes(':') ? motivo.replace(/^[^:]*:\\s*/, '') : '';\nconst hoy = DateTime.now().setZone('Europe/Madrid').toISODate();\nconst pedida = DateTime.fromISO(String(e.fecha_hora_pedida || '').trim().slice(0, 16), { zone: 'Europe/Madrid' });\nconst cuando = pedida.isValid ? ` (pide el ${pedida.setLocale('es').toFormat(\"cccc d 'de' LLLL 'a las' HH:mm\")})` : '';\nconst extra = [valor(e.zona) && `Zona: ${valor(e.zona)}`, valor(e.notas) && `Lo que ha contado: ${valor(e.notas)}`].filter(Boolean).join('. ');\nlet etapa = '', campos = {};\nswitch (c.tipo) {\n  case 'no_interesa':\n    etapa = 'Descartado';\n    campos = { cualificacion: 'Nos descarta', motivo_descarte: detalle || motivo, anadir_nota: `INMA: ${motivo}` };\n    break;\n  case 'inmobiliaria':\n    etapa = 'Descartado';\n    campos = { cualificacion: 'Descartado', motivo_descarte: `Es una inmobiliaria o un agente${detalle ? ': ' + detalle : ''}`, anadir_nota: `INMA: ${motivo}` };\n    break;\n  case 'whatsapp': case 'fuera_horario': case 'no_agendada': case 'pide_hablar':\n    etapa = 'SEG- (templado)';\n    campos = { proximo_seguimiento: hoy, anadir_nota: `INMA: ${motivo}${cuando}${extra ? '. ' + extra : ''}` };\n    break;\n  case 'ficha':\n    campos = { anadir_nota: `INMA · ficha para la llamada: ${extra || motivo}` };\n    break;\n  case 'anade':\n    campos = { anadir_nota: `INMA · añade a la ficha: ${[detalle, valor(e.notas)].filter((x, i, a) => x && !a.slice(0, i).some(y => y && y.toLowerCase().includes(x.toLowerCase()))).join('. ') || motivo}` };\n    break;\n  default:\n    campos = { anadir_nota: `INMA: ${motivo}${extra ? '. ' + extra : ''}` };\n}\nif (r.dup) delete campos.anadir_nota;   // repetido: la nota ya está\nreturn [{ json: { crm: { telefono: String(e.telefono || '').replace(/\\s/g, ''), etapa, nota: motivo, forzar: 'no',\n  campos: JSON.stringify(campos), simular: prueba ? 'si' : 'no', origen: 'aviso:' + c.tipo } } }];\n"
+      }
+    },
+    {
+      "id": "52a55fa9-b64b-4266-9ecc-67d3710afa81",
+      "name": "Al CRM",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        1980,
+        300
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mBvQf7QNwyk8hrfO",
+          "mode": "list",
+          "cachedResultName": "PROPIETARIOS · Etapa CRM"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telefono": "={{ $('Datos para el CRM').first().json.crm.telefono }}",
+            "etapa": "={{ $('Datos para el CRM').first().json.crm.etapa }}",
+            "forzar": "={{ $('Datos para el CRM').first().json.crm.forzar }}",
+            "nota": "={{ $('Datos para el CRM').first().json.crm.nota }}",
+            "campos": "={{ $('Datos para el CRM').first().json.crm.campos }}",
+            "simular": "={{ $('Datos para el CRM').first().json.crm.simular }}",
+            "origen": "={{ $('Datos para el CRM').first().json.crm.origen }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telefono",
+              "displayName": "telefono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "etapa",
+              "displayName": "etapa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "forzar",
+              "displayName": "forzar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nota",
+              "displayName": "nota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "campos",
+              "displayName": "campos",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "simular",
+              "displayName": "simular",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "origen",
+              "displayName": "origen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Clasificar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar": {
+      "main": [
+        [
+          {
+            "node": "Avisos recientes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisos recientes": {
+      "main": [
+        [
+          {
+            "node": "Preparar aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar aviso": {
+      "main": [
+        [
+          {
+            "node": "¿Mandar WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Mandar WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "WhatsApp a José Luis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp a José Luis": {
+      "main": [
+        [
+          {
+            "node": "Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registro": {
+      "main": [
+        [
+          {
+            "node": "Apuntar aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apuntar aviso": {
+      "main": [
+        [
+          {
+            "node": "Datos para el CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datos para el CRM": {
+      "main": [
+        [
+          {
+            "node": "Al CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Al CRM": {
+      "main": [
+        [
+          {
+            "node": "Respuesta a la IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "timezone": "Europe/Madrid",
+    "availableInMCP": false
+  },
+  "id": "97aZLpCbrnTa4MZI"
+}

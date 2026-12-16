@@ -1,3 +1,4 @@
+// PROPIETARIOS · Agente (7fdXD6AXrgqejJ1p) · nodo «Pendientes» (copia del 16/12/2026)
 // Con el turno de la conversación: todo lo que ha escrito el propietario y nadie ha contestado todavía
 // (después del último mensaje que leyó la ejecución anterior, guardado en inma_leidos). Si no hay nada, no se contesta.
 const e = $('Entrada').first().json;
