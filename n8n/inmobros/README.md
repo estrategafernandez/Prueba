@@ -291,6 +291,34 @@ Inmovilla. Si cambiara el formato de las fichas de la web, hay que ajustar `urlW
 
 Probado en el simulador: pidiendo fotos o «el anuncio» del BRO00381, la IA da el enlace
 de la web. Con otra referencia (BRO00360), lo saca con `consultar_inmueble`.
+
+### 3.7 Sin prospectos de Inmovilla (18-12-2026)
+
+`ACTUALIZAR_INMUEBLES` (de Inmobros, sin tocar) copia en `cache_inmuebles` **todas** las
+fichas de Inmovilla, también los **prospectos**: inmuebles que todavía no están captados
+(`soyprospecto = 1`, referencias `PR000xx`). El 18-12 eran 74 de 428, y **37 de los 66
+que figuraban como disponibles**. La IA los estaba ofreciendo: en la llamada del 17-12
+ofreció la PR00221 (casa en Torrejón del Rey, sin precio), y en la de David del 16-12, la
+PR00283.
+
+Ahora ningún asistente usa un prospecto. La condición está en un solo sitio,
+`CAPTADO_SQL` de `ficha_inmueble.py`: `coalesce(ci.datos->>'soyprospecto','0') <> '1'`.
+Se aplica en:
+
+| Dónde | Efecto |
+|---|---|
+| `consultar_inmueble` (WhatsApp) | Una referencia de prospecto da «No encuentro ese inmueble en la cartera» |
+| `buscar_inmuebles` (WhatsApp) y `Busqueda_caracteristicas` (teléfono) | Solo buscan entre los captados: hoy 29 disponibles (27 BRO y 2 DAV) |
+| `Busqueda_referencia` (teléfono) | Un prospecto da «no localizado» |
+| Fichas del contexto de AsistenteWhatsapp | No carga la ficha de un prospecto |
+| Captación (`Inmueble`) | Si un lead llegara por un prospecto, la bienvenida sale sin sus datos: solo la referencia |
+
+`Aviso_Interno` sigue leyendo el comercial (`keyagente`) de cualquier ficha: es para
+avisar al equipo, no información para el cliente.
+
+Probado: PR00221, PR00283 y el ID 23185788 ya no se encuentran. BRO00381 sigue
+saliendo con su ficha y el enlace a la web. La búsqueda «compra, casa, Torrejón del Rey,
+hasta 34.000 €» ya no ofrece nada.
 ## 4. Configuración de Chatwoot (ya creada)
 
 **Etiquetas**
@@ -437,7 +465,7 @@ Plantillas de mensajes, o la bandeja de WhatsApp en Chatwoot cuando las sincroni
 | Captación con lead simulado (`LEAD_PRUEBA`) | Circuito completo OK: inmueble y comercial de Inmovilla, contacto y conversación, etiquetas, ficha, nota y alta del comercial. La bienvenida de **marketing** la bloqueó Meta (error **131049**, ver §9) |
 | Aviso interno (`aviso_intervencion`) | Enviado y aceptado por Meta al teléfono de pruebas, con el botón que abre la conversación |
 | Asistente de WhatsApp | Con la credencial «OpenAI Inmobros» responde bien a un mensaje simulado: usa la ficha real, se presenta como IA y pregunta. No se entregó porque la ventana de 24 h estaba cerrada (correcto) |
-| Asistente telefónico (n8n) | Llamada simulada con eventos de Retell: contexto del cliente, consulta de inmueble, ficha, aviso al equipo y nota de fin de llamada con transcripción y audio adjunto |
+| Asistente telefónico (n8n) | Llamada simulada con eventos de Retell: contexto del cliente, consulta de inmueble, ficha, aviso al equipo y nota de fin de llamada con resumen y audio adjunto |
 | Herramientas de voz (9-12) | `Busqueda_referencia` con «BRO00360», «360» y «PR 210»; `Busqueda_caracteristicas` con búsquedas reales de compra y alquiler (relaja filtros si no hay nada); `Aviso_comercial` de punta a punta: aviso por WhatsApp al teléfono de pruebas, nota en Chatwoot y comercial asignado según el `keyagente` del inmueble |
 | Conversaciones de voz (9-12) | Simuladas por texto en el *playground* de Retell, con las herramientas reales y el aviso simulado: compra por referencia, alquiler por características, captación e inquilino con una avería urgente. Las cuatro hacen una pregunta por turno, no confirman visitas, no hacen resúmenes al cliente y siempre terminan con `Aviso_comercial` |
 
@@ -614,7 +642,7 @@ y zonas de la cartera, castellano neutro y preguntas de cualificación del contr
 Llamada → Twilio (+34 949 174 032) → Retell (agente «Inmobros», flujo conversacional)
    ├─ al descolgar  → n8n AsistenteTelefonico_Contexto     (quién llama: nombre, lead, comercial, historial)
    ├─ durante       → n8n AsistenteTelefonico_Herramientas (Busqueda_referencia, Busqueda_caracteristicas, Aviso_comercial)
-   └─ al colgar     → n8n AsistenteTelefonico_FinLlamada    (nota en Chatwoot con resumen + transcripción + audio)
+   └─ al colgar     → n8n AsistenteTelefonico_FinLlamada    (nota en Chatwoot con resumen + audio, sin transcripción)
 ```
 
 Todo queda en la **misma conversación de WhatsApp** del cliente en Chatwoot: el
@@ -692,7 +720,7 @@ El texto del cliente nunca llega al SQL: solo se insertan cifras o referencias s
 | `97Y5xR5AmixZDP46` | Conversacion_por_telefono | publicado | Subworkflow: localiza o crea el contacto y la conversación de WhatsApp de un teléfono |
 | `XIWv954lWDSUqxwS` | AsistenteTelefonico_Herramientas | publicado | `/webhook/inmobros-voz-herramientas-7e3a91c4`: las tres herramientas de arriba |
 | `VdgPSyr0kRqun5kX` | AsistenteTelefonico_Contexto | publicado | `/webhook/inmobros-voz-contexto-2b6f80d1`: webhook de llamada entrante; devuelve `saludo`, `nombre_cliente`, `telefono_cliente`, `contexto_cliente` y `fecha_hora` en 2-3 s |
-| `SXO9bS0rgseBuo8w` | AsistenteTelefonico_FinLlamada | publicado | `/webhook/inmobros-voz-fin-llamada-9d4c17a5`: evento `call_analyzed`; deja la nota, etiqueta `llamada_ia` y guarda el resumen en memoria |
+| `SXO9bS0rgseBuo8w` | AsistenteTelefonico_FinLlamada | publicado | `/webhook/inmobros-voz-fin-llamada-9d4c17a5`: evento `call_analyzed`; deja la nota privada (resumen, datos extraídos y audio; desde el 18-12 **sin la transcripción**, que está en la grabación), etiqueta `llamada_ia` y guarda el resumen en memoria |
 | `U1CmFsOEPppHczD9` | Aviso_Interno | publicado | Ahora también busca el comercial por el `keyagente` del inmueble cuando el lead no tiene uno |
 
 ### Cambiar el asistente

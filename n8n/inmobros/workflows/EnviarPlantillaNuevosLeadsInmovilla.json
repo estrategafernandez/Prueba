@@ -4,7 +4,7 @@
  "active": true,
  "nodes": [
   {
-   "id": "0aa25218-8809-4eae-ba94-8ad9362a2b13",
+   "id": "a436fc72-ee00-4b66-963e-40680fddf920",
    "name": "Cada 10 minutos",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.2,
@@ -24,7 +24,7 @@
    }
   },
   {
-   "id": "d73ed581-c3c2-4ed6-b485-191d8d1aed95",
+   "id": "c067e0f8-f453-4dea-b6a0-35dcc1b637d9",
    "name": "Prueba manual",
    "type": "n8n-nodes-base.manualTrigger",
    "typeVersion": 1,
@@ -35,7 +35,7 @@
    "parameters": {}
   },
   {
-   "id": "e5db7227-7257-4f6d-aa1d-0546c403d43d",
+   "id": "eed0c8f2-b736-417d-8046-9a994a0efe9b",
    "name": "Configuracion",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -48,7 +48,7 @@
    }
   },
   {
-   "id": "04950da1-000f-4dcd-a7ec-5a765a965257",
+   "id": "f19943bd-9d8f-4125-856b-171a152a2450",
    "name": "Leads de Inmovilla",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -109,7 +109,7 @@
    }
   },
   {
-   "id": "d3ce29cd-7cf1-4ed1-8e00-8dcd18bc710b",
+   "id": "038e37ce-41da-41f6-a415-d0615201902e",
    "name": "Ya procesados",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -130,7 +130,7 @@
    }
   },
   {
-   "id": "4443eae8-ad2f-464f-b3fa-9484c0c52834",
+   "id": "b48fad2d-7c8f-4b39-8424-e327a6bc0c93",
    "name": "Leads nuevos",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -143,7 +143,7 @@
    }
   },
   {
-   "id": "4e03e0fd-6e2c-47fe-bdff-296f475cf473",
+   "id": "e4e432be-c10c-4f2b-b76e-9aa85cc26c2f",
    "name": "Por cada lead",
    "type": "n8n-nodes-base.splitInBatches",
    "typeVersion": 3,
@@ -156,7 +156,7 @@
    }
   },
   {
-   "id": "7971b959-595c-4d2d-84e8-7fde40f6f465",
+   "id": "8ba3d29a-af37-4896-84fb-b56b4263e634",
    "name": "Fin",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,
@@ -167,7 +167,7 @@
    "parameters": {}
   },
   {
-   "id": "9fd92727-7cc0-4269-8a28-e1444e8a41f6",
+   "id": "56be8743-7cc5-4403-bd27-57518008bb31",
    "name": "Inmueble",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -179,7 +179,7 @@
    ],
    "parameters": {
     "operation": "executeQuery",
-    "query": "=SELECT ci.cod_ofer, ci.ref, ci.tipo_operacion, ci.nodisponible, ci.datos, cc.ciudad, cz.zona FROM cache_inmuebles ci LEFT JOIN cache_ciudades cc ON cc.key_loca = ci.key_loca LEFT JOIN cache_zonas cz ON cz.key_zona = ci.key_zona WHERE ci.cod_ofer = {{ Number($json.id_inmueble) || 0 }} OR upper(ci.ref) = '{{ String($json.ref).replace(/[^A-Z0-9-]/g, '') }}' ORDER BY (ci.cod_ofer = {{ Number($json.id_inmueble) || 0 }}) DESC LIMIT 1;",
+    "query": "=SELECT ci.cod_ofer, ci.ref, ci.tipo_operacion, ci.nodisponible, ci.datos, cc.ciudad, cz.zona FROM cache_inmuebles ci LEFT JOIN cache_ciudades cc ON cc.key_loca = ci.key_loca LEFT JOIN cache_zonas cz ON cz.key_zona = ci.key_zona WHERE (ci.cod_ofer = {{ Number($json.id_inmueble) || 0 }} OR upper(ci.ref) = '{{ String($json.ref).replace(/[^A-Z0-9-]/g, '') }}') AND coalesce(ci.datos->>'soyprospecto', '0') <> '1' ORDER BY (ci.cod_ofer = {{ Number($json.id_inmueble) || 0 }}) DESC LIMIT 1;",
     "options": {}
    },
    "credentials": {
@@ -190,7 +190,7 @@
    }
   },
   {
-   "id": "e96d3fe7-1882-479d-88bd-5c61b169b839",
+   "id": "e78bd93c-bd1a-494c-a0ca-5f1808ce2570",
    "name": "Agente del inmueble",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -220,7 +220,7 @@
    }
   },
   {
-   "id": "887036ad-f69c-4ad3-8f75-118fbdad6a22",
+   "id": "be522e89-b79f-4c78-9415-816d4f1cb323",
    "name": "Comerciales",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -240,7 +240,7 @@
    }
   },
   {
-   "id": "88f2fabc-442f-4c4a-8ace-8fe387f3dffb",
+   "id": "ec586b4f-42f3-430a-b279-dd3d5c57552b",
    "name": "Preparar lead",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -253,7 +253,7 @@
    }
   },
   {
-   "id": "77d94256-d62e-4e2d-b059-022ac630f60f",
+   "id": "0171cb21-7b53-47af-8904-c851c9179dff",
    "name": "¿Comercial nuevo?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -271,7 +271,7 @@
      },
      "conditions": [
       {
-       "id": "722d2cc3-8a37-45d1-985b-e3cedfad8874",
+       "id": "f1a90a38-d98d-4b2b-b977-3cdd85b015e6",
        "leftValue": "={{ $json.alta_comercial }}",
        "rightValue": "",
        "operator": {
@@ -288,7 +288,7 @@
    }
   },
   {
-   "id": "62889bb5-3d99-4dd5-8a12-41053ff1f4ad",
+   "id": "0b467efc-123b-494f-9e9f-66ce45239811",
    "name": "Alta del comercial",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -373,7 +373,7 @@
    }
   },
   {
-   "id": "c45d10e3-56aa-4d72-ac0b-8dcf88008e22",
+   "id": "73a6562a-d896-4d0f-ac1c-ba2532ab9cf5",
    "name": "Buscar contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -410,7 +410,7 @@
    }
   },
   {
-   "id": "f8afa146-5121-4873-a04d-63a701f4e185",
+   "id": "ed473a8d-8801-4f0d-a1ae-13bf2e1e3398",
    "name": "¿Existe el contacto?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -428,7 +428,7 @@
      },
      "conditions": [
       {
-       "id": "8930f8a0-27b5-4f82-82df-2258dcd9f5c1",
+       "id": "39a51aa1-54c9-456d-8a00-dbc43ef2ec29",
        "leftValue": "={{ ($json.payload || []).some(c => String(c.phone_number || '').replace(/\\D/g, '') === $('Preparar lead').first().json.telefono) }}",
        "rightValue": "",
        "operator": {
@@ -445,7 +445,7 @@
    }
   },
   {
-   "id": "e348723a-2f3b-4f40-8e06-d99ea39ea2ac",
+   "id": "f7b1cf25-8349-4ff7-8ebb-a83ddb8deffc",
    "name": "Crear contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -477,7 +477,7 @@
    }
   },
   {
-   "id": "37c68fec-5f5a-4d70-ad40-70862ffd06de",
+   "id": "d5416370-96ed-472a-827b-2b326813a23e",
    "name": "Contacto",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -490,7 +490,7 @@
    }
   },
   {
-   "id": "b664415b-a422-4f97-bd06-34902d972a89",
+   "id": "6b5efa94-35cf-4112-9ffb-56db44b9e9a7",
    "name": "Conversaciones del contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -518,7 +518,7 @@
    }
   },
   {
-   "id": "e71904da-4254-4d7c-ba0c-92903fec8141",
+   "id": "398b65cc-4490-43aa-92ea-ff168921f016",
    "name": "Elegir conversación",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -531,7 +531,7 @@
    }
   },
   {
-   "id": "7488b8b5-b43d-4ee5-b4e2-2c2eee8f42e0",
+   "id": "32832494-b7b5-4757-87bc-8cff122903cc",
    "name": "¿Hay conversación?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -549,7 +549,7 @@
      },
      "conditions": [
       {
-       "id": "78f89bb1-eb21-48a1-a923-9c8865234532",
+       "id": "d01a39ee-efe8-4930-8783-eafce06bdc0b",
        "leftValue": "={{ $json.conversacion_id > 0 }}",
        "rightValue": "",
        "operator": {
@@ -566,7 +566,7 @@
    }
   },
   {
-   "id": "ce916b92-d191-42f0-98fa-c301f6ae99ec",
+   "id": "fc4d459f-87aa-4296-8b7d-b953c0423f99",
    "name": "Crear conversación",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -598,7 +598,7 @@
    }
   },
   {
-   "id": "8645023b-ad62-4234-951d-bdf0202e572d",
+   "id": "12acaf2d-6d3f-4187-ab4c-cbf366fdc390",
    "name": "Conversación",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -611,7 +611,7 @@
    }
   },
   {
-   "id": "7ccc22e7-7728-4324-a7c1-49a58f1062ed",
+   "id": "30449d77-7ea9-409d-bfee-5de147e369db",
    "name": "Etiquetas",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -643,7 +643,7 @@
    }
   },
   {
-   "id": "143af438-5423-4efd-a7a9-2a50bcf51d72",
+   "id": "aa51e9dd-25a1-42cd-99e0-7a1bb93f978a",
    "name": "Ficha de la conversación",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -675,7 +675,7 @@
    }
   },
   {
-   "id": "4178b57f-e062-4977-8723-4fd58af5a69b",
+   "id": "b584e9d8-8d6c-4754-8bf3-27453eb8b277",
    "name": "¿Asignar al comercial?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -693,7 +693,7 @@
      },
      "conditions": [
       {
-       "id": "6f5f7704-1853-476d-a8a4-ca9afc7692f6",
+       "id": "05e023e5-1207-47c9-b4fa-e0181aa5d5f7",
        "leftValue": "={{ $('Preparar lead').first().json.chatwoot_agent_id > 0 }}",
        "rightValue": "",
        "operator": {
@@ -710,7 +710,7 @@
    }
   },
   {
-   "id": "86298cc9-bfc1-4a66-bb79-81a158bfd390",
+   "id": "d9b0a62d-25d0-4cbc-bff9-bd4f6c86eecf",
    "name": "Asignar al comercial",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -742,7 +742,7 @@
    }
   },
   {
-   "id": "5963e632-8d20-4188-adb7-02441d536f93",
+   "id": "592eb4fd-7bdf-4aea-a959-bbe7df8fa3ce",
    "name": "Nota del lead",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -774,7 +774,7 @@
    }
   },
   {
-   "id": "5c25bba7-1da5-4ef7-9c98-3ebbc92ed640",
+   "id": "793c7a29-1532-41fc-9d2f-97fee5f49874",
    "name": "¿Se envía?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -792,7 +792,7 @@
      },
      "conditions": [
       {
-       "id": "057b8f06-1add-40a4-bb95-5efe62386ae7",
+       "id": "5b99a633-67f0-44c7-a187-152740f72cf7",
        "leftValue": "={{ $('Preparar lead').first().json.enviar }}",
        "rightValue": "",
        "operator": {
@@ -809,7 +809,7 @@
    }
   },
   {
-   "id": "37c1720b-ad40-4287-8a7f-ba0ca5766cbd",
+   "id": "826ba4e5-836f-4079-804d-975676f10406",
    "name": "¿Ventana de 24 h abierta?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -827,7 +827,7 @@
      },
      "conditions": [
       {
-       "id": "52563810-3aab-4d77-a51b-25ffbfff2562",
+       "id": "ddea4bfa-72df-416a-b1e9-81e31eaeb7bb",
        "leftValue": "={{ $('Conversación').first().json.can_reply === true }}",
        "rightValue": "",
        "operator": {
@@ -844,7 +844,7 @@
    }
   },
   {
-   "id": "2dc2ac51-1cf7-4743-bbb7-dc11c774a435",
+   "id": "8097dfad-3ba4-4d31-bdef-8826c674604e",
    "name": "Plantilla de bienvenida",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -876,7 +876,7 @@
    }
   },
   {
-   "id": "e179e11b-1358-4e20-a69b-e878d24a1a5f",
+   "id": "6e53cfa0-0910-4be7-bed8-489e45d62447",
    "name": "Mensaje libre",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -908,7 +908,7 @@
    }
   },
   {
-   "id": "522882f8-0345-4384-8652-a632f057d52b",
+   "id": "e4d8df16-6f7c-4eac-9549-14abe2bb5a1f",
    "name": "Esperar estado del envío",
    "webhookId": "0f3f6b0a-2c1d-4a77-9a39-6b7f3e9d1c20",
    "type": "n8n-nodes-base.wait",
@@ -923,7 +923,7 @@
    }
   },
   {
-   "id": "20787aa1-1058-4469-afe0-bff761706639",
+   "id": "53f6a7ad-f550-4efa-a877-9da4e8ae3a84",
    "name": "Estado del envío",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -952,7 +952,7 @@
    }
   },
   {
-   "id": "fff9c919-b73a-45d4-b658-c2e394f039c7",
+   "id": "cfee63c6-3f33-43b0-b600-9d364eb84d24",
    "name": "Resultado del envío",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -965,7 +965,7 @@
    }
   },
   {
-   "id": "7fbee6e1-6d81-4279-8a1e-543d4d36ccb3",
+   "id": "90a5d345-0bcc-4940-918f-cd0b734d2dec",
    "name": "¿Envío fallido?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -983,7 +983,7 @@
      },
      "conditions": [
       {
-       "id": "fee8ff6d-0d95-4d95-8682-37e7a12939cc",
+       "id": "6204783e-37ee-4af6-8f29-4f1479ec894c",
        "leftValue": "={{ $json.fallido }}",
        "rightValue": "",
        "operator": {
@@ -1000,7 +1000,7 @@
    }
   },
   {
-   "id": "c519ef6f-263f-4b26-8fe5-e7a03b75722f",
+   "id": "4cd53e86-f652-4044-a7a6-a7e22320f617",
    "name": "Marcar revisar teléfono",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1032,7 +1032,7 @@
    }
   },
   {
-   "id": "27b8c0e2-b308-47f4-abf7-8561a6d6bbec",
+   "id": "07985f7d-12fd-449b-a26c-1d9a86dc09d7",
    "name": "Nota a revisar",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1064,7 +1064,7 @@
    }
   },
   {
-   "id": "55080b4f-ab2e-4fe8-8814-277ecedf4d79",
+   "id": "10206e4b-28ab-4ec2-9af3-9551783826ec",
    "name": "Guardar lead",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -1237,7 +1237,7 @@
    }
   },
   {
-   "id": "f8bc58fe-c604-4cd6-bdd3-39b2e76412f7",
+   "id": "20f9ca71-cb8b-4983-8767-cad125d34341",
    "name": "¿Guardar en memoria?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -1255,7 +1255,7 @@
      },
      "conditions": [
       {
-       "id": "842abd54-ca4e-4255-8959-b46acb0bdf1e",
+       "id": "544035f2-513f-4b97-8ede-23d3f48b1e63",
        "leftValue": "={{ $('Preparar lead').first().json.enviar && (() => { try { return !$('Resultado del envío').first().json.fallido; } catch (e) { return false; } })() }}",
        "rightValue": "",
        "operator": {
@@ -1272,7 +1272,7 @@
    }
   },
   {
-   "id": "c076cd48-5a73-4487-bfac-a2ef23ddb9c9",
+   "id": "842cd812-3fcc-4a49-bd05-17d34f77a196",
    "name": "Guardar en memoria",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -1332,7 +1332,7 @@
    }
   },
   {
-   "id": "31a87e4d-ee49-4b0a-9d4a-6f22a1ceb09e",
+   "id": "b0d90ebe-328f-43f6-94b6-80766802fe81",
    "name": "Siguiente lead",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,

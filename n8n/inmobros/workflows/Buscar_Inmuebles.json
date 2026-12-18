@@ -4,7 +4,7 @@
  "active": true,
  "nodes": [
   {
-   "id": "30957ece-b841-4e69-95a2-4904348bd0de",
+   "id": "bc2f690a-31a5-4bd7-b6d4-b412ac2d8b5d",
    "name": "Start",
    "type": "n8n-nodes-base.executeWorkflowTrigger",
    "typeVersion": 1.1,
@@ -47,7 +47,7 @@
    }
   },
   {
-   "id": "214deb09-ddf2-41e6-941a-419eb2ee6716",
+   "id": "09959aab-70ea-4a1b-9d5a-0d0f249c508f",
    "name": "Leer petición",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -60,7 +60,7 @@
    }
   },
   {
-   "id": "dea147fe-a954-4706-b2d5-33a709698a12",
+   "id": "f96a76d9-05ab-4335-b89c-7f1091316a66",
    "name": "Cartera disponible",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -71,7 +71,7 @@
    ],
    "parameters": {
     "operation": "executeQuery",
-    "query": "SELECT ci.cod_ofer, ci.ref, ci.tipo_operacion, ci.activo, ci.nodisponible, ci.precio, ci.precioalq, ci.habdobles, ci.banyos, ci.m_cons, ci.terraza, ci.parking, ci.key_loca, cz.zona, ci.datos FROM cache_inmuebles ci LEFT JOIN cache_zonas cz ON cz.key_zona = ci.key_zona WHERE ci.activo AND NOT ci.nodisponible;",
+    "query": "SELECT ci.cod_ofer, ci.ref, ci.tipo_operacion, ci.activo, ci.nodisponible, ci.precio, ci.precioalq, ci.habdobles, ci.banyos, ci.m_cons, ci.terraza, ci.parking, ci.key_loca, cz.zona, ci.datos FROM cache_inmuebles ci LEFT JOIN cache_zonas cz ON cz.key_zona = ci.key_zona WHERE ci.activo AND NOT ci.nodisponible AND coalesce(ci.datos->>'soyprospecto', '0') <> '1';",
     "options": {}
    },
    "credentials": {
@@ -82,7 +82,7 @@
    }
   },
   {
-   "id": "316651e3-32d4-4cbb-a1e0-2060b5c7aa7e",
+   "id": "45509674-9de8-43cc-bcc5-ce8d034f542c",
    "name": "Buscar",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,

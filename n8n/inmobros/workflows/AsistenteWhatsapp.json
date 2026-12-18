@@ -4,7 +4,7 @@
  "active": true,
  "nodes": [
   {
-   "id": "3746542a-3070-4d0c-9d8d-8417773a3dce",
+   "id": "c8cf5847-07e6-48b7-8c61-fa9a460db47a",
    "name": "Webhook",
    "webhookId": "3c9d71e2-8a4b-4c1f-b6e2-91d0a7f45e38",
    "type": "n8n-nodes-base.webhook",
@@ -20,7 +20,7 @@
    }
   },
   {
-   "id": "68d8c3ed-76b3-499e-8d0b-3a1f7e5ed335",
+   "id": "5664badf-920f-43fd-8425-0e01620d6c34",
    "name": "Equipo",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -41,7 +41,7 @@
    }
   },
   {
-   "id": "096e8af2-042f-4c8a-8167-8cca5493e8b5",
+   "id": "0948bf88-06b9-47ad-aa66-299618bf6cba",
    "name": "Filtro de entrada",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -54,7 +54,7 @@
    }
   },
   {
-   "id": "51eea3f7-41b1-402a-8adc-5361cf122f23",
+   "id": "6a9f0d8e-7aa2-4e21-a6ea-2dff0b6cc915",
    "name": "¿Primera respuesta?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -72,7 +72,7 @@
      },
      "conditions": [
       {
-       "id": "2764295e-4686-4a04-b4d5-30f8e22fb052",
+       "id": "9dada6c8-102c-4f1e-8769-537fe5bc548e",
        "leftValue": "={{ ($json.labels || []).includes('nuevo_lead') }}",
        "rightValue": "",
        "operator": {
@@ -89,7 +89,7 @@
    }
   },
   {
-   "id": "a494d86c-fde3-4252-b726-0e41c426f3fb",
+   "id": "18eb6553-ca4b-4eb1-adba-67fe805809eb",
    "name": "Marcar conversando",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -121,7 +121,7 @@
    }
   },
   {
-   "id": "1cc7f53e-fef7-4bcd-b2d7-414cceaca013",
+   "id": "05ca1cf5-ce9d-473b-9614-263ac5493251",
    "name": "Tipo de mensaje",
    "type": "n8n-nodes-base.switch",
    "typeVersion": 3.2,
@@ -189,7 +189,7 @@
    }
   },
   {
-   "id": "fa86c747-bc28-4431-b70f-16ad6b0c6064",
+   "id": "18e37c91-b47b-4af5-80fd-f92b05656d77",
    "name": "Descargar audio",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -219,7 +219,7 @@
    }
   },
   {
-   "id": "5577fd48-03eb-4448-a96b-55401473cccc",
+   "id": "f1418af3-1e7f-4740-9076-be1bf07b0e20",
    "name": "Transcribir audio",
    "type": "@n8n/n8n-nodes-langchain.openAi",
    "typeVersion": 1.7,
@@ -243,7 +243,7 @@
    }
   },
   {
-   "id": "e1e96aaf-4ac4-48e1-9e92-139978292840",
+   "id": "d697b87c-1e05-400c-8953-ebc000c34e53",
    "name": "Texto del audio",
    "type": "n8n-nodes-base.set",
    "typeVersion": 3.4,
@@ -266,7 +266,7 @@
    }
   },
   {
-   "id": "3dab2028-36a0-4b0e-bd83-e35f958b633c",
+   "id": "d07e3f62-d2dd-478d-92e5-66faa33c1979",
    "name": "Audio sin transcribir",
    "type": "n8n-nodes-base.set",
    "typeVersion": 3.4,
@@ -289,7 +289,7 @@
    }
   },
   {
-   "id": "88c965a2-b672-4a9c-bd35-0f8c4cb761fa",
+   "id": "feab1a23-af47-479d-bfa7-204de97da460",
    "name": "Texto de la imagen",
    "type": "n8n-nodes-base.set",
    "typeVersion": 3.4,
@@ -312,7 +312,7 @@
    }
   },
   {
-   "id": "34498fa8-2657-4111-918b-cf846ff220ce",
+   "id": "6a75dcbb-8710-4555-b74e-3923e1fcb257",
    "name": "Texto",
    "type": "n8n-nodes-base.set",
    "typeVersion": 3.4,
@@ -335,7 +335,7 @@
    }
   },
   {
-   "id": "5b8cb00c-5ba0-4ac9-8d67-bdb1b37818ff",
+   "id": "796afd1e-6cd1-4df7-b2c1-f0ec1e2697ad",
    "name": "Encolar mensaje",
    "type": "n8n-nodes-base.redis",
    "typeVersion": 1,
@@ -356,7 +356,7 @@
    }
   },
   {
-   "id": "9f03a078-e8a1-4eb2-9c79-a8bbdeb52117",
+   "id": "4625e9cf-eb8b-429d-aae6-de5533e6b57e",
    "name": "Esperar mensajes seguidos",
    "webhookId": "a7d2c9e4-3b18-4f6a-9e05-c1b84f7d2a63",
    "type": "n8n-nodes-base.wait",
@@ -371,7 +371,7 @@
    }
   },
   {
-   "id": "0360d268-5a4b-4dd6-bf4b-0f7fbe8e34eb",
+   "id": "b9aff68a-b79c-423e-bef8-49b57eeb8864",
    "name": "Leer cola",
    "type": "n8n-nodes-base.redis",
    "typeVersion": 1,
@@ -393,7 +393,7 @@
    }
   },
   {
-   "id": "e284414d-f7b5-45ec-a766-4863c4371a87",
+   "id": "696934a8-37a5-491b-9205-2416547ce732",
    "name": "¿Es el último mensaje?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -411,7 +411,7 @@
      },
      "conditions": [
       {
-       "id": "1c5a76da-31db-4f3a-96fc-d2a1263e1638",
+       "id": "d8e93a37-d823-4b31-8df2-962592c5a207",
        "leftValue": "={{ (() => { const c = $json.cola; const l = Array.isArray(c) ? c : (c ? [c] : []); try { return JSON.parse(l[0]).id === $('Filtro de entrada').first().json.mensaje_id; } catch (e) { return false; } })() }}",
        "rightValue": "",
        "operator": {
@@ -428,7 +428,7 @@
    }
   },
   {
-   "id": "1d45cf11-40c3-441c-b0ef-9ca1fcf6b577",
+   "id": "a7dbab45-3c5e-47a2-a32b-1b082235539d",
    "name": "Vaciar cola",
    "type": "n8n-nodes-base.redis",
    "typeVersion": 1,
@@ -448,7 +448,7 @@
    }
   },
   {
-   "id": "7326487e-6e39-4b72-a006-1a9753ea5e9f",
+   "id": "f224fd6c-da9c-4188-84f0-466143266d6d",
    "name": "Unir mensajes",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -461,7 +461,7 @@
    }
   },
   {
-   "id": "55e1d4c5-bec8-4f79-8b6c-bb3fc270d2b3",
+   "id": "8f415897-0c79-4b55-a231-1fae04d8bd61",
    "name": "Lead",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -490,7 +490,7 @@
    }
   },
   {
-   "id": "85306910-bf6d-45bb-bcaf-21c4c66f7bb7",
+   "id": "09c218ac-39a0-40cc-bdbe-5bce06c06bd4",
    "name": "Consulta de fichas",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -499,11 +499,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "\nconst ids = [...new Set($input.all().map((i) => String((i.json && i.json.IdInmueble) || '').replace(/\\D/g, '')).filter(Boolean))].slice(0, 5);\nconst filtro = ids.length ? `cod_ofer IN (${ids.join(',')})` : 'FALSE';\nreturn [{ json: { query: `SELECT ci.cod_ofer, ci.ref, ci.activo, ci.nodisponible, cz.zona, cc.ciudad, ci.datos FROM cache_inmuebles ci LEFT JOIN cache_zonas cz ON cz.key_zona = ci.key_zona LEFT JOIN cache_ciudades cc ON cc.key_loca = ci.key_loca WHERE ci.${filtro};` } }];\n"
+    "jsCode": "\nconst ids = [...new Set($input.all().map((i) => String((i.json && i.json.IdInmueble) || '').replace(/\\D/g, '')).filter(Boolean))].slice(0, 5);\nconst filtro = ids.length ? `ci.cod_ofer IN (${ids.join(',')})` : 'FALSE';\nreturn [{ json: { query: `SELECT ci.cod_ofer, ci.ref, ci.activo, ci.nodisponible, cz.zona, cc.ciudad, ci.datos FROM cache_inmuebles ci LEFT JOIN cache_zonas cz ON cz.key_zona = ci.key_zona LEFT JOIN cache_ciudades cc ON cc.key_loca = ci.key_loca WHERE ${filtro} AND coalesce(ci.datos->>'soyprospecto', '0') <> '1';` } }];\n"
    }
   },
   {
-   "id": "d083f16c-617f-4280-a05a-d727afe38f8e",
+   "id": "9848971f-f974-40bf-bb24-693ac75e1c61",
    "name": "Fichas",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -526,7 +526,7 @@
    }
   },
   {
-   "id": "9cfbf8ba-5e29-4643-88b3-58e1e7aa689a",
+   "id": "dbbf0089-27a7-47ca-83f7-638ff6dee471",
    "name": "Contexto",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -539,7 +539,7 @@
    }
   },
   {
-   "id": "f713ab97-2df3-4bab-9ebd-f95d0e0f7781",
+   "id": "f1637223-8414-404d-83b7-c495ada7c5c3",
    "name": "Agente Inmobros",
    "type": "@n8n/n8n-nodes-langchain.agent",
    "typeVersion": 1.8,
@@ -558,7 +558,7 @@
    }
   },
   {
-   "id": "c10a7d8e-a552-4fb8-86bd-1df6f77abad1",
+   "id": "07f076d7-9878-4667-a390-cfebdb2c5f65",
    "name": "Modelo OpenAI",
    "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
    "typeVersion": 1.2,
@@ -587,7 +587,7 @@
    }
   },
   {
-   "id": "1a7a0f29-d632-483d-974b-61a113b7953e",
+   "id": "1013b66e-8d73-4a48-b0c7-45927dc32dfd",
    "name": "Memoria",
    "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
    "typeVersion": 1.3,
@@ -608,7 +608,7 @@
    }
   },
   {
-   "id": "2d74d48b-f61b-4ec1-98bc-252da8a1f88e",
+   "id": "435a5856-8443-4abc-829e-3e3fc9905f0d",
    "name": "consultar_inmueble",
    "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
    "typeVersion": 2.2,
@@ -659,7 +659,7 @@
    }
   },
   {
-   "id": "ef62eb2d-1b35-41b3-9509-bc7df18c65b5",
+   "id": "d4dbbc68-bde5-49a0-91bc-389abcd96370",
    "name": "actualizar_ficha_lead",
    "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
    "typeVersion": 2.2,
@@ -732,7 +732,7 @@
    }
   },
   {
-   "id": "64fa232a-a55f-4369-9265-b9c79c54620a",
+   "id": "2cf5fd7a-9e83-4796-b3ec-3c257e7fc10b",
    "name": "aviso_equipo",
    "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
    "typeVersion": 2.2,
@@ -838,7 +838,7 @@
    }
   },
   {
-   "id": "acca231a-9224-44bc-9afe-47fba2ed4138",
+   "id": "9fc48652-7210-478a-b0fe-37c708e1fb2a",
    "name": "buscar_inmuebles",
    "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
    "typeVersion": 2.2,
@@ -966,7 +966,7 @@
    }
   },
   {
-   "id": "57ea251a-9b7f-467c-a99e-3b67904fd38c",
+   "id": "9c15b5ed-5118-436b-9411-a211aa6a7e04",
    "name": "Partes del mensaje",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -979,7 +979,7 @@
    }
   },
   {
-   "id": "78ec92c7-e9eb-48d0-9a58-37622f3436f6",
+   "id": "e614298e-042a-4e39-be6a-2656990c074a",
    "name": "Enviar a WhatsApp",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1018,7 +1018,7 @@
    }
   },
   {
-   "id": "d76a8a57-bd41-48a9-8a47-97b63b266a10",
+   "id": "1f2e2671-26e5-48f9-88ed-458dac01f104",
    "name": "¿Respuesta automática?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -1036,7 +1036,7 @@
      },
      "conditions": [
       {
-       "id": "0e30adb4-4958-4847-8718-afa2cb19d444",
+       "id": "0d537df8-e8c3-42da-93e0-5a1d327ebdee",
        "leftValue": "={{ /\\[\\s*SIN[_ ]RESPUESTA\\s*\\]/i.test(String($json.output || '')) && String($json.output || '').replace(/\\[\\s*SIN[_ ]RESPUESTA\\s*\\]/gi, '').trim() === '' && ($('Filtro de entrada').first().json.labels || []).includes('nuevo_lead') }}",
        "rightValue": "",
        "operator": {
@@ -1053,7 +1053,7 @@
    }
   },
   {
-   "id": "0971f704-73e7-4e1d-ad03-e1b892c45dca",
+   "id": "19b0bff0-f658-40d3-a15c-4673c81e2c6e",
    "name": "Dejar como nuevo lead",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1085,7 +1085,7 @@
    }
   },
   {
-   "id": "c509ab68-807d-4252-bd84-71ce3db9857c",
+   "id": "5569e74a-d506-46df-b351-b9a336eee614",
    "name": "Mensaje de respaldo",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1117,7 +1117,7 @@
    }
   },
   {
-   "id": "2f8f21b1-5fe1-4b13-888b-0a58c6d9a919",
+   "id": "bb3129e0-c6dd-4fcc-9a41-4b1f188d5312",
    "name": "Marcar intervenir",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,

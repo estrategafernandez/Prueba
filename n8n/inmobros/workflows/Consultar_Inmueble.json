@@ -4,7 +4,7 @@
  "active": true,
  "nodes": [
   {
-   "id": "d0144121-c433-4aa1-a847-90d553043ab3",
+   "id": "660faeb2-83c1-4e73-b1be-6f8cafac3940",
    "name": "Start",
    "type": "n8n-nodes-base.executeWorkflowTrigger",
    "typeVersion": 1.1,
@@ -26,7 +26,7 @@
    }
   },
   {
-   "id": "7e60338c-fb0c-4321-8562-b04ac423b8e5",
+   "id": "5637f621-9bbc-42d6-8b98-9410996ec35d",
    "name": "Consulta",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -35,11 +35,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "\n// La referencia o el código llegan del modelo: se limpian antes de meterlos en SQL.\nconst inp = $('Start').first().json;\nconst ref = String(inp.Referencia ?? '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);\nconst id = String(inp.IdInmueble ?? '').replace(/\\D/g, '').slice(0, 12);\nconst filtros = [];\nif (id) filtros.push(`ci.cod_ofer = ${id}`);\nif (ref) filtros.push(`upper(ci.ref) = '${ref}'`);\n// \"320\" o \"bro320\" también deben encontrar BRO00320\nconst num = ref.replace(/^BRO/, '').replace(/^0+/, '');\nif (/^\\d{1,6}$/.test(num)) filtros.push(`upper(ci.ref) = 'BRO' || lpad('${num}', 5, '0')`);\nconst where = filtros.length ? filtros.join(' OR ') : 'FALSE';\nreturn [{ json: { query: `SELECT ci.cod_ofer, ci.ref, ci.tipo_operacion, ci.activo, ci.nodisponible, ci.datos, cc.ciudad, cz.zona FROM cache_inmuebles ci LEFT JOIN cache_ciudades cc ON cc.key_loca = ci.key_loca LEFT JOIN cache_zonas cz ON cz.key_zona = ci.key_zona WHERE (${where}) ORDER BY ci.activo DESC LIMIT 1;`, ref, id } }];\n"
+    "jsCode": "\n// La referencia o el código llegan del modelo: se limpian antes de meterlos en SQL.\nconst inp = $('Start').first().json;\nconst ref = String(inp.Referencia ?? '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);\nconst id = String(inp.IdInmueble ?? '').replace(/\\D/g, '').slice(0, 12);\nconst filtros = [];\nif (id) filtros.push(`ci.cod_ofer = ${id}`);\nif (ref) filtros.push(`upper(ci.ref) = '${ref}'`);\n// \"320\" o \"bro320\" también deben encontrar BRO00320\nconst num = ref.replace(/^BRO/, '').replace(/^0+/, '');\nif (/^\\d{1,6}$/.test(num)) filtros.push(`upper(ci.ref) = 'BRO' || lpad('${num}', 5, '0')`);\nconst where = filtros.length ? filtros.join(' OR ') : 'FALSE';\nreturn [{ json: { query: `SELECT ci.cod_ofer, ci.ref, ci.tipo_operacion, ci.activo, ci.nodisponible, ci.datos, cc.ciudad, cz.zona FROM cache_inmuebles ci LEFT JOIN cache_ciudades cc ON cc.key_loca = ci.key_loca LEFT JOIN cache_zonas cz ON cz.key_zona = ci.key_zona WHERE (${where}) AND coalesce(ci.datos->>'soyprospecto', '0') <> '1' ORDER BY ci.activo DESC LIMIT 1;`, ref, id } }];\n"
    }
   },
   {
-   "id": "fe025933-6531-462c-b2a1-328731514045",
+   "id": "ae9bc57b-ba70-4b09-a8e2-2aef40922ee2",
    "name": "Cache",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -62,7 +62,7 @@
    }
   },
   {
-   "id": "000766e2-3970-49a9-bc6a-337287e7e15b",
+   "id": "08daea23-aa5e-40b9-9fc7-d9521e0ba5f4",
    "name": "Zonas de la localidad",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -91,7 +91,7 @@
    }
   },
   {
-   "id": "b37b948e-9eab-4991-a2e0-fb63ae58e34b",
+   "id": "7aebc518-6594-491b-acb2-e1643d027fef",
    "name": "Ficha",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
