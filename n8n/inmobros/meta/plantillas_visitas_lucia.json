@@ -1,0 +1,79 @@
+{
+ "plantillas": [
+  {
+   "name": "recordatorio_visita_lucia",
+   "language": "es",
+   "category": "UTILITY",
+   "parameter_format": "POSITIONAL",
+   "components": [
+    {
+     "type": "BODY",
+     "text": "Hola *{{1}}*, soy Lucía, la IA de Inmobros.\nTe recuerdo que hoy a las *{{2}}* tienes la visita del inmueble {{3}}.\n¿Nos confirmas tu asistencia?",
+     "example": {
+      "body_text": [
+       [
+        "Laura",
+        "17:30",
+        "BRO00381 (piso en el centro de Guadalajara)"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "FOOTER",
+     "text": "Inmobros"
+    },
+    {
+     "type": "BUTTONS",
+     "buttons": [
+      {
+       "type": "QUICK_REPLY",
+       "text": "¡Sí, confirmo!"
+      },
+      {
+       "type": "QUICK_REPLY",
+       "text": "Necesito cambiarla"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "seguimiento_visita_lucia",
+   "language": "es",
+   "category": "UTILITY",
+   "parameter_format": "POSITIONAL",
+   "components": [
+    {
+     "type": "BODY",
+     "text": "Hola *{{1}}*, soy Lucía, la IA de Inmobros.\nQueremos saber qué te pareció el inmueble {{2}} que visitaste con {{3}}.\nComéntame, *¿qué te ha parecido?*",
+     "example": {
+      "body_text": [
+       [
+        "Laura",
+        "BRO00381 (piso en el centro de Guadalajara)",
+        "David"
+       ]
+      ]
+     }
+    },
+    {
+     "type": "FOOTER",
+     "text": "Inmobros"
+    }
+   ]
+  }
+ ],
+ "respuesta": {
+  "recordatorio_visita_lucia": {
+   "id": "1823662262275792",
+   "status": "PENDING",
+   "category": "UTILITY"
+  },
+  "seguimiento_visita_lucia": {
+   "id": "2810066209437020",
+   "status": "PENDING",
+   "category": "UTILITY"
+  }
+ }
+}

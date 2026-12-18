@@ -73,6 +73,9 @@ cual:** la versión buena es la que está en n8n.
 | `qlVERR7yNPRcBtQ1` | Consultar_Inmueble | publicado* | Herramienta `consultar_inmueble` |
 | `U1CmFsOEPppHczD9` | Aviso_Interno | publicado* | Herramienta `aviso_equipo` |
 | `eMTEuwpj5FvEyrWC` | Buscar_Inmuebles | publicado* | Herramienta `buscar_inmuebles` (la misma búsqueda que usa el teléfono) |
+| `6e87ZmLuUxXlJD9R` | Recordatorio visita 3h antes | **off** (falta Google Calendar) | Recordatorio por WhatsApp 3 h antes de la visita (§3.9) |
+| `q65mLlZEnzYBty00` | Seguimiento post-visita 24h después | **off** (falta Google Calendar) | Mensaje 24 h después de la visita (§3.9) |
+| `Bgvc3QzBVZO5BLcl` | EnviarPlantillaVisita | publicado* (prueba) | Envía la plantilla de la visita por Chatwoot, deja la nota y la guarda en la memoria de la IA (§3.9) |
 | `hZnTGGeFwol4lyeA` | cambiar_etiquetas | off | Copia de DCano, apuntada ya a panel-inmobros. Ningún flujo nuevo la usa |
 | `VUg21VfNlD68RBRO` | ACTUALIZAR_INMUEBLES | on | Ya estaba activo y no se ha tocado. Mantiene `cache_inmuebles` al día desde Inmovilla |
 
@@ -377,6 +380,87 @@ la reunión Jaime dijo que los cogería de ahí («lo cojo de aquí»): falta qu
 que el medio 21 son los portales para montar la captación desde demandas, con una bienvenida
 genérica (sin inmueble).
 
+### 3.9 Recordatorios de visita desde Google Calendar (18-12-2026)
+
+Igual que los **Escenarios 1 y 2 de DCano**: dos workflows que miran cada 15 minutos el
+Google Calendar de cada comercial y escriben al cliente por WhatsApp.
+
+| Workflow | Cuándo | Plantilla |
+|---|---|---|
+| Recordatorio visita 3h antes | 3 h antes del **inicio** de la visita | `recordatorio_visita_lucia` (Utilidad, botones «¡Sí, confirmo!» y «Necesito cambiarla»); mientras Meta no la apruebe, `confirmacion_visita` (la de DCano, Marketing) |
+| Seguimiento post-visita 24h después | 24 h después del **final** de la visita (lo pidieron en la reunión; en DCano son 3 h) | `seguimiento_visita_lucia` (Utilidad, nombra el inmueble y al comercial); mientras tanto, `seguimiento_visita` (DCano, dice «hace unas horas») |
+
+Las dos de Lucía se pidieron a Meta el 18-12 y están **pendientes de aprobación**
+(`meta/plantillas_visitas_lucia.json`). La plantilla se elige al construir el workflow: en
+cuanto Meta las apruebe hay que volver a construirlos (`visitas.py recordatorio` y
+`visitas.py seguimiento`) para que usen las de Lucía.
+
+**Cómo funciona** (`Programador → Configuración → Agenda David / Mayte / Silvia → Unificar
+agendas → SeleccionarVisitas → Fichas → Preparar envío → EnviarPlantillaVisita`):
+- **Qué cuenta como visita**: los eventos que Inmovilla crea en el calendario del
+  comercial: título «Visita … Ref: BRO…» y en la descripción un bloque «Demanda:» con el
+  nombre y los teléfonos del cliente. Del bloque del propietario no se coge nada. Se ignoran
+  eventos cancelados, de todo el día, visitas técnicas, reuniones y los que solo tienen fijo
+  (se elige el **móvil** español, 6xx/7xx).
+- **Ventana**: la visita tiene que caer en el tramo de 15 minutos que toca (3 h por delante o
+  24 h por detrás). Con un registro interno (static data, como DCano) **nunca se manda dos
+  veces** el mismo mensaje.
+- **Horario**: solo se envía de **9:00 a 21:00** (hora de Madrid). Un recordatorio que
+  tocaría de noche (visita a las 9 o 10 de la mañana) **se aparca** y sale a las 9:00 si la
+  visita aún no ha empezado. El post-visita aparcado sale a las 9:00 del día siguiente.
+- **Fichas**: con la referencia se busca en `cache_inmuebles` (solo captados) el tipo y la
+  zona, para la plantilla: «BRO00381 (piso en Centro, Guadalajara)».
+- **EnviarPlantillaVisita** (subworkflow): busca o crea el contacto y la conversación en
+  Chatwoot, envía la plantilla, deja una **nota privada** («📅 Recordatorio de visita
+  enviado (3 h antes)…» / «📝 Seguimiento post-visita enviado…»), asigna la conversación al
+  comercial de la visita si no tiene a nadie, comprueba a los 30 s que se ha entregado (si
+  falla, nota «⚠️ No se ha podido entregar…» para que llamen) y guarda el mensaje en la
+  **memoria de Lucía** con una nota interna (hora, inmueble y comercial), para que entienda
+  la respuesta. Tiene su propio `MODO_PRUEBA` (hoy **activado**: solo escribe a los
+  teléfonos de prueba).
+
+**Respuestas del cliente** (prompt de WhatsApp §11 BIS):
+- Recordatorio: confirma → «Genial… (comercial) estará allí», sin avisos. Anula o quiere
+  cambiar → aviso **intervenir** al comercial en el momento («ANULA / QUIERE CAMBIAR la visita
+  de hoy») y le pregunta días de lunes a viernes y franja para la nueva (aviso de visita).
+  Pregunta la dirección → no se da; aviso para que le llamen.
+- Seguimiento: le ha gustado → aviso **cualificado** con sus palabras (si hace una oferta,
+  «la valora el comercial con la propiedad», sin negociar). No le encaja → una pregunta
+  (qué ha fallado), aviso cualificado con el motivo y búsqueda de alternativas (nunca el
+  mismo inmueble). No pudo ir → días y franja → aviso de visita.
+
+**Para ponerlo en marcha** (lo que falta):
+1. **Conectar en n8n el Google Calendar de David, Mayte y Silvia.** En n8n de Inmobros no
+   hay ninguna credencial de Google. Cada uno, con su cuenta de Google: *Credentials → Add
+   credential → Google Calendar OAuth2 API* (hace falta un cliente OAuth de Google Cloud con
+   la API de Calendar activada y la URL de redirección de n8n). Después, en los **dos**
+   workflows, elegir su credencial en el nodo «Agenda David», «Agenda Mayte» y «Agenda
+   Silvia» (calendario `primary`; si Inmovilla escribe en otro calendario, cambiarlo ahí).
+2. **Confirmar que Inmovilla sincroniza las visitas** con el Google Calendar de cada
+   comercial y con el formato de arriba. No se ha podido ver sin acceso a sus calendarios:
+   con el primer evento real hay que revisar la primera ejecución.
+3. Publicar los dos workflows.
+4. En producción, `MODO_PRUEBA = false` en EnviarPlantillaVisita (nodo «Preparar»).
+
+**Probado** (18-12, con un workflow temporal que simula el calendario y ya borrado):
+- Selección: de 8 eventos solo sale la visita de las 15:00 a las 12:05 (la de las 15:15 aún
+  no toca); se descartan la visita técnica, la que no tiene «Demanda:», la reunión, la
+  cancelada, la de todo el día y la que solo tiene fijo. Entre fijo y móvil coge el móvil.
+- Repetición: la segunda pasada no vuelve a enviar.
+- Noche: las visitas de 9:00 y 10:00 se aparcan a las 6:05 y 7:05; a las 9:01 sale la de
+  las 10:00 y se descarta la de las 9:00 (ya ha empezado).
+- Post-visita: la visita que acabó el 17-12 a las 17:20 sale el 18-12 a las 17:20-17:35,
+  con el texto y la nota correctos.
+- **Envío real** al teléfono de Visionarius: recordatorio entregado en la conversación 12
+  de Chatwoot, con nota privada y asignada a David. A un teléfono que no es de prueba no
+  se envía («modo prueba»).
+- Respuestas en el simulador de WhatsApp: confirma, quiere cambiarla, le ha encantado (con
+  oferta), no le encaja (oscuro y cocina pequeña) y no pudo ir: todas como arriba.
+- Repetidas las pruebas de WhatsApp de la reunión con el prompt nuevo (alquiler que cumple y
+  que no, compra, «¿puedo hablar con Silvia?»): bien. En el alquiler que cumple Lucía todavía
+  decía «encajáis con los requisitos del seguro»; ahora tiene una frase fija («Con esto Mayte
+  ya puede valorar vuestro caso») y ya no lo dice.
+
 ## 4. Configuración de Chatwoot (ya creada)
 
 **Etiquetas**
@@ -657,7 +741,7 @@ reiniciar n8n la captación volvió a funcionar a las 9:40. Si vuelve a pasar: m
 
 ### Ajustes de prueba que hay que quitar antes de producción
 
-1. `MODO_PRUEBA = false` en captación (nodo Configuracion), asistente (nodo Filtro de entrada) y seguimiento (nodo Configuracion).
+1. `MODO_PRUEBA = false` en captación (nodo Configuracion), asistente (nodo Filtro de entrada), seguimiento (nodo Configuracion) y EnviarPlantillaVisita (nodo Preparar).
 2. `LEAD_PRUEBA = null` en el nodo Configuracion de la captación (hoy, los leads de alquiler del BRO00341 de David, Mayte y Silvia). Si no se quita, deja de tener efecto al desactivar el modo prueba, pero mejor quitarlo.
 3. Borrar la fila «Pruebas Visionarius» (34608563923) de `ComercialesInmobros`. Mientras exista, ese teléfono recibe todos los avisos.
 
@@ -810,7 +894,7 @@ El número usa `latest_published`, así que coge la versión nueva sin tocar nad
 | Quién | Qué |
 |---|---|
 | Inmobros | Decidir las **etiquetas por fases** propuestas en la reunión; confirmar que las **demandas de medio 21** de Inmovilla son los portales (§3.8) para captar desde ahí; quién recibe todos los avisos en producción; preguntas de **locales y terrenos** (siguen las de por defecto); **desviar el fijo** de la oficina al +34 949 174 032 y probar a fondo |
-| Visionarius (Jaime) | **Recordatorio de visita 3 h antes y mensaje 24 h después** por WhatsApp, leyendo el Google Calendar de cada comercial (como los Escenarios 1 y 2 de DCano): hace falta conectar en n8n el Google Calendar de David, Mayte y Silvia y dos plantillas de Utilidad en Meta; **llamadas salientes desde el panel** con el número de la IA, grabadas |
+| Visionarius (Jaime) | **Recordatorios de visita** (§3.9): montados y probados; falta conectar en n8n el **Google Calendar de David, Mayte y Silvia**, comprobar con una visita real que Inmovilla la escribe en su calendario, y volver a construirlos cuando Meta apruebe las plantillas de Lucía. **Llamadas salientes desde el panel** con el número de la IA (+34 949 174 032), grabadas y guardadas en la conversación |
 | Inmobros (teléfono) | Vigilar el saldo de Retell (se agotó el 9-12-2026 y se recargó ese día: sin saldo no atiende); **dirección y horario de la oficina** para el asistente telefónico (hoy dice que se lo confirma un compañero); hacer una **llamada real de prueba** (§8) |
 | Visionarius | Usuarios de Chatwoot para los comerciales |
 | Más adelante | Avisos por email (no hay credencial SMTP/Gmail en n8n; hoy los avisos van por WhatsApp y nota en el panel) |

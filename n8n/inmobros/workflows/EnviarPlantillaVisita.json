@@ -1,0 +1,962 @@
+{
+ "id": "Bgvc3QzBVZO5BLcl",
+ "name": "EnviarPlantillaVisita",
+ "active": true,
+ "nodes": [
+  {
+   "id": "0e397008-a80d-46ea-8d85-970de990129c",
+   "name": "Start",
+   "type": "n8n-nodes-base.executeWorkflowTrigger",
+   "typeVersion": 1.1,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "workflowInputs": {
+     "values": [
+      {
+       "name": "telefono"
+      },
+      {
+       "name": "nombre_completo"
+      },
+      {
+       "name": "plantilla"
+      },
+      {
+       "name": "categoria"
+      },
+      {
+       "name": "params"
+      },
+      {
+       "name": "texto"
+      },
+      {
+       "name": "nota"
+      },
+      {
+       "name": "memoria"
+      },
+      {
+       "name": "comercial_chatwoot_id"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "d2cb7c24-92bb-4fd3-afdb-85fb3481e2e6",
+   "name": "Preparar",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    240,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\n// ================== AJUSTES ==================\n// MODO PRUEBA: solo se escribe a estos teléfonos (con prefijo, sin +). Producción: false.\nconst MODO_PRUEBA = true;\nconst TELEFONOS_PRUEBA = ['34608563923', '34623533072', '34604806226', '34676735023'];  // Visionarius, David, Mayte y Silvia\n// =============================================\nconst i = $('Start').first().json;\nlet t = String(i.telefono || '').replace(/[^\\d+]/g, '');\nif (t.startsWith('+')) t = t.slice(1); else if (t.startsWith('00')) t = t.slice(2);\nelse if (/^[6789]\\d{8}$/.test(t)) t = '34' + t;\nif (t.length < 10) return [{ json: { enviar: false, motivo: 'teléfono no válido: ' + i.telefono } }];\nif (MODO_PRUEBA && !TELEFONOS_PRUEBA.includes(t)) return [{ json: { enviar: false, motivo: 'modo prueba: no es un teléfono de prueba' } }];\nlet params = [];\ntry { params = JSON.parse(i.params || '[]'); } catch (e) {}\nreturn [{ json: { enviar: true, telefono: t, nombre_completo: i.nombre_completo || 'Cliente', plantilla: i.plantilla, categoria: i.categoria,\n  params, texto: i.texto, nota: i.nota, memoria: i.memoria || i.texto, comercial_chatwoot_id: Number(i.comercial_chatwoot_id) || 0 } }];\n"
+   }
+  },
+  {
+   "id": "cc850c32-93e7-4ab7-918b-1f0bc1aa25ae",
+   "name": "¿Se envía?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    480,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "2ba11c0b-76ca-47a6-92da-87d518ee5b26",
+       "leftValue": "={{ $json.enviar }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "cbfff79f-cc8e-4043-b265-29c3b326e575",
+   "name": "Buscar contacto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "position": [
+    720,
+    0
+   ],
+   "parameters": {
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/contacts/search",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendQuery": true,
+    "queryParameters": {
+     "parameters": [
+      {
+       "name": "q",
+       "value": "={{ $('Preparar').first().json.telefono }}"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "4fe9868b-6c0d-4b58-bd51-91a051a62bfb",
+   "name": "¿Existe el contacto?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    960,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "ddb571a7-69b7-452b-9db1-2042af628aeb",
+       "leftValue": "={{ ($json.payload || []).some(c => String(c.phone_number || '').replace(/\\D/g, '') === $('Preparar').first().json.telefono) }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "ff8367a1-4aeb-43cc-8e1e-de521591ff59",
+   "name": "Crear contacto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    960,
+    220
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/contacts",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({\n  name: $('Preparar').first().json.nombre_completo, phone_number: '+' + $('Preparar').first().json.telefono, inbox_id: 1, custom_attributes: { bot: 'On' } }) }}"
+   }
+  },
+  {
+   "id": "10118922-a0cf-45c6-ac79-0884c403522a",
+   "name": "Contacto",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1200,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\nconst tel = $('Preparar').first().json.telefono;\nlet id = 0;\ntry { const c = $('Crear contacto').first().json; if (c && c.payload && c.payload.contact) id = c.payload.contact.id; } catch (e) {}\nif (!id) { const c = ($('Buscar contacto').first().json.payload || []).find((x) => String(x.phone_number || '').replace(/\\D/g, '') === tel); if (c) id = c.id; }\nif (!id) throw new Error('No se ha podido localizar ni crear el contacto de Chatwoot para +' + tel);\nreturn [{ json: { contact_id: id } }];\n"
+   }
+  },
+  {
+   "id": "339e3d5f-f168-49d8-9d7e-d26df5063118",
+   "name": "Conversaciones del contacto",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "position": [
+    1440,
+    0
+   ],
+   "parameters": {
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/contacts/{{ $json.contact_id }}/conversations",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "c8690ec9-51dd-4d9e-b254-24ecff216209",
+   "name": "Elegir conversación",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1680,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\nconst lista = ($input.first().json.payload || []).filter((c) => Number(c.inbox_id) === 1);\nconst abiertas = lista.filter((c) => c.status === 'open');\nconst c = (abiertas.length ? abiertas : lista).sort((a, b) => (b.last_activity_at || 0) - (a.last_activity_at || 0))[0];\nreturn [{ json: { conversacion_id: c ? c.id : 0, asignado: c && c.meta && c.meta.assignee ? c.meta.assignee.id : 0, labels: c ? (c.labels || []) : [] } }];\n"
+   }
+  },
+  {
+   "id": "9ed3837a-7b7f-4ecc-bde6-092434613dee",
+   "name": "¿Hay conversación?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1920,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "0d059fb2-9045-4a6e-b2b7-c4e2cf82360a",
+       "leftValue": "={{ $json.conversacion_id > 0 }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "033b23e6-c007-404a-a020-8b14b97ba48a",
+   "name": "Crear conversación",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "retryOnFail": true,
+   "position": [
+    1920,
+    220
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({\n  source_id: $('Preparar').first().json.telefono, inbox_id: 1, contact_id: $('Contacto').first().json.contact_id, status: 'open' }) }}"
+   }
+  },
+  {
+   "id": "af9cb7a1-b097-4c36-8497-96193efacca6",
+   "name": "Conversación",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2160,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\nlet id = 0, asignado = 0;\ntry { const c = $('Crear conversación').first().json; if (c && c.id) id = c.id; } catch (e) {}\nif (!id) { const e = $('Elegir conversación').first().json; id = e.conversacion_id; asignado = e.asignado; }\nconst p = $('Preparar').first().json;\nreturn [{ json: { conversacion_id: id, asignar: !asignado && p.comercial_chatwoot_id > 0 } }];\n"
+   }
+  },
+  {
+   "id": "31d7bf38-7dba-4951-a65a-163dd24847f5",
+   "name": "Plantilla",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2400,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({\n  content: $('Preparar').first().json.texto,\n  message_type: 'outgoing',\n  template_params: {\n    name: $('Preparar').first().json.plantilla,\n    category: $('Preparar').first().json.categoria,\n    language: 'es',\n    processed_params: { body: Object.fromEntries($('Preparar').first().json.params.map((v, n) => [String(n + 1), String(v)])) }\n  }\n}) }}"
+   }
+  },
+  {
+   "id": "ef2264b0-a8f0-41dc-918b-37e4d356273e",
+   "name": "Nota",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2640,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ content: $('Preparar').first().json.nota, message_type: 'outgoing', private: true }) }}"
+   }
+  },
+  {
+   "id": "0437b95b-3fe8-4d8a-b91f-0f647c3dd680",
+   "name": "¿Asignar?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    2880,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "d903c270-b07c-43a4-a478-6176a696ae57",
+       "leftValue": "={{ $('Conversación').first().json.asignar }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "bbfc702b-d3eb-4a6d-9947-ef7910d76228",
+   "name": "Asignar al comercial",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    2880,
+    220
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/assignments",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ assignee_id: $('Preparar').first().json.comercial_chatwoot_id }) }}"
+   }
+  },
+  {
+   "id": "6d5cfc36-ae8f-4418-9936-162a538d6140",
+   "name": "Esperar estado",
+   "webhookId": "ea5d6d01-9414-4fba-b865-1a91871d93b6",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    3120,
+    0
+   ],
+   "parameters": {
+    "amount": 30,
+    "unit": "seconds"
+   }
+  },
+  {
+   "id": "9f51d9b6-655a-4ed0-ada4-fa94a30f6399",
+   "name": "Mensajes",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "alwaysOutputData": true,
+   "onError": "continueRegularOutput",
+   "position": [
+    3360,
+    0
+   ],
+   "parameters": {
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "f03606c6-744e-4824-b513-aea92bf36ad7",
+   "name": "Resultado",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3600,
+    0
+   ],
+   "parameters": {
+    "jsCode": "\nlet mid = 0;\ntry { mid = $('Plantilla').first().json.id || 0; } catch (e) {}\nconst m = ($input.first().json.payload || []).find((x) => x.id === mid);\nconst fallido = !mid || !m || m.status === 'failed';\nconst error = !mid ? 'Chatwoot no ha aceptado la plantilla' : (m && m.content_attributes ? (m.content_attributes.external_error || '') : '');\nreturn [{ json: { enviado: !fallido, fallido, error: fallido ? (error || 'el envío no se ha podido confirmar') : '', estado: m ? m.status : '',\n  conversacion_id: $('Conversación').first().json.conversacion_id, mensaje_id: mid, plantilla: $('Preparar').first().json.plantilla } }];\n"
+   }
+  },
+  {
+   "id": "44eca567-ae0f-42a7-b870-e5362552a4aa",
+   "name": "¿Fallido?",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    3840,
+    0
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "conditions": [
+      {
+       "id": "e1e5f1bf-adcb-4649-b3a9-af0b9c0ce6b1",
+       "leftValue": "={{ $json.fallido }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ],
+     "combinator": "and"
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "667a7bf7-5043-4d13-a739-90a62f72e1ee",
+   "name": "Nota de fallo",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "onError": "continueRegularOutput",
+   "position": [
+    4080,
+    0
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "=https://panel-inmobros.serversvisionarius.com/api/v1/accounts/1/conversations/{{ $('Conversación').first().json.conversacion_id }}/messages",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "api_access_token",
+       "value": "__CHATWOOT_API_ACCESS_TOKEN__"
+      },
+      {
+       "name": "Content-Type",
+       "value": "application/json"
+      }
+     ]
+    },
+    "options": {},
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ message_type: 'outgoing', private: true, content: '⚠️ **No se ha podido entregar el mensaje automático de la visita** (' + $('Resultado').first().json.error.slice(0, 160) + '). Si es el recordatorio, llama al cliente para confirmarla.' }) }}"
+   }
+  },
+  {
+   "id": "58889ae1-e94d-4cd7-8698-59647d38f4a0",
+   "name": "Guardar en memoria",
+   "type": "n8n-nodes-base.postgres",
+   "typeVersion": 2.6,
+   "onError": "continueRegularOutput",
+   "position": [
+    4080,
+    220
+   ],
+   "parameters": {
+    "schema": {
+     "__rl": true,
+     "mode": "list",
+     "value": "public"
+    },
+    "table": {
+     "__rl": true,
+     "value": "n8n_chat_histories",
+     "mode": "name"
+    },
+    "columns": {
+     "mappingMode": "defineBelow",
+     "value": {
+      "session_id": "={{ '+' + $('Preparar').first().json.telefono }}",
+      "message": "={{ JSON.stringify({ type: 'ai', content: $('Preparar').first().json.memoria, tool_calls: [], additional_kwargs: {}, response_metadata: {}, invalid_tool_calls: [] }) }}"
+     },
+     "matchingColumns": [],
+     "schema": [
+      {
+       "id": "session_id",
+       "displayName": "session_id",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "string",
+       "canBeUsedToMatch": true
+      },
+      {
+       "id": "message",
+       "displayName": "message",
+       "required": true,
+       "defaultMatch": false,
+       "display": true,
+       "type": "object",
+       "canBeUsedToMatch": true
+      }
+     ],
+     "attemptToConvertTypes": false,
+     "convertFieldsToString": false
+    },
+    "options": {}
+   },
+   "credentials": {
+    "postgres": {
+     "id": "jFykbYZOIQ1umHho",
+     "name": "Postgres account"
+    }
+   }
+  },
+  {
+   "id": "2ba05c48-140a-4e33-876d-fded9f59f12e",
+   "name": "Salida",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    4320,
+    0
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: $('Resultado').first().json }];"
+   }
+  },
+  {
+   "id": "73316033-b30e-41e6-a757-8468b82d9502",
+   "name": "No se envía",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    720,
+    220
+   ],
+   "parameters": {
+    "jsCode": "return [{ json: { enviado: false, motivo: $('Preparar').first().json.motivo } }];"
+   }
+  }
+ ],
+ "connections": {
+  "Start": {
+   "main": [
+    [
+     {
+      "node": "Preparar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Preparar": {
+   "main": [
+    [
+     {
+      "node": "¿Se envía?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Se envía?": {
+   "main": [
+    [
+     {
+      "node": "Buscar contacto",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "No se envía",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Buscar contacto": {
+   "main": [
+    [
+     {
+      "node": "¿Existe el contacto?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Existe el contacto?": {
+   "main": [
+    [
+     {
+      "node": "Contacto",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Crear contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Crear contacto": {
+   "main": [
+    [
+     {
+      "node": "Contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Contacto": {
+   "main": [
+    [
+     {
+      "node": "Conversaciones del contacto",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conversaciones del contacto": {
+   "main": [
+    [
+     {
+      "node": "Elegir conversación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Elegir conversación": {
+   "main": [
+    [
+     {
+      "node": "¿Hay conversación?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Hay conversación?": {
+   "main": [
+    [
+     {
+      "node": "Conversación",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Crear conversación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Crear conversación": {
+   "main": [
+    [
+     {
+      "node": "Conversación",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Conversación": {
+   "main": [
+    [
+     {
+      "node": "Plantilla",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Plantilla": {
+   "main": [
+    [
+     {
+      "node": "Nota",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nota": {
+   "main": [
+    [
+     {
+      "node": "¿Asignar?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Asignar?": {
+   "main": [
+    [
+     {
+      "node": "Asignar al comercial",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Esperar estado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Asignar al comercial": {
+   "main": [
+    [
+     {
+      "node": "Esperar estado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Esperar estado": {
+   "main": [
+    [
+     {
+      "node": "Mensajes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Mensajes": {
+   "main": [
+    [
+     {
+      "node": "Resultado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Resultado": {
+   "main": [
+    [
+     {
+      "node": "¿Fallido?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "¿Fallido?": {
+   "main": [
+    [
+     {
+      "node": "Nota de fallo",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Guardar en memoria",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Nota de fallo": {
+   "main": [
+    [
+     {
+      "node": "Salida",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Guardar en memoria": {
+   "main": [
+    [
+     {
+      "node": "Salida",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "settings": {
+  "timezone": "Europe/Madrid",
+  "executionOrder": "v1",
+  "callerPolicy": "workflowsFromSameOwner",
+  "availableInMCP": true
+ }
+}
