@@ -319,6 +319,64 @@ avisar al equipo, no información para el cliente.
 Probado: PR00221, PR00283 y el ID 23185788 ya no se encuentran. BRO00381 sigue
 saliendo con su ficha y el enlace a la web. La búsqueda «compra, casa, Torrejón del Rey,
 hasta 34.000 €» ya no ofrece nada.
+
+### 3.8 Acuerdos de la reunión con Inmobros (18-12-2026)
+
+Reunión de formación con el equipo de Inmobros (grabación de Fathom). Lo acordado y cómo
+ha quedado:
+
+| Tema | Acuerdo | Dónde |
+|---|---|---|
+| Nombre | Se queda **Lucía**, «IA de Inmobros» | Sin cambios |
+| Nota de la llamada | **Se mantiene la transcripción**: el equipo busca en Chatwoot por palabras («honorarios», una referencia…). Va debajo del resumen y de los datos | `AsistenteTelefonico_FinLlamada` |
+| Visitas | La IA **no agenda** (ni compra ni alquiler): recoge días **de lunes a viernes** y mañana o tarde. Nunca ofrece sábados ni domingos; si el cliente pide uno, se apunta y decide el comercial | Prompt WhatsApp §7, guion de voz |
+| Alquiler | Antes de ofrecer la visita, las preguntas del **seguro de impago**: cuántos viven, contrato y antigüedad, ingresos netos con nómina. **CUMPLE** (ingresos ≥ 2 × renta y contrato fijo de más de un año) → visita. **NO CUMPLE** → no se ofrece visita. **A VALORAR** (autónomos, funcionarios, avalista…) → aviso al comercial. Si la descripción del anuncio trae sus propios requisitos (el BRO00341: 6 meses de contrato fijo y 1.700 € netos), valen ésos. La IA no le dice al cliente que «cumple»: lo confirma el comercial | Prompt WhatsApp §6, guion de voz |
+| Compra | Nada de dinero antes de la visita (resulta intrusivo). **Después** de los días: «¿necesitas vender alguna vivienda para comprar?» y «¿cómo tienes pensado financiar la compra: hipoteca, recursos propios o hipoteca preconcedida?» | Prompt WhatsApp §6 y §7, guion de voz |
+| Plazos | Si pregunta si puede comprar mañana o cuánto se tarda: lleva sus pasos (reserva y arras, hipoteca, notaría) y el comercial le explica el proceso | Prompt WhatsApp §11, guion de voz |
+| Preguntas | Puede nombrar al comercial: «para que David pueda valorar tu caso» | Prompt WhatsApp §6 |
+| Pide a una persona | Si piden a David, Mayte o Silvia: «Ahora mismo está ocupada, pero le aviso y le dejo una nota para que te llame en cuanto pueda. Cuéntame qué necesitas». Con su respuesta, un solo aviso, que **le llega a esa persona** por WhatsApp (además del comercial del inmueble) | Prompt §9, guion de voz, `Aviso_Interno` |
+| Asignación | Automática al **agente del inmueble en Inmovilla**; el equipo la cambia a mano si quiere. Se ha **quitado el reparto automático (round robin)** de la bandeja de WhatsApp de Chatwoot | `ComercialesInmobros`, Chatwoot |
+| Etiquetas por fases | Propuesta de Jaime (0 llamada, 1 bienvenida, 2 en proceso… 6 descartados, 7 vendedores, y por referencia). **Inmobros todavía no lo ha decidido**: no se cambia nada | Pendiente (§9) |
+| Sin cambios | Nota privada de la captación, plantilla abierta, interruptor `bot` On/Off | — |
+
+**Equipo en `ComercialesInmobros`** (los avisos van a su WhatsApp personal):
+
+| keyagente (Inmovilla) | Nombre | WhatsApp | Agente de Chatwoot | recibe_todos |
+|---|---|---|---|---|
+| 0 | Pruebas Visionarius | 34608563923 | — | sí (quitar en producción) |
+| 136409 | David Sánchez | 34623533072 | 2 | no |
+| 144462 | Mayte Barrios | 34604806226 | 3 | no |
+| 156442 | Silvia Rubio | 34676735023 | 4 | no |
+
+**Otros cambios de esta ronda**
+- `aviso_equipo`, `actualizar_ficha_lead`, `consultar_inmueble` y `buscar_inmuebles`: los
+  campos que pueden ir vacíos tienen ahora valor por defecto. Si el modelo omitía uno (por
+  ejemplo `Disponibilidad` en un aviso de «quiere hablar con Silvia»), la herramienta fallaba
+  con «Received tool input did not match expected schema» y el cliente se quedaba sin
+  respuesta.
+- `Aviso_Interno` reconoce en el resumen «hablar con X», «pidió hablar con: X», «pregunta
+  por X» o «que le llame X» (Maite = Mayte) y avisa a esa persona y le asigna la
+  conversación.
+
+**Probado** (simulador de WhatsApp y playground de Retell, sin escribir a nadie): compra del
+BRO00381 (días → vender → financiación → aviso), alquiler del BRO00341 que cumple (visita) y
+que no cumple (sin visita), «¿lo podría comprar mañana?», «¿está Silvia?» (un aviso, a Silvia).
+
+**Prueba real (18-12, 13:00).** Borradas la memoria de la IA de David, Mayte y Silvia y sus
+filas de `LeadsInmobros` (Chatwoot ya estaba limpio). La captación envió a los tres la
+`bienvenida_lucia_alquiler` del BRO00341 (sin enlace: no está en inmobros.com), las tres
+**entregadas**, en las conversaciones 9, 10 y 11, asignadas a David (agente del inmueble en
+Inmovilla). Silvia pulsó «¡Me gustaría visitar el inmueble!» y Lucía le contestó con la
+primera pregunta del seguro de alquiler. Silvia se ha añadido a `TELEFONOS_PRUEBA` de la
+captación y del asistente (en el seguimiento sigue solo Visionarius).
+
+**Origen de los leads de portales.** La API de Inmovilla (`propiedades/?leads`) sigue sin
+devolver nada. Las peticiones de los portales entran como **demandas** (`demandas/?listado`,
+medio 21, situación 26, «llamar»), pero una demanda **no dice por qué inmueble** pregunta. En
+la reunión Jaime dijo que los cogería de ahí («lo cojo de aquí»): falta que Inmobros confirme
+que el medio 21 son los portales para montar la captación desde demandas, con una bienvenida
+genérica (sin inmueble).
+
 ## 4. Configuración de Chatwoot (ya creada)
 
 **Etiquetas**
@@ -600,7 +658,7 @@ reiniciar n8n la captación volvió a funcionar a las 9:40. Si vuelve a pasar: m
 ### Ajustes de prueba que hay que quitar antes de producción
 
 1. `MODO_PRUEBA = false` en captación (nodo Configuracion), asistente (nodo Filtro de entrada) y seguimiento (nodo Configuracion).
-2. `LEAD_PRUEBA = null` en el nodo Configuracion de la captación (hoy, los leads de David y Mayte). Si no se quita, deja de tener efecto al desactivar el modo prueba, pero mejor quitarlo.
+2. `LEAD_PRUEBA = null` en el nodo Configuracion de la captación (hoy, los leads de alquiler del BRO00341 de David, Mayte y Silvia). Si no se quita, deja de tener efecto al desactivar el modo prueba, pero mejor quitarlo.
 3. Borrar la fila «Pruebas Visionarius» (34608563923) de `ComercialesInmobros`. Mientras exista, ese teléfono recibe todos los avisos.
 
 ### Puesta en marcha
@@ -642,7 +700,7 @@ y zonas de la cartera, castellano neutro y preguntas de cualificación del contr
 Llamada → Twilio (+34 949 174 032) → Retell (agente «Inmobros», flujo conversacional)
    ├─ al descolgar  → n8n AsistenteTelefonico_Contexto     (quién llama: nombre, lead, comercial, historial)
    ├─ durante       → n8n AsistenteTelefonico_Herramientas (Busqueda_referencia, Busqueda_caracteristicas, Aviso_comercial)
-   └─ al colgar     → n8n AsistenteTelefonico_FinLlamada    (nota en Chatwoot con resumen + audio, sin transcripción)
+   └─ al colgar     → n8n AsistenteTelefonico_FinLlamada    (nota en Chatwoot con resumen, transcripción y audio)
 ```
 
 Todo queda en la **misma conversación de WhatsApp** del cliente en Chatwoot: el
@@ -720,7 +778,7 @@ El texto del cliente nunca llega al SQL: solo se insertan cifras o referencias s
 | `97Y5xR5AmixZDP46` | Conversacion_por_telefono | publicado | Subworkflow: localiza o crea el contacto y la conversación de WhatsApp de un teléfono |
 | `XIWv954lWDSUqxwS` | AsistenteTelefonico_Herramientas | publicado | `/webhook/inmobros-voz-herramientas-7e3a91c4`: las tres herramientas de arriba |
 | `VdgPSyr0kRqun5kX` | AsistenteTelefonico_Contexto | publicado | `/webhook/inmobros-voz-contexto-2b6f80d1`: webhook de llamada entrante; devuelve `saludo`, `nombre_cliente`, `telefono_cliente`, `contexto_cliente` y `fecha_hora` en 2-3 s |
-| `SXO9bS0rgseBuo8w` | AsistenteTelefonico_FinLlamada | publicado | `/webhook/inmobros-voz-fin-llamada-9d4c17a5`: evento `call_analyzed`; deja la nota privada (resumen, datos extraídos y audio; desde el 18-12 **sin la transcripción**, que está en la grabación), etiqueta `llamada_ia` y guarda el resumen en memoria |
+| `SXO9bS0rgseBuo8w` | AsistenteTelefonico_FinLlamada | publicado | `/webhook/inmobros-voz-fin-llamada-9d4c17a5`: evento `call_analyzed`; deja la nota privada (resumen, datos extraídos, transcripción y audio; el 18-12 se quitó la transcripción y en la reunión de ese día Inmobros pidió mantenerla), etiqueta `llamada_ia` y guarda el resumen en memoria |
 | `U1CmFsOEPppHczD9` | Aviso_Interno | publicado | Ahora también busca el comercial por el `keyagente` del inmueble cuando el lead no tiene uno |
 
 ### Cambiar el asistente
@@ -751,7 +809,8 @@ El número usa `latest_published`, así que coge la versión nueva sin tocar nad
 
 | Quién | Qué |
 |---|---|
-| Inmobros | Preguntas y criterios de cualificación; teléfonos de WhatsApp de los comerciales y quién recibe todos los avisos; **cómo le llegan los leads de los portales** (Inmovilla no ha registrado ninguno en 30 días: ¿llegan por correo?) |
+| Inmobros | Decidir las **etiquetas por fases** propuestas en la reunión; confirmar que las **demandas de medio 21** de Inmovilla son los portales (§3.8) para captar desde ahí; quién recibe todos los avisos en producción; preguntas de **locales y terrenos** (siguen las de por defecto); **desviar el fijo** de la oficina al +34 949 174 032 y probar a fondo |
+| Visionarius (Jaime) | **Recordatorio de visita 3 h antes y mensaje 24 h después** por WhatsApp, leyendo el Google Calendar de cada comercial (como los Escenarios 1 y 2 de DCano): hace falta conectar en n8n el Google Calendar de David, Mayte y Silvia y dos plantillas de Utilidad en Meta; **llamadas salientes desde el panel** con el número de la IA, grabadas |
 | Inmobros (teléfono) | Vigilar el saldo de Retell (se agotó el 9-12-2026 y se recargó ese día: sin saldo no atiende); **dirección y horario de la oficina** para el asistente telefónico (hoy dice que se lo confirma un compañero); hacer una **llamada real de prueba** (§8) |
 | Visionarius | Usuarios de Chatwoot para los comerciales |
 | Más adelante | Avisos por email (no hay credencial SMTP/Gmail en n8n; hoy los avisos van por WhatsApp y nota en el panel) |

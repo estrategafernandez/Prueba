@@ -4,7 +4,7 @@
  "active": true,
  "nodes": [
   {
-   "id": "15ff3d6d-9508-4f62-ada5-e1446a47ca0a",
+   "id": "d373e3ac-608e-4bb3-8f3d-ead12f7c201c",
    "name": "Webhook",
    "webhookId": "9d4c17a5-3e6b-4a0f-8c27-5b1d9e4f6a83",
    "type": "n8n-nodes-base.webhook",
@@ -22,7 +22,7 @@
    }
   },
   {
-   "id": "4d868f75-6859-4be9-b50a-eff33eea9f16",
+   "id": "9c68cb9c-f90c-434b-a74a-fa9be07f5556",
    "name": "Llamada analizada",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -31,11 +31,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "\n// Solo interesa el evento final (call_analyzed): trae resumen, datos extraídos y grabación.\nconst b = $('Webhook').first().json.body || {};\nif (b.event !== 'call_analyzed') return [];\nconst c = b.call || {};\nconst tel = String((c.direction === 'outbound' ? c.to_number : c.from_number) || '').replace(/[^\\d+]/g, '');\nif (!tel) return [];\nconst an = c.call_analysis || {};\nconst custom = an.custom_analysis_data || {};\nconst seg = Math.round((Number(c.duration_ms) || (Number(c.end_timestamp) - Number(c.start_timestamp)) || 0) / 1000);\nconst dur = seg >= 60 ? `${Math.floor(seg / 60)} min ${seg % 60} s` : `${seg} s`;\nconst ini = c.start_timestamp ? new Date(Number(c.start_timestamp)) : new Date();\nconst fecha = ini.toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });\n\n// En la nota solo va el resumen (sin la transcripción): la conversación entera está en la grabación.\nconst resumen = String(an.call_summary || '').trim();\nconst sentimiento = { Positive: 'positivo', Negative: 'negativo', Neutral: 'neutro' }[an.user_sentiment] || (an.user_sentiment || '');\nconst extra = Object.entries(custom).filter(([, v]) => v !== null && v !== '' && v !== undefined)\n  .map(([k, v]) => `**${k.replace(/_/g, ' ')}:** ${v === true ? 'sí' : v === false ? 'no' : v}`).join('\\n');\nconst nota = [\n  `📞 **LLAMADA ATENDIDA POR LA IA** · ${fecha} · ${dur}`,\n  `\\n**Resumen:** ${resumen || 'la IA no ha generado resumen' + (c.recording_url ? ': escucha la grabación.' : '.')}`,\n  sentimiento ? `**Tono del cliente:** ${sentimiento}` : '',\n  extra,\n  c.recording_url ? '\\n🎧 Grabación adjunta.' : '',\n].filter(Boolean).join('\\n');\nconst memoria = `[Nota interna: el cliente llamó por teléfono el ${fecha} y le atendió la IA. Resumen de la llamada: ${resumen || 'sin resumen'}]`;\nreturn [{ json: { telefono: tel, call_id: c.call_id || '', grabacion_url: c.recording_url || '', nota, memoria,\n  nombre: String(custom.nombre_cliente || '').trim() } }];\n"
+    "jsCode": "\n// Solo interesa el evento final (call_analyzed): trae transcripción, resumen y grabación.\nconst b = $('Webhook').first().json.body || {};\nif (b.event !== 'call_analyzed') return [];\nconst c = b.call || {};\nconst tel = String((c.direction === 'outbound' ? c.to_number : c.from_number) || '').replace(/[^\\d+]/g, '');\nif (!tel) return [];\nconst an = c.call_analysis || {};\nconst custom = an.custom_analysis_data || {};\nconst seg = Math.round((Number(c.duration_ms) || (Number(c.end_timestamp) - Number(c.start_timestamp)) || 0) / 1000);\nconst dur = seg >= 60 ? `${Math.floor(seg / 60)} min ${seg % 60} s` : `${seg} s`;\nconst ini = c.start_timestamp ? new Date(Number(c.start_timestamp)) : new Date();\nconst fecha = ini.toLocaleString('es-ES', { timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });\n\n// Transcripción legible (el equipo busca en Chatwoot por palabras clave: «honorarios», una referencia…).\n// Va debajo del resumen y de los datos, para que lo primero que se lea sea el resumen.\nlet trans = '';\nif (Array.isArray(c.transcript_object) && c.transcript_object.length) {\n  trans = c.transcript_object.map((t) => `${t.role === 'agent' ? 'IA' : 'Cliente'}: ${String(t.content || '').trim()}`).join('\\n');\n} else {\n  trans = String(c.transcript || '').replace(/^Agent:/gm, 'IA:').replace(/^User:/gm, 'Cliente:');\n}\nif (trans.length > 12000) trans = trans.slice(0, 12000) + '\\n[…transcripción recortada]';\nconst resumen = String(an.call_summary || '').trim();\nconst sentimiento = { Positive: 'positivo', Negative: 'negativo', Neutral: 'neutro' }[an.user_sentiment] || (an.user_sentiment || '');\nconst extra = Object.entries(custom).filter(([, v]) => v !== null && v !== '' && v !== undefined)\n  .map(([k, v]) => `**${k.replace(/_/g, ' ')}:** ${v === true ? 'sí' : v === false ? 'no' : v}`).join('\\n');\nconst nota = [\n  `📞 **LLAMADA ATENDIDA POR LA IA** · ${fecha} · ${dur}`,\n  `\\n**Resumen:** ${resumen || 'la IA no ha generado resumen' + (c.recording_url ? ': escucha la grabación.' : '.')}`,\n  sentimiento ? `**Tono del cliente:** ${sentimiento}` : '',\n  extra,\n  trans ? `\\n**Transcripción:**\\n${trans}` : '\\n(Sin transcripción)',\n  c.recording_url ? '\\n🎧 Grabación adjunta.' : '',\n].filter(Boolean).join('\\n');\nconst memoria = `[Nota interna: el cliente llamó por teléfono el ${fecha} y le atendió la IA. Resumen de la llamada: ${resumen || 'sin resumen'}]`;\nreturn [{ json: { telefono: tel, call_id: c.call_id || '', grabacion_url: c.recording_url || '', nota, memoria,\n  nombre: String(custom.nombre_cliente || '').trim() } }];\n"
    }
   },
   {
-   "id": "52a47941-f451-4f5e-a2ef-20d35d0c6e9e",
+   "id": "59569e45-ed37-42dd-9a19-256409bcc677",
    "name": "Conversación",
    "type": "n8n-nodes-base.executeWorkflow",
    "typeVersion": 1.2,
@@ -85,7 +85,7 @@
    }
   },
   {
-   "id": "d85bfd41-fc22-4e05-84fd-a25c623220e3",
+   "id": "596cade4-e8b1-491f-acaa-e47d540a9340",
    "name": "¿Hay grabación?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -103,7 +103,7 @@
      },
      "conditions": [
       {
-       "id": "d1424beb-6d40-4708-ba38-70b6d8d878c2",
+       "id": "2321fefb-4c68-48ef-9c35-aa9b1ae43495",
        "leftValue": "={{ !!$('Llamada analizada').first().json.grabacion_url }}",
        "rightValue": "",
        "operator": {
@@ -120,7 +120,7 @@
    }
   },
   {
-   "id": "9cc9a38a-765d-4c7a-9fad-76caeea006b9",
+   "id": "0c9441c1-112c-4206-93cd-4f288f83ca36",
    "name": "Descargar grabación",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -143,7 +143,7 @@
    }
   },
   {
-   "id": "2208aef8-18e8-495c-82dc-7a3050a460b1",
+   "id": "61ae130b-afce-48ed-a5ba-7cea66909e42",
    "name": "Nombrar audio",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -156,7 +156,7 @@
    }
   },
   {
-   "id": "dd5f3f07-df83-4540-afeb-c2f26ed66d75",
+   "id": "845944a4-17c5-41fa-8e19-978a3d4ac846",
    "name": "Nota con audio",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -208,7 +208,7 @@
    }
   },
   {
-   "id": "57a1008f-c8d7-4f94-8c59-7fa9456e2108",
+   "id": "67d3f2cd-992c-468c-b97c-becf52950253",
    "name": "Nota sin audio",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -240,7 +240,7 @@
    }
   },
   {
-   "id": "3acc35e4-baa0-4501-b705-e0a913cf2879",
+   "id": "6c3d6567-ee8d-4729-9857-bc62e11a0d86",
    "name": "Etiqueta llamada",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -273,7 +273,7 @@
    }
   },
   {
-   "id": "73d9f917-70df-400f-a790-8012ac561ff3",
+   "id": "8fa96647-1a95-4906-b69f-e10ca4cc1d70",
    "name": "Guardar en memoria",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
