@@ -569,7 +569,14 @@
       "parameters": {
         "method": "POST",
         "url": "=https://vivalta-panel.serversvisionarius.com/api/v1/accounts/3/conversations/{{ $json.conv }}/messages",
-        "options": {},
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          }
+        },
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [

@@ -92,8 +92,9 @@ La ficha la saca `gpt-5.4-mini` de la conversación que ha visto INMA, con los a
 descritas, y solo con lo que dice el propietario. Las simulaciones (`prueba`) calculan los cambios, pero no escriben
 en el CRM.
 
-**Leads actuales:** la lista para ponerlos al día según sus conversaciones (8 a SEG- (templado) y 11 a Descartado) está
-preparada y simulada, **pero no se ha aplicado**: falta la aprobación.
+**Leads actuales:** la lista para ponerlos al día según sus conversaciones (8 a SEG- (templado) y 11 a Descartado) se
+aplicó el 18/12, después de volver a mirar cada lead: 16 cambios. Los otros 3 ya los había movido INMA al contestar al
+seguimiento (dos a LL. fijada y uno a SEG).
 
 ### A6 y A7. Llamadas de 20 minutos y días bloqueados
 
@@ -218,9 +219,6 @@ Las copias de este repositorio ya incluyen esos cambios.
 
 ### Pendiente
 
-- **Aprobar la lista de leads actuales** (ver A2) antes de aplicarla.
-- **Por ver en real:** el enlace del calendario y `Tras el turno` con una llamada agendada de verdad. Desde que se
-  pusieron no ha habido ninguna.
 - **Para Fernando (CRM):**
   - C1. Resultado de la llamada con opciones (realizada, no contesta, aplazada). `llamada_realizada` solo admite sí o no.
     Ahora se apunta como evento de llamada con resultado «Contesta» o «No contesta».
@@ -231,6 +229,23 @@ Las copias de este repositorio ya incluyen esos cambios.
   - El buscador `GET /leads?telefono=` no encuentra los teléfonos guardados con espacios o puntos.
   - `anadir_nota` ya no copia la nota en el campo `notas`: solo la guarda en el historial.
 - **Otros asistentes (J1-J11):** pendientes de confirmación. No se ha tocado nada.
+
+## Revisión y arreglos del 18/12/2026
+
+Revisión de lo ocurrido desde el 16/12 con conversaciones reales:
+
+- 7 llamadas agendadas, todas con «LL. fijada» y la fecha correcta en el CRM; a José Luis le llegó y leyó cada aviso.
+- 63 `seguimiento_gosell` y 8 `retomar_gosell`: contestaron 18 personas. Tres mensajes no llegaron (`131049`).
+- 202 escrituras en el CRM de `Etapa CRM`, ninguna con error. El recogedor no ha tenido que relanzar nada.
+
+Arreglos:
+
+- **Mensajes desordenados.** El nodo `Enviar a Chatwoot` del agente mandaba a la vez las partes de una respuesta y
+  el enlace del calendario, y a veces llegaban en otro orden (el enlace antes de «Hecho, José Luis te llama…»).
+  Ahora salen una a una, con 1 s entre cada una.
+- **Notas repetidas al descartar.** Si el propietario sigue escribiendo después de decir que no le interesa, INMA
+  repite el aviso y se apuntaba otra nota igual en el CRM. Ahora «no le interesa» se apunta una vez cada 24 h por
+  conversación ([`aviso_clasificar.js`](aviso_clasificar.js)). Probado dos veces seguidas en modo prueba.
 
 ## El concepto (lo que pidió José Luis en el grupo)
 
