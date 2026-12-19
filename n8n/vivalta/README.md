@@ -23,7 +23,8 @@ Asistente INMA de la línea de propietarios (captación de viviendas para vender
 | `PROPIETARIOS · Tras el turno` | `Z7Tq8L5OajYLbC0u` | Después de cada respuesta de INMA: fase y ficha del CRM | **Nuevo** |
 | `PROPIETARIOS · Recogedor` | `8gXa9jrv3fKvx0sb` | Relanza los mensajes que se quedan sin respuesta | **Nuevo** |
 | `PROPIETARIOS · Calendario` | `iwTho6DndDV28y2L` | Enlace «añadir a mi calendario» de la llamada | **Nuevo** |
-| `PROPIETARIOS · Recordatorios` | `qULFLxMyVmSWrpDN` | Recordatorio al propietario y pregunta a José Luis después de la llamada | **Nuevo** |
+| `PROPIETARIOS · Recordatorios` | `qULFLxMyVmSWrpDN` | Recordatorio al propietario y pregunta a José Luis después de la llamada | **Nuevo**; desde el 19/12 mira si la llamada está «Finalizado» en Mobilia |
+| `PROPIETARIOS · Tareas en Mobilia` | `UbRhE9QfeG5DoCAu` | Devuelve las tareas de llamada de José Luis en Mobilia (lo usa `Recordatorios`) | **Nuevo** (19/12) |
 | `PROPIETARIOS · Resultado llamada` | `5MiAUYmQqGS3Lmmw` | Página donde José Luis marca cómo fue la llamada | **Nuevo** |
 | `PROPIETARIOS · Seguimientos` | `OLvtr6Lt3sVszy38` | Seguimientos a quien no contesta y a quien se queda a medias | **Nuevo** |
 
@@ -129,6 +130,8 @@ seguimiento (dos a LL. fijada y uno a SEG).
   - **🕓 Aplazada o no se hizo:** lo mismo, con una nota en vez del evento.
 - Si se vuelve a abrir una llamada ya marcada, la página dice «Ya está marcada».
 - Las llamadas de prueba y las de propietarios que no están en el CRM no escriben nada en el CRM.
+- Desde el 19/12, si José Luis marca la tarea como «Finalizado» en Mobilia, no hace falta el enlace: ver
+  «Arreglos del 19/12/2026», punto 3.
 
 ### A9. Añadir la llamada al calendario (`PROPIETARIOS · Calendario`)
 
@@ -281,6 +284,27 @@ vivienda (tipo, habitaciones, baños y situación). Aun así, INMA preguntaba «
 - Lo del formulario va también en la ficha que recibe José Luis ([`prompt_inma_gosell.md`](prompt_inma_gosell.md)).
 - Probado con el simulador y los datos reales de un formulario. La secuencia fue: confirma la dirección →
   «Ya está a la venta?» → «Y de metros y estado, cómo está?» → plazo → ficha y cierre.
+
+**3. El resultado de la llamada se toma de Mobilia.** José Luis no siempre contesta la pregunta de cómo fue la llamada,
+pero sí marca las llamadas hechas como «Finalizado» en su agenda de Mobilia.
+
+- Nuevo sub-workflow `PROPIETARIOS · Tareas en Mobilia` (`UbRhE9QfeG5DoCAu`). Devuelve sus tareas «LLAMADA PROPIETARIO»
+  con el estado, la hora, el WhatsApp y la conversación ([`tareas_en_mobilia_resumen.js`](tareas_en_mobilia_resumen.js)).
+  Lleva el token de Mobilia, así que no se sube entero.
+- `Recordatorios` lo consulta en cada vuelta en la que hay algo que hacer. Una tarea es de una llamada si coincide la
+  hora y la conversación o el WhatsApp:
+  - **Antes de preguntarle:** si ya está «Finalizado», no se le manda la pregunta y se apunta como si hubiera tocado
+    «✅ Hecha». En el CRM queda el evento de llamada «Contesta», con el texto «José Luis la ha marcado como finalizada
+    en Mobilia».
+  - **Si ya se le preguntó y no contestó:** cada media hora, durante 3 días, se mira otra vez. Si la marca
+    «Finalizado», se cierra sola y el enlace dice «Ya está marcada: ✅ Hecha».
+  - **Recordatorio al propietario:** no se manda si la llamada ya está «Finalizado».
+  - **Si ya la apuntó él en el CRM,** no se repite el evento. Si Mobilia no contesta, todo sigue como antes.
+- «No contesta» y «Aplazada» se siguen marcando con el enlace. En Mobilia solo se usa «Finalizado».
+- Probado con una copia de `Recordatorios` que solo veía filas de prueba (conversación negativa, que el workflow real
+  nunca coge) y sin mandar WhatsApps. Se probaron cinco casos: preguntar o no, ya preguntada o no, y recordatorio.
+  También se comprobó que una segunda vuelta no marca nada dos veces y que el evento del CRM sale igual que el del
+  botón. Todo se borró al terminar.
 
 ## El concepto (lo que pidió José Luis en el grupo)
 
@@ -533,8 +557,9 @@ workflows de n8n ya las tienen puestas.
   calendario, recordatorios, resultado_llamada y seguimientos.
 - `propietarios_agente_antes.json` y `propietarios_entrada_antes.json`: el agente y Entrada antes del cambio a GOSELL
   (03/12).
-- `Agendar llamada` y `Huecos llamada` no se suben enteros porque llevan las credenciales de Mobilia: solo el código
-  de sus nodos (`agendar_llamada_*.js` y `huecos_llamada_calcular_huecos.js`).
+- `Agendar llamada`, `Huecos llamada` y `Tareas en Mobilia` no se suben enteros porque llevan las credenciales de
+  Mobilia: solo el código de sus nodos (`agendar_llamada_*.js`, `huecos_llamada_calcular_huecos.js` y
+  `tareas_en_mobilia_resumen.js`).
 - `agente_*.js`, `aviso_*.js` y `leads_crm_*.js`: el código de los nodos más importantes, para leerlo sin abrir el
   JSON.
 - `prompt_inma_gosell.md`: el prompt actual de INMA. `prompt_inma_antes.md`: el de antes de GOSELL.

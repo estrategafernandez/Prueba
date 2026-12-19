@@ -32,7 +32,7 @@
       ],
       "parameters": {
         "operation": "executeQuery",
-        "query": "-- Llamadas agendadas por INMA a las que toca recordar (3 h antes) o por las que toca preguntar a José Luis (media hora después de la franja,\n-- para darle tiempo a registrarla él en el CRM)\nSELECT 'recordar' AS accion, l.conv, l.telefono, l.nombre, l.cuando, l.prueba, l.agendada_en,\n       'rec:' || l.conv || ':' || to_char(l.cuando AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI\"Z\"') AS clave\nFROM inma_llamadas l\nWHERE l.estado = 'agendada' AND l.cuando IS NOT NULL AND l.conv > 0\n  AND l.cuando BETWEEN now() + interval '45 minutes' AND now() + interval '3 hours'\n  AND ((l.agendada_en AT TIME ZONE 'Europe/Madrid')::date < (l.cuando AT TIME ZONE 'Europe/Madrid')::date\n       OR l.cuando - l.agendada_en >= interval '5 hours')\n  AND extract(hour FROM now() AT TIME ZONE 'Europe/Madrid') BETWEEN 8 AND 20\n  AND NOT EXISTS (SELECT 1 FROM inma_recordatorios r\n                  WHERE r.clave = 'rec:' || l.conv || ':' || to_char(l.cuando AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI\"Z\"')\n                    AND COALESCE(r.resultado, '') NOT LIKE 'error%')\nUNION ALL\nSELECT 'preguntar', l.conv, l.telefono, l.nombre, l.cuando, l.prueba, l.agendada_en,\n       'res:' || l.conv || ':' || to_char(l.cuando AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI\"Z\"')\nFROM inma_llamadas l\nWHERE l.estado = 'agendada' AND l.cuando IS NOT NULL AND l.conv > 0\n  AND l.cuando > now() - interval '3 days'\n  AND now() >= (CASE extract(hour FROM l.cuando AT TIME ZONE 'Europe/Madrid')\n                  WHEN 13 THEN date_trunc('day', l.cuando AT TIME ZONE 'Europe/Madrid') + interval '14 hours 30 minutes'\n                  WHEN 16 THEN date_trunc('day', l.cuando AT TIME ZONE 'Europe/Madrid') + interval '17 hours 30 minutes'\n                  ELSE (l.cuando AT TIME ZONE 'Europe/Madrid') + interval '60 minutes' END) AT TIME ZONE 'Europe/Madrid'\n  AND extract(hour FROM now() AT TIME ZONE 'Europe/Madrid') BETWEEN 9 AND 20\n  AND NOT EXISTS (SELECT 1 FROM inma_recordatorios r\n                  WHERE r.clave = 'res:' || l.conv || ':' || to_char(l.cuando AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI\"Z\"'))\nORDER BY cuando\nLIMIT 40",
+        "query": "-- Llamadas agendadas por INMA a las que toca recordar (3 h antes) o por las que toca preguntar a José Luis (media hora después de la franja,\n-- para darle tiempo a registrarla él en el CRM)\nSELECT 'recordar' AS accion, l.conv, l.telefono, l.nombre, l.cuando, l.prueba, l.agendada_en,\n       'rec:' || l.conv || ':' || to_char(l.cuando AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI\"Z\"') AS clave\nFROM inma_llamadas l\nWHERE l.estado = 'agendada' AND l.cuando IS NOT NULL AND l.conv > 0\n  AND l.cuando BETWEEN now() + interval '45 minutes' AND now() + interval '3 hours'\n  AND ((l.agendada_en AT TIME ZONE 'Europe/Madrid')::date < (l.cuando AT TIME ZONE 'Europe/Madrid')::date\n       OR l.cuando - l.agendada_en >= interval '5 hours')\n  AND extract(hour FROM now() AT TIME ZONE 'Europe/Madrid') BETWEEN 8 AND 20\n  AND NOT EXISTS (SELECT 1 FROM inma_recordatorios r\n                  WHERE r.clave = 'rec:' || l.conv || ':' || to_char(l.cuando AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI\"Z\"')\n                    AND COALESCE(r.resultado, '') NOT LIKE 'error%')\nUNION ALL\nSELECT 'preguntar', l.conv, l.telefono, l.nombre, l.cuando, l.prueba, l.agendada_en,\n       'res:' || l.conv || ':' || to_char(l.cuando AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI\"Z\"')\nFROM inma_llamadas l\nWHERE l.estado = 'agendada' AND l.cuando IS NOT NULL AND l.conv > 0\n  AND l.cuando > now() - interval '3 days'\n  AND now() >= (CASE extract(hour FROM l.cuando AT TIME ZONE 'Europe/Madrid')\n                  WHEN 13 THEN date_trunc('day', l.cuando AT TIME ZONE 'Europe/Madrid') + interval '14 hours 30 minutes'\n                  WHEN 16 THEN date_trunc('day', l.cuando AT TIME ZONE 'Europe/Madrid') + interval '17 hours 30 minutes'\n                  ELSE (l.cuando AT TIME ZONE 'Europe/Madrid') + interval '60 minutes' END) AT TIME ZONE 'Europe/Madrid'\n  AND extract(hour FROM now() AT TIME ZONE 'Europe/Madrid') BETWEEN 9 AND 20\n  AND NOT EXISTS (SELECT 1 FROM inma_recordatorios r\n                  WHERE r.clave = 'res:' || l.conv || ':' || to_char(l.cuando AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI\"Z\"'))\nUNION ALL\n-- (19/12/2026) Ya se le preguntó y no ha contestado: si José Luis la marca «Finalizado» en Mobilia, se cierra sola.\n-- Se mira cada media hora, durante 3 días\nSELECT 'pendiente', l.conv, l.telefono, l.nombre, l.cuando, l.prueba, l.agendada_en, r.clave\nFROM inma_recordatorios r JOIN inma_llamadas l ON l.conv = r.conv AND l.cuando = r.cuando\nWHERE r.tipo = 'resultado' AND r.resultado IS NULL AND l.estado = 'agendada' AND l.conv > 0\n  AND r.cuando > now() - interval '3 days'\n  AND extract(hour FROM now() AT TIME ZONE 'Europe/Madrid') BETWEEN 9 AND 20\n  AND mod(extract(minute FROM now())::int, 30) < 10\nORDER BY cuando\nLIMIT 40",
         "options": {}
       },
       "credentials": {
@@ -50,7 +50,7 @@
       "executeOnce": true,
       "onError": "continueRegularOutput",
       "position": [
-        440,
+        880,
         300
       ],
       "parameters": {
@@ -76,11 +76,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        660,
+        1100,
         300
       ],
       "parameters": {
-        "jsCode": "// Cada llamada con su lead del CRM (por los 9 últimos dígitos del teléfono; los «Anteriores» no cuentan)\nconst leads = ($input.first().json.datos || []).filter(l => l.id && !l.anterior);\nconst fase = l => (l.estado && typeof l.estado === 'object') ? (l.estado.nombre || '') : String(l.estado || '');\nreturn $('Pendientes').all().map(i => {\n  const r = i.json;\n  const t9 = String(r.telefono || '').replace(/\\D/g, '').slice(-9);\n  const l = r.prueba || t9.length < 9 ? null : leads.find(x => String(x.telefono || '').replace(/\\D/g, '').slice(-9) === t9);\n  return { json: { ...r, lead_id: l ? l.id : '', fase: l ? fase(l) : '', llamada_fijada: l ? (l.llamada_fijada || '') : '' } };\n});\n"
+        "jsCode": "// Cada llamada con su lead del CRM (por los 9 últimos dígitos del teléfono; los «Anteriores» no cuentan)\nconst leads = ($input.first().json.datos || []).filter(l => l.id && !l.anterior);\nconst fase = l => (l.estado && typeof l.estado === 'object') ? (l.estado.nombre || '') : String(l.estado || '');\nreturn $('Filtrar').all().map(i => {\n  const r = i.json;\n  const t9 = String(r.telefono || '').replace(/\\D/g, '').slice(-9);\n  const l = r.prueba || t9.length < 9 ? null : leads.find(x => String(x.telefono || '').replace(/\\D/g, '').slice(-9) === t9);\n  return { json: { ...r, lead_id: l ? l.id : '', fase: l ? fase(l) : '', llamada_fijada: l ? (l.llamada_fijada || '') : '' } };\n});\n"
       }
     },
     {
@@ -90,7 +90,7 @@
       "typeVersion": 4.2,
       "onError": "continueRegularOutput",
       "position": [
-        880,
+        1320,
         300
       ],
       "parameters": {
@@ -122,11 +122,11 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1100,
+        1540,
         300
       ],
       "parameters": {
-        "jsCode": "// Se recuerda o se pregunta salvo que el CRM diga otra cosa:\n//  - el lead está descartado, o su llamada fijada ya no es esa (la ha cambiado o quitado José Luis)\n//  - José Luis ya ha registrado la llamada (evento de llamada) o, después de la llamada, ya ha movido el lead\n// Las de prueba (contacto con prueba = si) no miran el CRM; su pregunta va a Jaime\nconst filas = $('Emparejar').all().map(i => i.json);\nconst hist = $input.all().map(i => (i.json || {}).datos || []);\nconst ms = v => { if (!v) return null; const d = DateTime.fromISO(String(v)); return d.isValid ? d.toMillis() : null; };\nreturn filas.map((r, i) => {\n  const ev = r.lead_id ? (hist[i] || []) : [];\n  const cuando = ms(r.cuando);\n  let motivo = '';\n  if (!r.prueba && r.lead_id) {\n    const desde = r.accion === 'recordar' ? ms(r.agendada_en) : cuando - 3600000;\n    if (r.fase === 'Descartado') motivo = 'el lead está descartado en el CRM';\n    else if (ms(r.llamada_fijada) === null) motivo = 'el lead no tiene llamada fijada en el CRM';\n    else if (Math.abs(ms(r.llamada_fijada) - cuando) > 60000) motivo = 'la llamada fijada en el CRM es otra';\n    else if (ev.some(e => e.tipo === 'llamada' && ms(e.fecha) >= desde)) motivo = 'José Luis ya ha registrado la llamada en el CRM';\n    else if (r.accion === 'preguntar' && ev.some(e => /@/.test(String(e.autor || '')) && ['cambio_fase', 'cambio_cualificacion'].includes(e.tipo) && ms(e.fecha) >= desde))\n      motivo = 'José Luis ya ha movido el lead en el CRM después de la llamada';\n  }\n  return { json: { ...r, enviar: !motivo, motivo } };\n});\n"
+        "jsCode": "// Se recuerda o se pregunta salvo que el CRM diga otra cosa:\n//  - el lead está descartado, o su llamada fijada ya no es esa (la ha cambiado o quitado José Luis)\n//  - José Luis ya ha registrado la llamada (evento de llamada) o, después de la llamada, ya ha movido el lead\n// Las de prueba (contacto con prueba = si) no miran el CRM; su pregunta va a Jaime\n// (19/12/2026) Si José Luis ha marcado la tarea como «Finalizado» en Mobilia: no se le pregunta y se apunta sola\n// como hecha; si ya se le había preguntado, se cierra; y no se recuerda al propietario una llamada ya hecha\nconst filas = $('Emparejar').all().map(i => i.json);\nconst hist = $input.all().map(i => (i.json || {}).datos || []);\nconst ms = v => { if (!v) return null; const d = DateTime.fromISO(String(v)); return d.isValid ? d.toMillis() : null; };\nreturn filas.map((r, i) => {\n  const ev = r.lead_id ? (hist[i] || []) : [];\n  const cuando = ms(r.cuando);\n  if (r.accion === 'pendiente') return { json: { ...r, enviar: false, motivo: '', hecha_mobilia: true,\n    ya_registrada: ev.some(e => e.tipo === 'llamada' && ms(e.fecha) >= cuando - 3600000) } };\n  let motivo = '';\n  if (!r.prueba && r.lead_id) {\n    const desde = r.accion === 'recordar' ? ms(r.agendada_en) : cuando - 3600000;\n    if (r.fase === 'Descartado') motivo = 'el lead está descartado en el CRM';\n    else if (ms(r.llamada_fijada) === null) motivo = 'el lead no tiene llamada fijada en el CRM';\n    else if (Math.abs(ms(r.llamada_fijada) - cuando) > 60000) motivo = 'la llamada fijada en el CRM es otra';\n    else if (ev.some(e => e.tipo === 'llamada' && ms(e.fecha) >= desde)) motivo = 'José Luis ya ha registrado la llamada en el CRM';\n    else if (r.accion === 'preguntar' && ev.some(e => /@/.test(String(e.autor || '')) && ['cambio_fase', 'cambio_cualificacion'].includes(e.tipo) && ms(e.fecha) >= desde))\n      motivo = 'José Luis ya ha movido el lead en el CRM después de la llamada';\n  }\n  if (!motivo && r.finalizada && r.accion === 'preguntar') return { json: { ...r, enviar: false, motivo: '', hecha_mobilia: true, ya_registrada: false } };\n  if (!motivo && r.finalizada && r.accion === 'recordar') motivo = 'José Luis ya ha marcado la llamada como finalizada en Mobilia';\n  return { json: { ...r, enviar: !motivo, motivo } };\n});\n"
       }
     },
     {
@@ -135,7 +135,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1320,
+        1980,
         300
       ],
       "parameters": {
@@ -169,7 +169,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1540,
+        2200,
         140
       ],
       "parameters": {
@@ -182,7 +182,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1980,
+        2640,
         140
       ],
       "parameters": {
@@ -196,7 +196,7 @@
       "typeVersion": 2.6,
       "alwaysOutputData": true,
       "position": [
-        2200,
+        2860,
         140
       ],
       "parameters": {
@@ -217,7 +217,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1540,
+        2200,
         420
       ],
       "parameters": {
@@ -251,7 +251,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1760,
+        2420,
         360
       ],
       "parameters": {
@@ -264,7 +264,7 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1980,
+        2640,
         360
       ],
       "parameters": {
@@ -285,7 +285,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2200,
+        2860,
         360
       ],
       "parameters": {
@@ -298,7 +298,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2640,
+        3300,
         360
       ],
       "parameters": {
@@ -312,7 +312,7 @@
       "typeVersion": 2.6,
       "alwaysOutputData": true,
       "position": [
-        2860,
+        3520,
         360
       ],
       "parameters": {
@@ -333,7 +333,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1760,
+        2420,
         560
       ],
       "parameters": {
@@ -347,7 +347,7 @@
       "typeVersion": 2.6,
       "alwaysOutputData": true,
       "position": [
-        1980,
+        2640,
         560
       ],
       "parameters": {
@@ -369,7 +369,7 @@
       "typeVersion": 4.2,
       "onError": "continueRegularOutput",
       "position": [
-        1760,
+        2420,
         140
       ],
       "parameters": {
@@ -409,7 +409,7 @@
       "typeVersion": 4.2,
       "onError": "continueRegularOutput",
       "position": [
-        2420,
+        3080,
         360
       ],
       "parameters": {
@@ -441,6 +441,196 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.cuerpo) }}"
       }
+    },
+    {
+      "id": "8a71a6e7-563a-460f-8ed0-543a0c35f103",
+      "name": "Tareas en Mobilia",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "onError": "continueRegularOutput",
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "UbRhE9QfeG5DoCAu",
+          "mode": "list",
+          "cachedResultName": "PROPIETARIOS · Tareas en Mobilia"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "desde": "={{ $now.setZone('Europe/Madrid').startOf('day').minus({ days: 4 }).toFormat(\"yyyy-MM-dd'T'HH:mm:ss\") }}",
+            "hasta": "={{ $now.setZone('Europe/Madrid').endOf('day').plus({ days: 1 }).toFormat(\"yyyy-MM-dd'T'HH:mm:ss\") }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "desde",
+              "displayName": "desde",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "hasta",
+              "displayName": "hasta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "5bc3f18d-5e70-470e-8cbb-0e6aee1099fb",
+      "name": "Filtrar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// (19/12/2026) Cómo está cada llamada en la agenda de Mobilia de José Luis: «finalizada» si ha marcado su tarea como\n// «Finalizado» (misma hora y mismo propietario: conversación o WhatsApp). Si Mobilia no contesta, se sigue como siempre.\n// Las ya preguntadas y sin contestar («pendiente») sólo siguen si están finalizadas\nconst m = $input.first().json || {};\nconst tareas = m.ok === true ? (m.tareas || []) : [];\nconst ms = v => { const d = DateTime.fromISO(String(v || '')); return d.isValid ? d.toMillis() : null; };\nconst t9 = v => String(v || '').replace(/\\D/g, '').slice(-9);\nconst finalizada = r => tareas.some(t => t.estado === 'Finalizado' && t.prueba === (r.prueba === true)\n  && ms(t.fechaInicio) !== null && Math.abs(ms(t.fechaInicio) - ms(r.cuando)) < 60000\n  && (t.conv ? Number(t.conv) === Number(r.conv) : (t9(t.whatsapp).length === 9 && t9(t.whatsapp) === t9(r.telefono))));\nreturn $('Pendientes').all()\n  .map(i => ({ json: { ...i.json, finalizada: finalizada(i.json) } }))\n  .filter(i => i.json.accion !== 'pendiente' || i.json.finalizada);\n"
+      }
+    },
+    {
+      "id": "7c571393-1461-49ce-9ec3-a24226362b60",
+      "name": "¿Hecha en Mobilia?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1760,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "23e5a1a9-d4b6-4212-88f8-c14746e75234",
+              "leftValue": "={{ $json.hecha_mobilia === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "315e8bd5-ac9a-4f8a-83ca-8e0f599b92b1",
+      "name": "Apuntar hechas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// (19/12/2026) Llamadas que José Luis ha marcado como «Finalizado» en Mobilia: se dan por hechas, como si hubiera\n// tocado «✅ Hecha» en el enlace (si ya tenía el enlace, la página le dirá «Ya está marcada»).\n// Sólo se marcan las que siguen sin marcar: lo que devuelve son las que se acaban de marcar\nconst q = s => \"'\" + String(s ?? '').replace(/'/g, \"''\") + \"'\";\nconst filas = $input.all().map(i => i.json);\nconst vals = filas.map(r => `(${q(r.clave)}, 'resultado', ${q(r.lead_id)}, ${Number(r.conv)}, ${q(r.nombre)}, ${q(r.cuando)}, ${r.prueba === true}, 'hecha', now())`);\nconst sql = `WITH m AS (INSERT INTO inma_recordatorios (clave, tipo, lead_id, conv, nombre, cuando, prueba, resultado, resuelto) VALUES ${vals.join(', ')} ` +\n  `ON CONFLICT (clave) DO UPDATE SET resultado = 'hecha', resuelto = now() WHERE inma_recordatorios.resultado IS NULL RETURNING clave, conv, cuando), ` +\n  `l AS (UPDATE inma_llamadas x SET estado = 'hecha', ts = now() FROM m WHERE x.conv = m.conv AND x.cuando = m.cuando AND x.estado = 'agendada' RETURNING x.conv) ` +\n  `SELECT m.clave, (SELECT count(*) FROM l) AS llamadas FROM m`;\nreturn [{ json: { filas, sql } }];\n"
+      }
+    },
+    {
+      "id": "1e0a8b32-12fb-4367-a48f-3c4e562336af",
+      "name": "Guardar hechas",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "alwaysOutputData": true,
+      "position": [
+        2200,
+        -100
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.sql }}",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "mPpeyPnBI9x4e4aP",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "8efce454-f63f-4664-9b6f-5f00567cd12d",
+      "name": "Eventos hechas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        -100
+      ],
+      "parameters": {
+        "jsCode": "// Evento de llamada «Contesta» en el CRM para las que se acaban de marcar, como el botón «✅ Hecha».\n// No en las de prueba, ni si el propietario no está en el CRM, ni si José Luis ya la apuntó él en el CRM\nconst marcadas = new Set($input.all().map(i => (i.json || {}).clave).filter(Boolean));\nconst out = [];\nfor (const r of $('Apuntar hechas').first().json.filas) {\n  if (!marcadas.has(r.clave) || r.prueba === true || !r.lead_id || r.ya_registrada) continue;\n  const cuando = DateTime.fromISO(String(r.cuando)).setZone('Europe/Madrid');\n  const fecha = cuando.setLocale('es').toFormat(\"d 'de' LLLL 'a las' HH:mm\");\n  out.push({ json: { lead_id: r.lead_id, evento: { tipo: 'llamada', direccion: 'saliente', resultado: 'Contesta', fecha: cuando.toISO(),\n    texto: `Llamada del ${fecha} agendada por INMA: hecha. José Luis la ha marcado como finalizada en Mobilia.` } } });\n}\nreturn out;\n"
+      }
+    },
+    {
+      "id": "5064f575-8587-4694-9efa-c16beeeb35c2",
+      "name": "Llamada hecha en el CRM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        2640,
+        -100
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://crm.vivalta.serversvisionarius.com/api/v1/leads/{{ $json.lead_id }}/eventos",
+        "options": {
+          "timeout": 20000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 600
+            }
+          }
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer __CRM_API_KEY__"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.evento) }}"
+      }
     }
   ],
   "connections": {
@@ -459,7 +649,7 @@
       "main": [
         [
           {
-            "node": "Leads del CRM",
+            "node": "Tareas en Mobilia",
             "type": "main",
             "index": 0
           }
@@ -503,7 +693,7 @@
       "main": [
         [
           {
-            "node": "¿Recordar?",
+            "node": "¿Hecha en Mobilia?",
             "type": "main",
             "index": 0
           }
@@ -639,6 +829,79 @@
         [
           {
             "node": "Guardar omitidas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tareas en Mobilia": {
+      "main": [
+        [
+          {
+            "node": "Filtrar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar": {
+      "main": [
+        [
+          {
+            "node": "Leads del CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Hecha en Mobilia?": {
+      "main": [
+        [
+          {
+            "node": "Apuntar hechas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Recordar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apuntar hechas": {
+      "main": [
+        [
+          {
+            "node": "Guardar hechas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar hechas": {
+      "main": [
+        [
+          {
+            "node": "Eventos hechas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eventos hechas": {
+      "main": [
+        [
+          {
+            "node": "Llamada hecha en el CRM",
             "type": "main",
             "index": 0
           }
