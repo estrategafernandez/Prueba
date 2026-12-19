@@ -387,13 +387,15 @@ Google Calendar de cada comercial y escriben al cliente por WhatsApp.
 
 | Workflow | Cuándo | Plantilla |
 |---|---|---|
-| Recordatorio visita 3h antes | 3 h antes del **inicio** de la visita | `recordatorio_visita_lucia` (Utilidad, botones «¡Sí, confirmo!» y «Necesito cambiarla»); mientras Meta no la apruebe, `confirmacion_visita` (la de DCano, Marketing) |
-| Seguimiento post-visita 24h después | 24 h después del **final** de la visita (lo pidieron en la reunión; en DCano son 3 h) | `seguimiento_visita_lucia` (Utilidad, nombra el inmueble y al comercial); mientras tanto, `seguimiento_visita` (DCano, dice «hace unas horas») |
+| Recordatorio visita 3h antes | 3 h antes del **inicio** de la visita | `recordatorio_visita_lucia` (Utilidad, botones «¡Sí, confirmo!» y «Necesito cambiarla») |
+| Seguimiento post-visita 24h después | 24 h después del **final** de la visita (lo pidieron en la reunión; en DCano son 3 h) | `seguimiento_visita_lucia` (Utilidad, nombra el inmueble y al comercial) |
 
-Las dos de Lucía se pidieron a Meta el 18-12 y están **pendientes de aprobación**
-(`meta/plantillas_visitas_lucia.json`). La plantilla se elige al construir el workflow: en
-cuanto Meta las apruebe hay que volver a construirlos (`visitas.py recordatorio` y
-`visitas.py seguimiento`) para que usen las de Lucía.
+Las dos de Lucía (`meta/plantillas_visitas_lucia.json`) las **aprobó Meta el 19-12** en
+Utilidad, están sincronizadas en Chatwoot y los dos workflows ya están construidos con ellas.
+Ejemplo: «Hola *Laura*, soy Lucía, la IA de Inmobros. Te recuerdo que hoy a las *17:30*
+tienes la visita del inmueble BRO00381 (Centro). ¿Nos confirmas tu asistencia?». Si
+alguna vez no estuvieran aprobadas, el constructor usa las de DCano (`confirmacion_visita`
+y `seguimiento_visita`, de Marketing).
 
 **Cómo funciona** (`Programador → Configuración → Agenda David / Mayte / Silvia → Unificar
 agendas → SeleccionarVisitas → Fichas → Preparar envío → EnviarPlantillaVisita`):
@@ -429,18 +431,41 @@ agendas → SeleccionarVisitas → Fichas → Preparar envío → EnviarPlantill
   (qué ha fallado), aviso cualificado con el motivo y búsqueda de alternativas (nunca el
   mismo inmueble). No pudo ir → días y franja → aviso de visita.
 
-**Para ponerlo en marcha** (lo que falta):
-1. **Conectar en n8n el Google Calendar de David, Mayte y Silvia.** En n8n de Inmobros no
-   hay ninguna credencial de Google. Cada uno, con su cuenta de Google: *Credentials → Add
-   credential → Google Calendar OAuth2 API* (hace falta un cliente OAuth de Google Cloud con
-   la API de Calendar activada y la URL de redirección de n8n). Después, en los **dos**
-   workflows, elegir su credencial en el nodo «Agenda David», «Agenda Mayte» y «Agenda
-   Silvia» (calendario `primary`; si Inmovilla escribe en otro calendario, cambiarlo ahí).
-2. **Confirmar que Inmovilla sincroniza las visitas** con el Google Calendar de cada
-   comercial y con el formato de arriba. No se ha podido ver sin acceso a sus calendarios:
-   con el primer evento real hay que revisar la primera ejecución.
-3. Publicar los dos workflows.
-4. En producción, `MODO_PRUEBA = false` en EnviarPlantillaVisita (nodo «Preparar»).
+**Diagnóstico.** Cada escenario tiene un nodo «Diagnóstico» (en paralelo, no envía nada)
+que enseña, en cada ejecución, qué ha leído cada agenda y por qué cada evento cuenta o no
+como visita: «el título no empieza por «Visita»», «sin bloque «Demanda:»», «sin móvil del
+cliente», «de todo el día»… Si una credencial de Google ha caducado, sale ahí el error y
+esa agenda no envía nada. Probado con eventos simulados y con un error `invalid_grant`.
+
+**Lo único que falta: conectar Google Calendar** (todo lo demás está hecho y probado):
+1. **Cliente OAuth de Google Cloud** (Visionarius). Vale el mismo proyecto de Google Cloud
+   que DCano, añadiendo la URL de redirección de Inmobros, o uno nuevo:
+   - API: **Google Calendar API** activada.
+   - Pantalla de consentimiento: tipo *Externo* y estado **«En producción»**. Si se queda en
+     «Prueba», Google caduca el permiso **a los 7 días** y los recordatorios dejan de salir
+     (el Diagnóstico lo enseñaría como `invalid_grant`).
+   - URI de redirección autorizada:
+     `https://n8n-inmobros.serversvisionarius.com/rest/oauth2-credential/callback`
+2. **Una credencial por comercial en n8n**: *Credentials → Create credential → Google
+   Calendar OAuth2 API*, con el Client ID y el Client Secret del paso 1, y **«Sign in with
+   Google» con la cuenta de Google del comercial** (la del calendario donde Inmovilla le
+   escribe las visitas). Nombres: **«Google Calendar David»**, **«Google Calendar Mayte»**,
+   **«Google Calendar Silvia»** (basta con que el nombre lleve el del comercial; vale
+   «Maite»). Si alguno no usa Google Calendar, se queda fuera.
+3. **Ponerlas en los workflows y publicar.** Lo hace Visionarius con el constructor
+   (`visitas.py conectar`): encuentra las credenciales por el nombre, monta las agendas de
+   quien la tenga y publica los dos workflows. A mano: en los **dos** workflows, elegir la
+   credencial en «Agenda David», «Agenda Mayte» y «Agenda Silvia» (calendario `primary`; si
+   Inmovilla escribe en otro calendario, se elige ahí), borrar las agendas de quien no tenga,
+   y publicar.
+4. **Prueba real**, todavía en modo prueba: David (o Mayte, o Silvia) crea en Inmovilla una
+   visita para dentro de unas 4 horas en la que **la demanda sea él mismo, con su móvil**.
+   Le tiene que llegar el recordatorio 3 h antes y, al día siguiente, el seguimiento. Con
+   visitas de clientes reales, en modo prueba no se les escribe (el subworkflow lo para),
+   pero el Diagnóstico enseña si se habrían detectado bien: así se confirma que Inmovilla
+   escribe las visitas con el formato esperado.
+5. **Producción**: `MODO_PRUEBA = false` en EnviarPlantillaVisita (nodo «Preparar»), junto
+   con el resto (§7).
 
 **Probado** (18-12, con un workflow temporal que simula el calendario y ya borrado):
 - Selección: de 8 eventos solo sale la visita de las 15:00 a las 12:05 (la de las 15:15 aún
@@ -456,6 +481,8 @@ agendas → SeleccionarVisitas → Fichas → Preparar envío → EnviarPlantill
   se envía («modo prueba»).
 - Respuestas en el simulador de WhatsApp: confirma, quiere cambiarla, le ha encantado (con
   oferta), no le encaja (oscuro y cocina pequeña) y no pudo ir: todas como arriba.
+- 19-12, con las plantillas de Lucía ya aprobadas: **envío real de las dos** al teléfono de
+  Visionarius (conversación 12 de Chatwoot), con su nota privada.
 - Repetidas las pruebas de WhatsApp de la reunión con el prompt nuevo (alquiler que cumple y
   que no, compra, «¿puedo hablar con Silvia?»): bien. En el alquiler que cumple Lucía todavía
   decía «encajáis con los requisitos del seguro»; ahora tiene una frase fija («Con esto Mayte
@@ -894,7 +921,7 @@ El número usa `latest_published`, así que coge la versión nueva sin tocar nad
 | Quién | Qué |
 |---|---|
 | Inmobros | Decidir las **etiquetas por fases** propuestas en la reunión; confirmar que las **demandas de medio 21** de Inmovilla son los portales (§3.8) para captar desde ahí; quién recibe todos los avisos en producción; preguntas de **locales y terrenos** (siguen las de por defecto); **desviar el fijo** de la oficina al +34 949 174 032 y probar a fondo |
-| Visionarius (Jaime) | **Recordatorios de visita** (§3.9): montados y probados; falta conectar en n8n el **Google Calendar de David, Mayte y Silvia**, comprobar con una visita real que Inmovilla la escribe en su calendario, y volver a construirlos cuando Meta apruebe las plantillas de Lucía. **Llamadas salientes desde el panel** con el número de la IA (+34 949 174 032), grabadas y guardadas en la conversación |
+| Visionarius (Jaime) | **Recordatorios de visita** (§3.9): todo hecho y probado, con las plantillas de Lucía aprobadas; solo falta el **cliente OAuth de Google** y conectar en n8n el **Google Calendar de David, Mayte y Silvia** (pasos en §3.9), y una visita de prueba en Inmovilla. **Llamadas salientes desde el panel** con el número de la IA (+34 949 174 032), grabadas y guardadas en la conversación |
 | Inmobros (teléfono) | Vigilar el saldo de Retell (se agotó el 9-12-2026 y se recargó ese día: sin saldo no atiende); **dirección y horario de la oficina** para el asistente telefónico (hoy dice que se lo confirma un compañero); hacer una **llamada real de prueba** (§8) |
 | Visionarius | Usuarios de Chatwoot para los comerciales |
 | Más adelante | Avisos por email (no hay credencial SMTP/Gmail en n8n; hoy los avisos van por WhatsApp y nota en el panel) |

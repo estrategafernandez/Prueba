@@ -4,7 +4,7 @@
  "active": false,
  "nodes": [
   {
-   "id": "a3661173-525d-4dd6-8a07-06cd7651c2fe",
+   "id": "da0eb931-ace4-4e75-884f-34e73c3ef8c4",
    "name": "Nota",
    "type": "n8n-nodes-base.stickyNote",
    "typeVersion": 1,
@@ -16,11 +16,11 @@
     "color": 7,
     "width": 520,
     "height": 640,
-    "content": "## Recordatorio visita 3h antes\n\n**Qué hace** (como el Escenario 1 de DCano)\nCada 15 minutos lee el Google Calendar de David, Mayte y Silvia y busca las visitas que empiezan dentro de 3 horas. Al cliente le envía la plantilla por WhatsApp (Chatwoot), deja nota privada y lo guarda en la memoria de Lucía.\n\n**De dónde salen los datos**\nDe las visitas que el comercial pone en Inmovilla y que Inmovilla vuelca en su Google Calendar: título «Visita … Ref: …» y, en la descripción, el bloque «Demanda:» con el nombre y los teléfonos del cliente (se usa el móvil). El bloque del propietario se ignora. Lo que no tenga ese formato no se toca.\n\n**Antes de activar**: conectar en los nodos «Agenda …» la credencial «Google Calendar OAuth2» de cada comercial.\n\n**Ajustes** en «Configuración»: horas, ventana (= intervalo del programador), plantilla y horario de envío (9 a 21 h).\n**Modo prueba**: en el subworkflow EnviarPlantillaVisita (solo escribe a los teléfonos de prueba)."
+    "content": "## Recordatorio visita 3h antes\n\n**Qué hace** (como el Escenario 1 de DCano)\nCada 15 minutos lee el Google Calendar de David, Mayte y Silvia y busca las visitas que empiezan dentro de 3 horas. Al cliente le envía la plantilla por WhatsApp (Chatwoot), deja nota privada y lo guarda en la memoria de Lucía.\n\n**De dónde salen los datos**\nDe las visitas que el comercial pone en Inmovilla y que Inmovilla vuelca en su Google Calendar: título «Visita … Ref: …» y, en la descripción, el bloque «Demanda:» con el nombre y los teléfonos del cliente (se usa el móvil). El bloque del propietario se ignora. Lo que no tenga ese formato no se toca.\n\n**Antes de activar**: crear en n8n la credencial «Google Calendar OAuth2 API» de cada comercial, con su nombre («Google Calendar David», «Google Calendar Mayte», «Google Calendar Silvia»), y reconstruir con `visitas.py conectar`, que las pone en los nodos «Agenda …» y publica. A mano: elegirla en cada nodo «Agenda …» y publicar.\n\n**Diagnóstico**: el nodo «Diagnóstico» enseña en cada ejecución qué ha leído cada agenda y por qué un evento cuenta o no como visita (y el error si una credencial ha caducado).\n\n**Ajustes** en «Configuración»: horas, ventana (= intervalo del programador), plantilla y horario de envío (9 a 21 h).\n**Modo prueba**: en el subworkflow EnviarPlantillaVisita (solo escribe a los teléfonos de prueba)."
    }
   },
   {
-   "id": "2128be76-091c-4db6-8a74-0fda90cfe8b0",
+   "id": "9db3973d-ed43-4de9-83da-011cd6740874",
    "name": "Programador",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.2,
@@ -40,7 +40,7 @@
    }
   },
   {
-   "id": "ecb2eb84-8728-43d1-b732-df1b255103ae",
+   "id": "7ea85cea-0322-40d7-a716-717231cf4e45",
    "name": "Configuración",
    "type": "n8n-nodes-base.set",
    "typeVersion": 3.4,
@@ -52,55 +52,55 @@
     "assignments": {
      "assignments": [
       {
-       "id": "b9c55fff-5789-4acd-83bf-f6d696f0aaaf",
+       "id": "755767c1-8fc8-439b-b817-1a2be2a7e635",
        "name": "tipo",
        "value": "recordatorio",
        "type": "string"
       },
       {
-       "id": "8c746990-9103-4442-847a-42169eb1760a",
+       "id": "9ee12975-f459-4b45-be0a-09f509404d33",
        "name": "horas_desplazamiento",
        "value": 3,
        "type": "number"
       },
       {
-       "id": "c6f72a3e-be48-466c-b03d-2faaf7a3bddd",
+       "id": "1ed7f3da-ce95-44ac-960b-b6367122f068",
        "name": "ventana_minutos",
        "value": 15,
        "type": "number"
       },
       {
-       "id": "0e9aa637-6764-4155-a0f7-1ea8f22075c6",
+       "id": "7f6ccf2d-263d-45f3-9bba-8955bf341b23",
        "name": "sentido",
        "value": "antes",
        "type": "string"
       },
       {
-       "id": "feab96ac-a8f6-4879-886d-c7a522994cdd",
+       "id": "e69d89bb-2dad-4529-96ee-76572a2e08b6",
        "name": "referencia",
        "value": "inicio",
        "type": "string"
       },
       {
-       "id": "c8da4f33-dd28-4460-bc59-26a1bab70f23",
+       "id": "2eba65e6-39e0-4a54-93a6-31be23bed6b9",
        "name": "plantilla",
-       "value": "confirmacion_visita",
+       "value": "recordatorio_visita_lucia",
        "type": "string"
       },
       {
-       "id": "1069a8a7-61e5-4d8b-8a20-e67c0ada648c",
+       "id": "5a58509d-45a1-462f-8850-53ec878e2ec8",
        "name": "hora_inicio_envios",
        "value": 9,
        "type": "number"
       },
       {
-       "id": "681f3cad-15cd-466d-ae86-cfb7b5fe87e7",
+       "id": "758cfe36-44b9-43a4-a200-df69058f18f3",
        "name": "hora_fin_envios",
        "value": 21,
        "type": "number"
       },
       {
-       "id": "80564058-2903-48bb-8ab3-e49c5eb9dbec",
+       "id": "b61fe13d-d252-4140-974c-6c418a0153fc",
        "name": "ahora_prueba",
        "value": "",
        "type": "string"
@@ -111,10 +111,11 @@
    }
   },
   {
-   "id": "e616f55c-86bc-46ea-8840-5fb72532144f",
+   "id": "df755813-fda1-404f-a5d2-41206145f6cd",
    "name": "Agenda David",
    "type": "n8n-nodes-base.googleCalendar",
    "typeVersion": 1.3,
+   "alwaysOutputData": true,
    "onError": "continueRegularOutput",
    "position": [
     520,
@@ -134,7 +135,7 @@
    }
   },
   {
-   "id": "9d9cec17-4ed7-4764-963f-0df099b132a2",
+   "id": "05b3da64-1601-42a2-a355-dfacbbea2f59",
    "name": "Marcar David",
    "type": "n8n-nodes-base.set",
    "typeVersion": 3.4,
@@ -146,13 +147,13 @@
     "assignments": {
      "assignments": [
       {
-       "id": "dd2e2b90-64aa-4d05-95c1-b6b2dd642f18",
+       "id": "f144ee1d-c0ea-4819-9a12-37ddecdd6e00",
        "name": "comercial",
        "value": "David",
        "type": "string"
       },
       {
-       "id": "fb4d5395-b4a0-4163-92fe-a1394a2cdb61",
+       "id": "457449c8-1a48-4f5a-9adc-f523d241d72f",
        "name": "comercial_chatwoot_id",
        "value": 2,
        "type": "number"
@@ -164,10 +165,11 @@
    }
   },
   {
-   "id": "acf73649-72f5-4b44-84b2-fc8cc26c96b4",
+   "id": "6390514d-3fb9-4ee3-b6d6-be15239f8c28",
    "name": "Agenda Mayte",
    "type": "n8n-nodes-base.googleCalendar",
    "typeVersion": 1.3,
+   "alwaysOutputData": true,
    "onError": "continueRegularOutput",
    "position": [
     520,
@@ -187,7 +189,7 @@
    }
   },
   {
-   "id": "e6a2d318-b057-4958-9615-29de59f08e87",
+   "id": "f57944ca-fa66-4c32-9153-8a957d6ade8c",
    "name": "Marcar Mayte",
    "type": "n8n-nodes-base.set",
    "typeVersion": 3.4,
@@ -199,13 +201,13 @@
     "assignments": {
      "assignments": [
       {
-       "id": "6cbe78ae-b5d0-4773-94a1-5eaad1f444bc",
+       "id": "1130bdcf-9587-4e24-84dc-0e14b1f7e27c",
        "name": "comercial",
        "value": "Mayte",
        "type": "string"
       },
       {
-       "id": "d8bbc555-a5e1-4ac9-900f-dbc892bf9fcd",
+       "id": "c9c8b718-1f2a-4884-8c1f-cd2afe7c205c",
        "name": "comercial_chatwoot_id",
        "value": 3,
        "type": "number"
@@ -217,10 +219,11 @@
    }
   },
   {
-   "id": "7a7e7dd0-4a20-4c60-837d-e4312e7839bc",
+   "id": "3bddf613-f646-4036-99d6-a617b2c80c0c",
    "name": "Agenda Silvia",
    "type": "n8n-nodes-base.googleCalendar",
    "typeVersion": 1.3,
+   "alwaysOutputData": true,
    "onError": "continueRegularOutput",
    "position": [
     520,
@@ -240,7 +243,7 @@
    }
   },
   {
-   "id": "5af488b7-1088-4e49-b9ea-04ed1cc6ad56",
+   "id": "e5cb5f0c-2d4b-4e2f-aa1a-b6ef026dfbde",
    "name": "Marcar Silvia",
    "type": "n8n-nodes-base.set",
    "typeVersion": 3.4,
@@ -252,13 +255,13 @@
     "assignments": {
      "assignments": [
       {
-       "id": "30c96a26-c047-403c-a3ad-c45fdcb168c8",
+       "id": "bee407fb-9821-4723-aa25-a4e4488f3f5a",
        "name": "comercial",
        "value": "Silvia",
        "type": "string"
       },
       {
-       "id": "577d511e-6d66-4a3f-a937-b8813f8a4197",
+       "id": "0950d826-81a6-45a5-a9c0-bb095617f8b8",
        "name": "comercial_chatwoot_id",
        "value": 4,
        "type": "number"
@@ -270,7 +273,7 @@
    }
   },
   {
-   "id": "e71e51e1-6743-4568-930c-227352b52116",
+   "id": "96ac6469-e63b-4866-80c7-37c9db69970d",
    "name": "Unificar agendas",
    "type": "n8n-nodes-base.merge",
    "typeVersion": 3.2,
@@ -284,7 +287,7 @@
    }
   },
   {
-   "id": "040edb98-bb1b-4971-9413-7eed1c92b495",
+   "id": "41a935c2-da7d-4612-9f13-311a53f10900",
    "name": "SeleccionarVisitas",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -297,7 +300,21 @@
    }
   },
   {
-   "id": "946e2a34-638a-4ab8-9a21-2652310d2e7b",
+   "id": "9a120f79-15e3-4907-822a-b010f84a7e7c",
+   "name": "Diagnóstico",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "onError": "continueRegularOutput",
+   "position": [
+    1240,
+    260
+   ],
+   "parameters": {
+    "jsCode": "\n// Diagnóstico (no envía nada): qué ha leído cada agenda en esta vuelta y por qué cada evento\n// cuenta o no como visita. Sirve para comprobar, con las primeras visitas reales, que\n// Inmovilla las escribe con el formato esperado, y para ver si una credencial ha caducado.\nconst cfg = $('Configuración').first().json;\n// Teléfonos de un texto: se queda con el móvil (6/7 en España, o con prefijo internacional).\nfunction movil(txt) {\n  const nums = String(txt || '').match(/\\+?\\d[\\d\\s().-]{7,}\\d/g) || [];\n  const limpios = nums.map((n) => n.replace(/[\\s().-]/g, '')).filter((n) => n.replace(/\\D/g, '').length >= 9);\n  const es = (n) => n.replace(/^\\+?34|^0034/, '');\n  return limpios.find((n) => /^[67]\\d{8}$/.test(es(n))) || limpios.find((n) => /^(\\+|00)/.test(n) && !/^(\\+|00)34/.test(n)) || '';\n}\n\nfunction referenciaDe(...textos) {\n  for (const t of textos) {\n    const m = String(t || '').match(/\\bRef(?:erencia)?\\.?\\s*:?\\s*([A-Za-z]{2,4}\\d{3,6})\\b/i);\n    if (m) return m[1].toUpperCase();\n  }\n  return '';\n}\n\n// Formato de las visitas que Inmovilla vuelca en Google Calendar. La descripción trae\n// dos bloques con teléfono: el del propietario y, más abajo, el del cliente bajo\n// «Demanda:». Solo vale el segundo: avisar al propietario como si fuera el\n// comprador sería un destrozo.\nfunction datosDelCliente(ev) {\n  const resumen = String(ev.summary || '');\n  const desc = String(ev.description || '').replace(/<br\\s*\\/?>/gi, '\\n').replace(/<[^>]+>/g, ' ').replace(/~/g, '\\n');\n  if (!/^\\s*Visita\\b/i.test(resumen) || /visita\\s+t[eé]cnica/i.test(resumen)) return null;\n  const partes = desc.split(/Demanda\\s*:/i);\n  if (partes.length < 2) return null;\n  const bloqueCliente = partes[1].replace(/^\\s+/, '');\n  const lineaTel = (bloqueCliente.match(/(?:Tel[eé]fonos?|M[oó]vil(?:es)?)\\s*:\\s*([^\\n]+)/i) || [])[1] || '';\n  const telefono = movil(lineaTel);\n  if (!telefono) return null;\n  const mNom = bloqueCliente.match(/^[^\\S\\n]*([^\\n]+)/);\n  let nombreCompleto = (mNom ? mNom[1] : '').replace(/(?:Tel[eé]fonos?|M[oó]vil|Email|Correo)\\s*:.*$/i, '').trim();\n  if (!nombreCompleto || /^\\d/.test(nombreCompleto)) nombreCompleto = ((bloqueCliente.match(/Nombre\\s*:\\s*([^\\n]+)/i) || [])[1] || '').trim();\n  return { telefono, nombreCompleto, ref: referenciaDe(resumen, desc) };\n}\n\n\nfunction motivo(ev) {\n  const resumen = String(ev.summary || '');\n  if (ev.status === 'cancelled') return 'cancelada';\n  if (!(ev.start && ev.start.dateTime)) return 'de todo el día';\n  if (!/^\\s*Visita\\b/i.test(resumen)) return 'el título no empieza por «Visita»';\n  if (/visita\\s+t[eé]cnica/i.test(resumen)) return 'visita técnica';\n  const desc = String(ev.description || '').replace(/<br\\s*\\/?>/gi, '\\n').replace(/<[^>]+>/g, ' ').replace(/~/g, '\\n');\n  if (desc.split(/Demanda\\s*:/i).length < 2) return 'sin bloque «Demanda:» en la descripción';\n  return 'sin móvil del cliente en «Demanda:»';\n}\nconst agendas = {};\nfor (const it of $input.all()) {\n  const j = it.json || {};\n  if (!j.comercial) continue; // el item de Configuración\n  const a = agendas[j.comercial] = agendas[j.comercial] || { leida: true, eventos: 0, visitas: [], descartes: [], error: '' };\n  if (j.error) { a.leida = false; a.error = String(j.error.message || j.error.description || j.error).slice(0, 300); continue; }\n  if (!j.id) continue;\n  a.eventos++;\n  const ini = DateTime.fromISO((j.start && (j.start.dateTime || j.start.date)) || '').setZone('Europe/Madrid');\n  const cuando = ini.isValid ? ini.toFormat('dd/MM HH:mm') : '?';\n  const titulo = String(j.summary || '').slice(0, 80);\n  const c = (j.status !== 'cancelled' && j.start && j.start.dateTime) ? datosDelCliente(j) : null;\n  if (c) a.visitas.push({ cuando, titulo, ref: c.ref, cliente: c.nombreCompleto, movil: '···' + c.telefono.slice(-3) });\n  else a.descartes.push({ cuando, titulo, motivo: motivo(j) });\n}\nreturn [{ json: { tipo: cfg.tipo, ahora: $now.setZone('Europe/Madrid').toFormat('dd/MM/yyyy HH:mm'), agendas } }];\n"
+   }
+  },
+  {
+   "id": "084a4914-21d1-48fe-b493-992262ccb509",
    "name": "Fichas",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -321,7 +338,7 @@
    }
   },
   {
-   "id": "4e84a8f3-17c3-463c-b8b9-61c0ec4f4414",
+   "id": "eb4b3c9c-a5ad-4ca1-b535-6a7cf564ed45",
    "name": "Preparar envío",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -334,7 +351,7 @@
    }
   },
   {
-   "id": "a6362e1c-334d-480e-96fe-f8782e392d4d",
+   "id": "b63055dc-e59e-43b8-ae71-220aa33e28bc",
    "name": "Enviar plantilla",
    "type": "n8n-nodes-base.executeWorkflow",
    "typeVersion": 1.2,
@@ -573,6 +590,11 @@
   "Unificar agendas": {
    "main": [
     [
+     {
+      "node": "Diagnóstico",
+      "type": "main",
+      "index": 0
+     },
      {
       "node": "SeleccionarVisitas",
       "type": "main",
