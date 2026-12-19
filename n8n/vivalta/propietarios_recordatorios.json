@@ -589,7 +589,7 @@
         -100
       ],
       "parameters": {
-        "jsCode": "// Evento de llamada «Contesta» en el CRM para las que se acaban de marcar, como el botón «✅ Hecha».\n// No en las de prueba, ni si el propietario no está en el CRM, ni si José Luis ya la apuntó él en el CRM\nconst marcadas = new Set($input.all().map(i => (i.json || {}).clave).filter(Boolean));\nconst out = [];\nfor (const r of $('Apuntar hechas').first().json.filas) {\n  if (!marcadas.has(r.clave) || r.prueba === true || !r.lead_id || r.ya_registrada) continue;\n  const cuando = DateTime.fromISO(String(r.cuando)).setZone('Europe/Madrid');\n  const fecha = cuando.setLocale('es').toFormat(\"d 'de' LLLL 'a las' HH:mm\");\n  out.push({ json: { lead_id: r.lead_id, evento: { tipo: 'llamada', direccion: 'saliente', resultado: 'Contesta', fecha: cuando.toISO(),\n    texto: `Llamada del ${fecha} agendada por INMA: hecha. José Luis la ha marcado como finalizada en Mobilia.` } } });\n}\nreturn out;\n"
+        "jsCode": "// Evento de llamada «Contesta» en el CRM para las que se acaban de marcar, como el botón «✅ Hecha», y (19/12) el\n// resultado de la llamada «Realizada» (lo apunta «Resultado en el CRM» a través de «Etapa CRM»).\n// No en las de prueba, ni si el propietario no está en el CRM, ni si José Luis ya la apuntó él en el CRM\nconst marcadas = new Set($input.all().map(i => (i.json || {}).clave).filter(Boolean));\nconst out = [];\nfor (const r of $('Apuntar hechas').first().json.filas) {\n  if (!marcadas.has(r.clave) || r.prueba === true || !r.lead_id || r.ya_registrada) continue;\n  const cuando = DateTime.fromISO(String(r.cuando)).setZone('Europe/Madrid');\n  const fecha = cuando.setLocale('es').toFormat(\"d 'de' LLLL 'a las' HH:mm\");\n  out.push({ json: { lead_id: r.lead_id, evento: { tipo: 'llamada', direccion: 'saliente', resultado: 'Contesta', fecha: cuando.toISO(),\n    texto: `Llamada del ${fecha} agendada por INMA: hecha. José Luis la ha marcado como finalizada en Mobilia.` },\n    resultado: { telefono: String(r.telefono || ''), crm_leads: r.lead_id,\n      campos: JSON.stringify({ resultado_llamada: 'Realizada', resultado_desde: cuando.minus({ hours: 1 }).toUTC().toISO() }) } } });\n}\nreturn out;"
       }
     },
     {
@@ -630,6 +630,119 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($json.evento) }}"
+      }
+    },
+    {
+      "id": "da6ad774-9430-4e57-af22-da08ee6e779c",
+      "name": "Resultado en el CRM",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "onError": "continueRegularOutput",
+      "position": [
+        2860,
+        -100
+      ],
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mBvQf7QNwyk8hrfO",
+          "mode": "list",
+          "cachedResultName": "PROPIETARIOS · Etapa CRM"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telefono": "={{ $('Eventos hechas').item.json.resultado.telefono }}",
+            "crm_leads": "={{ $('Eventos hechas').item.json.resultado.crm_leads }}",
+            "etapa": "",
+            "nota": "",
+            "forzar": "no",
+            "campos": "={{ $('Eventos hechas').item.json.resultado.campos }}",
+            "simular": "no",
+            "origen": "mobilia"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telefono",
+              "displayName": "telefono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "crm_leads",
+              "displayName": "crm_leads",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "etapa",
+              "displayName": "etapa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nota",
+              "displayName": "nota",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "forzar",
+              "displayName": "forzar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "campos",
+              "displayName": "campos",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "simular",
+              "displayName": "simular",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "origen",
+              "displayName": "origen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
       }
     }
   ],
@@ -902,6 +1015,17 @@
         [
           {
             "node": "Llamada hecha en el CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Llamada hecha en el CRM": {
+      "main": [
+        [
+          {
+            "node": "Resultado en el CRM",
             "type": "main",
             "index": 0
           }

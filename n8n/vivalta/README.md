@@ -19,13 +19,13 @@ Asistente INMA de la línea de propietarios (captación de viviendas para vender
 | `PROPIETARIOS · Agendar llamada` | `GfKquccAaPft05fD` | Crea, cambia o anula la llamada en Mobilia | 20 min, días bloqueados; guarda la llamada y la apunta en el CRM; al cambiar o anular borra la tarea anterior (19/12) |
 | `PROPIETARIOS · Aviso` | `97aZLpCbrnTa4MZI` | Avisos a José Luis | Menos WhatsApps; todo queda en el CRM |
 | `PROPIETARIOS · Leer adjunto` | `iK6LFwdQoYsKdLw1` | Transcribe audios y describe fotos | Sin cambios |
-| `PROPIETARIOS · Etapa CRM` | `mBvQf7QNwyk8hrfO` | El único que escribe en los leads del CRM | **Ampliado y conectado** |
+| `PROPIETARIOS · Etapa CRM` | `mBvQf7QNwyk8hrfO` | El único que escribe en los leads del CRM | **Ampliado y conectado**; desde el 19/12 apunta también el resultado de la llamada |
 | `PROPIETARIOS · Tras el turno` | `Z7Tq8L5OajYLbC0u` | Después de cada respuesta de INMA: fase y ficha del CRM | **Nuevo** |
 | `PROPIETARIOS · Recogedor` | `8gXa9jrv3fKvx0sb` | Relanza los mensajes que se quedan sin respuesta | **Nuevo** |
 | `PROPIETARIOS · Calendario` | `iwTho6DndDV28y2L` | Enlace «añadir a mi calendario» de la llamada | **Nuevo** |
 | `PROPIETARIOS · Recordatorios` | `qULFLxMyVmSWrpDN` | Recordatorio al propietario y pregunta a José Luis después de la llamada | **Nuevo**; desde el 19/12 mira si la llamada está «Finalizado» en Mobilia |
 | `PROPIETARIOS · Tareas en Mobilia` | `UbRhE9QfeG5DoCAu` | Devuelve las tareas de llamada de José Luis en Mobilia (lo usa `Recordatorios`) | **Nuevo** (19/12) |
-| `PROPIETARIOS · Resultado llamada` | `5MiAUYmQqGS3Lmmw` | Página donde José Luis marca cómo fue la llamada | **Nuevo** |
+| `PROPIETARIOS · Resultado llamada` | `5MiAUYmQqGS3Lmmw` | Página donde José Luis marca cómo fue la llamada | **Nuevo**; desde el 19/12 con un botón por cada resultado del CRM |
 | `PROPIETARIOS · Seguimientos` | `OLvtr6Lt3sVszy38` | Seguimientos a quien no contesta y a quien se queda a medias | **Nuevo** |
 
 El resto de escenarios de la instancia (alquiler, compradores, Venta inteligente, la cuenta 1…) no se han tocado.
@@ -73,8 +73,9 @@ Todo lo que INMA escribe en el CRM pasa por `PROPIETARIOS · Etapa CRM`, con est
   formulario salen de la conexión del propietario. La cualificación de descarte, solo si está vacía.
 - **Llamada fijada:** se pone al agendar o cambiar la llamada. Al anularla, solo se vacía si sigue siendo la anulada.
 - **Próximo seguimiento:** solo si está vacío o ya ha pasado.
-- Encuentra los leads comparando los 9 últimos dígitos del teléfono, porque el buscador del CRM no encuentra los
-  teléfonos guardados con espacios o puntos.
+- Encuentra los leads con el buscador del CRM. Desde el 19/12 también encuentra los teléfonos guardados con espacios,
+  puntos o +34, pero devuelve además los que contienen esas cifras: solo se usan los que acaban en los mismos 9
+  dígitos. Si no encuentra nada, los busca en la lista completa.
 
 Quién lo llama y qué queda en el CRM:
 
@@ -88,6 +89,7 @@ Quién lo llama y qué queda en el CRM:
 | Es una inmobiliaria o un agente (`Aviso`) | **Descartado**, cualificación «Descartado» y el motivo |
 | Prefiere WhatsApp, pide una hora fuera de horario, no se pudo agendar o pide hablar ya (`Aviso`) | **SEG- (templado)**, próximo seguimiento ese día y una nota |
 | La ficha o «añade a la ficha» (`Aviso`) | Una nota en el historial del lead |
+| José Luis marca cómo fue la llamada (`Resultado llamada`) o la pone «Finalizado» en Mobilia (`Recordatorios`) | `resultado_llamada` (desde el 19/12): ver «Lo nuevo del CRM» |
 
 La ficha la saca `gpt-5.4-mini` de la conversación que ha visto INMA, con los audios transcritos y las fotos
 descritas, y solo con lo que dice el propietario. Las simulaciones (`prueba`) calculan los cambios, pero no escriben
@@ -123,11 +125,13 @@ seguimiento (dos a LL. fijada y uno a SEG).
   hora después.
 - No se pregunta por las llamadas que José Luis ya ha apuntado él en el CRM, ni por las de los leads a los que ya ha
   cambiado la fase o la cualificación.
-- El enlace (`/webhook/resultado-llamada?t=…`) abre una página con un cuadro para un comentario y tres botones:
-  - **✅ Hecha:** evento de llamada saliente «Contesta» en el CRM, que la marca como realizada.
-  - **📵 No contesta:** evento de llamada «No contesta»; el lead vuelve a SEG- (templado), se vacía la llamada fijada y
-    el próximo seguimiento pasa al siguiente día laborable.
-  - **🕓 Aplazada o no se hizo:** lo mismo, con una nota en vez del evento.
+- El enlace (`/webhook/resultado-llamada?t=…`) abre una página con un cuadro para un comentario y un botón por cada
+  resultado de llamada del CRM (desde el 19/12; antes «Aplazada» y «No se hizo» iban en el mismo botón):
+  - **✅ Hecha:** evento de llamada saliente «Contesta» en el CRM y resultado «Realizada».
+  - **📵 No contesta:** evento de llamada «No contesta» y resultado «No contesta». El lead vuelve a SEG- (templado), se
+    vacía la llamada fijada y el próximo seguimiento pasa al siguiente día laborable.
+  - **🕓 Aplazada** y **❌ No se hizo:** lo mismo que «No contesta», con una nota en vez del evento y el resultado
+    «Aplazada» o «No se hizo».
 - Si se vuelve a abrir una llamada ya marcada, la página dice «Ya está marcada».
 - Las llamadas de prueba y las de propietarios que no están en el CRM no escriben nada en el CRM.
 - Desde el 19/12, si José Luis marca la tarea como «Finalizado» en Mobilia, no hace falta el enlace: ver
@@ -222,15 +226,19 @@ Las copias de este repositorio ya incluyen esos cambios.
 
 ### Pendiente
 
+Actualizado el 19/12 con lo que entregó Fernando (ver «Lo nuevo del CRM»). Queda:
+
 - **Para Fernando (CRM):**
-  - C1. Resultado de la llamada con opciones (realizada, no contesta, aplazada). `llamada_realizada` solo admite sí o no.
-    Ahora se apunta como evento de llamada con resultado «Contesta» o «No contesta».
-  - C2. Tarjeta en el panel con las últimas llamadas realizadas y no realizadas.
-  - C3. Agenda en el panel, sincronizada con Mobilia. No hay API para eso.
-  - C4. Confirmar con José Luis que el contador de llamadas realizadas ya está bien.
-  - C5. El gasto en publicidad de cada mes, para el coste por lead.
-  - El buscador `GET /leads?telefono=` no encuentra los teléfonos guardados con espacios o puntos.
-  - `anadir_nota` ya no copia la nota en el campo `notas`: solo la guarda en el historial.
+  - C3. La agenda del Resumen sale de la llamada fijada de los leads. Desde la API no se ve si también lee Mobilia
+    (las llamadas que José Luis da él en Mobilia sin pasar por el CRM).
+  - La API sigue diciendo que una llamada saliente «marca Llamada realizada», también con resultado «No contesta».
+    INMA pone después el resultado «No contesta», pero hay que comprobar con la primera llamada real que no contesta
+    que el Resumen no la cuenta como realizada.
+  - `anadir_nota` sigue guardando la nota solo en el historial, no en el campo `notas`. Los flujos ya cuentan con eso.
+- **Para José Luis:**
+  - C4. Confirmar que el contador de llamadas del Resumen ya está bien.
+  - C5. Apuntar el gasto en publicidad de cada mes (en el CRM o con `PUT /leads/gastos`). Sin él, el coste por lead
+    sale vacío.
 - **Otros asistentes (J1-J11):** pendientes de confirmación. No se ha tocado nada.
 
 ## Revisión y arreglos del 18/12/2026
@@ -300,11 +308,37 @@ pero sí marca las llamadas hechas como «Finalizado» en su agenda de Mobilia.
     «Finalizado», se cierra sola y el enlace dice «Ya está marcada: ✅ Hecha».
   - **Recordatorio al propietario:** no se manda si la llamada ya está «Finalizado».
   - **Si ya la apuntó él en el CRM,** no se repite el evento. Si Mobilia no contesta, todo sigue como antes.
-- «No contesta» y «Aplazada» se siguen marcando con el enlace. En Mobilia solo se usa «Finalizado».
+- «No contesta», «Aplazada» y «No se hizo» se siguen marcando con el enlace. En Mobilia solo se usa «Finalizado».
 - Probado con una copia de `Recordatorios` que solo veía filas de prueba (conversación negativa, que el workflow real
   nunca coge) y sin mandar WhatsApps. Se probaron cinco casos: preguntar o no, ya preguntada o no, y recordatorio.
   También se comprobó que una segunda vuelta no marca nada dos veces y que el evento del CRM sale igual que el del
   botón. Todo se borró al terminar.
+
+## Lo nuevo del CRM (Fernando, 19/12/2026)
+
+Revisado con la API (`/api/v1/openapi.json`) y con consultas de solo lectura:
+
+| Lo que se pidió | Qué hay ahora | Cambio en captación |
+|---|---|---|
+| C1. Resultado de la llamada con opciones | Campo `resultado_llamada`: Realizada, No contesta, Aplazada o No se hizo (`llamada_realizada` va a la par). El Resumen cuenta cada uno | Se apunta desde la página del resultado y desde Mobilia (abajo) |
+| C2. Últimas llamadas en el panel | `ultimas_llamadas` en el Resumen (`GET /leads/resumen`) | Ninguno |
+| C3. Agenda en el panel | `agenda` en el Resumen, con las llamadas fijadas | Ninguno: INMA ya pone `llamada_fijada` al agendar |
+| Buscador por teléfono | Encuentra los números con espacios, puntos o +34. Pide al menos 6 dígitos y devuelve también los teléfonos que contienen esas cifras | `Etapa CRM` solo usa los que acaban en los mismos 9 dígitos |
+| Aviso antes de renombrar o borrar una fase | La API pide `confirmar` | Ninguno: los flujos no renombran ni borran fases |
+| Nombre en el historial | Los cambios de la API firman «API · INMA» | Ninguno: `Etapa CRM` reconoce a las personas por el email |
+
+**El resultado de la llamada.** Lo escribe `Etapa CRM`, como todo lo demás:
+
+- **Página del resultado** (`Resultado llamada`): un botón por resultado. Hace lo mismo que antes (evento, fase,
+  llamada fijada, próximo seguimiento y nota) y además pone `resultado_llamada`. Se apunta aunque José Luis lo hubiera
+  cambiado antes a mano, porque lo está marcando él.
+- **«Finalizado» en Mobilia** (`Recordatorios`): además del evento «Contesta», el resultado «Realizada» (nodo nuevo
+  `Resultado en el CRM`). No se pone si, desde una hora antes de la llamada, José Luis la ha registrado él o ha
+  cambiado el resultado en el CRM.
+- Solo en el lead de la llamada, no en sus duplicados con el mismo teléfono, para que el Resumen no cuente dos llamadas.
+  La fase se sigue moviendo en todos, como antes.
+- Probado con copias temporales de los tres workflows: `Etapa CRM` en simulación sobre leads reales (no escribe nada)
+  y la página con filas de prueba. Después, la página real con una fila de prueba. Todo se borró al terminar.
 
 ## El concepto (lo que pidió José Luis en el grupo)
 
@@ -548,8 +582,8 @@ El paso de las etapas del CRM, que el 03/12 quedó preparado sin conectar, se ac
 
 ## Sobre los JSON y el código
 
-Copias de los workflows tal y como están en n8n el 16/12/2026 (el agente y el código de `Agendar llamada`, del 19/12),
-**con las claves sustituidas**: el token de Chatwoot
+Copias de los workflows tal y como están en n8n el 16/12/2026; el agente, `Etapa CRM`, `Recordatorios`, `Resultado llamada`
+y el código de `Agendar llamada` son del 19/12. Van **con las claves sustituidas**: el token de Chatwoot
 por `__CHATWOOT_API_ACCESS_TOKEN__` y la clave del CRM por `__CRM_API_KEY__`. Si se importan hay que reponerlas. Los
 workflows de n8n ya las tienen puestas.
 
