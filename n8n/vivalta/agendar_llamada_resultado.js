@@ -1,6 +1,6 @@
 // PROPIETARIOS · Agendar llamada (GfKquccAaPft05fD) · nodo «Resultado»
-// Copia del código (16/12/2026). El workflow completo no se guarda aquí porque lleva dentro las credenciales de Mobilia.
-// Mira qué ha hecho Mobilia (crear la tarea nueva y/o anular la anterior) y prepara el aviso a José Luis
+// Copia del código (19/12/2026). El workflow completo no se guarda aquí porque lleva dentro las credenciales de Mobilia.
+// Mira qué ha hecho Mobilia (crear la tarea nueva y/o borrar la anterior) y prepara el aviso a José Luis
 // (en pruebas, a la conversación de Jaime)
 const p = $('Preparar llamada').first().json;
 let creada = null;
@@ -18,7 +18,7 @@ const resultado = p.accion === 'anular' ? 'anulada_ok' : antes ? 'cambiada_ok' :
 const que = {
   agendada_ok: `Llamada con un propietario agendada para el ${p.cuando} (20 minutos), ya está en tu agenda de Mobilia`,
   cambiada_ok: `El propietario ha cambiado la llamada: ya no es el ${antes}, ahora es el ${p.cuando} (20 minutos). Tu agenda de Mobilia ya está al día`,
-  anulada_ok: `El propietario ha anulado la llamada del ${antes}. Ya está anulada en tu agenda de Mobilia`,
+  anulada_ok: `El propietario ha anulado la llamada del ${antes}. Ya la he quitado de tu agenda de Mobilia`,
 }[resultado];
 const motivo = [
   `${p.prueba ? 'PRUEBA, NO LLAMAR. ' : ''}${que}`,

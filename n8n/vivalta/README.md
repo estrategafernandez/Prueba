@@ -16,7 +16,7 @@ Asistente INMA de la línea de propietarios (captación de viviendas para vender
 | `PROPIETARIOS · Entrada` | `M7ieh79SYC9B3HwK` | Crea el contacto y manda la bienvenida `bienvenida_gosell` | Sin cambios (el freno «Sin repetir» es del 9/12) |
 | `PROPIETARIOS · Leads del CRM` | `TuL5s9jbDuX78Uzm` | Cada 10 min, bienvenida a los leads nuevos del CRM | **Arreglado**: ya no vuelve a coger un lead procesado |
 | `PROPIETARIOS · Huecos llamada` | `8m2sxB0bpH30T6JZ` | Horas libres de José Luis en Mobilia | Llamadas de 20 min y días bloqueados |
-| `PROPIETARIOS · Agendar llamada` | `GfKquccAaPft05fD` | Crea, cambia o anula la llamada en Mobilia | 20 min, días bloqueados; guarda la llamada y la apunta en el CRM |
+| `PROPIETARIOS · Agendar llamada` | `GfKquccAaPft05fD` | Crea, cambia o anula la llamada en Mobilia | 20 min, días bloqueados; guarda la llamada y la apunta en el CRM; al cambiar o anular borra la tarea anterior (19/12) |
 | `PROPIETARIOS · Aviso` | `97aZLpCbrnTa4MZI` | Avisos a José Luis | Menos WhatsApps; todo queda en el CRM |
 | `PROPIETARIOS · Leer adjunto` | `iK6LFwdQoYsKdLw1` | Transcribe audios y describe fotos | Sin cambios |
 | `PROPIETARIOS · Etapa CRM` | `mBvQf7QNwyk8hrfO` | El único que escribe en los leads del CRM | **Ampliado y conectado** |
@@ -246,6 +246,41 @@ Arreglos:
 - **Notas repetidas al descartar.** Si el propietario sigue escribiendo después de decir que no le interesa, INMA
   repite el aviso y se apuntaba otra nota igual en el CRM. Ahora «no le interesa» se apunta una vez cada 24 h por
   conversación ([`aviso_clasificar.js`](aviso_clasificar.js)). Probado dos veces seguidas en modo prueba.
+
+## Arreglos del 19/12/2026 (lo que contó José Luis)
+
+**1. La cita cambiada se quedaba en su calendario.** Un propietario cambió su llamada del viernes 18 a las 16:20
+al miércoles. El CRM se actualizó bien, pero la cita del viernes siguió en el Google Calendar de José Luis.
+`Agendar llamada` pasaba la tarea anterior a «Cancelado» y creaba otra nueva. Mobilia no borra de Google Calendar
+las tareas canceladas.
+
+- Ahora, al **cambiar o anular** una llamada, la tarea anterior se **borra** de Mobilia (`DELETE /tareas/{id}`).
+  Después, si es un cambio, se crea la nueva, que lleva en los comentarios la hora de antes.
+- Si Mobilia no deja borrarla, se pasa a «Cancelado» como antes. Así nunca quedan dos llamadas pendientes.
+  Nodos nuevos: `Borrar tarea anterior`, `Sin borrar` ([`agendar_llamada_sin_borrar.js`](agendar_llamada_sin_borrar.js))
+  y `¿Alguna sin borrar?`. `Anular tarea anterior` queda como plan B.
+- Las pruebas de la IA solo tocan tareas «PRUEBA IA» y las conversaciones reales solo tareas reales
+  ([`agendar_llamada_preparar_llamada.js`](agendar_llamada_preparar_llamada.js)).
+- Probado en una copia temporal del workflow, con tareas de prueba que no pasan a Google Calendar:
+  - agendar, cambiar de hora (la anterior desaparece, 204) y anular;
+  - plan B forzando un fallo al borrar (la anterior queda «Cancelado»);
+  - una prueba con el mismo WhatsApp que una tarea real no la toca.
+  
+  Todo se borró al terminar.
+- Se borraron de Mobilia las tres tareas que INMA había dejado en «Cancelado» (10/12 13:00, 17/12 16:00 y 18/12 16:20).
+- **Falta confirmar con José Luis** que esas tres citas han desaparecido de su Google Calendar. Si desaparecen,
+  borrar en Mobilia también las quita de Google, y los cambios de hora ya se verán bien. Si no, hay que preguntar
+  a Mobilia.
+
+**2. Al confirmar, INMA volvía a preguntar lo que ya venía en el formulario.** El formulario ya trae la dirección y la
+vivienda (tipo, habitaciones, baños y situación). Aun así, INMA preguntaba «dónde está la vivienda?» y «cómo es?».
+
+- Ahora, si el formulario trae la dirección, INMA la confirma con la idea que propuso José Luis: «En el formulario
+  nos indicas que vendes en …. Me confirmas la dirección y la población?».
+- No vuelve a preguntar tipo, habitaciones ni baños: como mucho, metros y estado en una frase.
+- Lo del formulario va también en la ficha que recibe José Luis ([`prompt_inma_gosell.md`](prompt_inma_gosell.md)).
+- Probado con el simulador y los datos reales de un formulario. La secuencia fue: confirma la dirección →
+  «Ya está a la venta?» → «Y de metros y estado, cómo está?» → plazo → ficha y cierre.
 
 ## El concepto (lo que pidió José Luis en el grupo)
 
@@ -489,7 +524,8 @@ El paso de las etapas del CRM, que el 03/12 quedó preparado sin conectar, se ac
 
 ## Sobre los JSON y el código
 
-Copias de los workflows tal y como están en n8n el 16/12/2026, **con las claves sustituidas**: el token de Chatwoot
+Copias de los workflows tal y como están en n8n el 16/12/2026 (el agente y el código de `Agendar llamada`, del 19/12),
+**con las claves sustituidas**: el token de Chatwoot
 por `__CHATWOOT_API_ACCESS_TOKEN__` y la clave del CRM por `__CRM_API_KEY__`. Si se importan hay que reponerlas. Los
 workflows de n8n ya las tienen puestas.
 

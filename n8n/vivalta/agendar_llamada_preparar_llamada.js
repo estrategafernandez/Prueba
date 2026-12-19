@@ -1,7 +1,9 @@
 // PROPIETARIOS · Agendar llamada (GfKquccAaPft05fD) · nodo «Preparar llamada»
-// Copia del código (16/12/2026). El workflow completo no se guarda aquí porque lleva dentro las credenciales de Mobilia.
+// Copia del código (19/12/2026). El workflow completo no se guarda aquí porque lleva dentro las credenciales de Mobilia.
 // Agenda, cambia o anula la llamada de José Luis con el propietario en su agenda de Mobilia (tarea «LL Saliente»).
-// Si el propietario ya tenía una llamada pendiente, se anula y se crea la nueva: nunca quedan dos.
+// Si el propietario ya tenía una llamada pendiente, se borra y se crea la nueva: nunca quedan dos.
+// (19/12/2026) Se BORRA de Mobilia: pasarla a «Cancelado» la dejaba en el Google Calendar de José Luis.
+// Si Mobilia no deja borrarla, se anula como antes (con «cuerpo»).
 // ===== Agenda de llamadas de José Luis (regla del 16/12/2026): lunes a viernes, 13:00-14:00 y 16:00-17:00, 20 min =====
 const TZ = 'Europe/Madrid';
 const FRANJAS = [[13, 14], [16, 17]];
@@ -45,6 +47,7 @@ const whatsapp = valor(e.telefono);
 // Llamadas pendientes de este propietario (se reconocen por su WhatsApp en los comentarios)
 const anteriores = lista('Tareas de José Luis').filter(x => x.idTipo === LL_SALIENTE && x.estado === 'Pendiente'
   && whatsapp && String(x.comentarios || '').includes(whatsapp)
+  && /^PRUEBA IA/.test(String(x.asunto || '')) === prueba   // las pruebas sólo tocan tareas de prueba, y al revés
   && DateTime.fromISO(x.fechaInicio).setZone(TZ) >= DateTime.now().setZone(TZ).startOf('day'));
 const anular = anteriores.map(x => ({
   idTarea: x.idTarea,
