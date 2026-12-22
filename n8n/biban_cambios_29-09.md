@@ -355,3 +355,16 @@ Aprobada por Meta el 14/12 (la recategorizó como MARKETING).
 con la plantilla nueva (Objetivo = «Quiere vender su vivienda» / «Quiere poner su vivienda en alquiler»). Si Meta la
 rechaza o aún no está aprobada, su salida de error manda el aviso con `plantilla_aviso_interno` como antes. Los avisos
 de la campaña de vendedores (`llamada`, `compra`) no cambian.
+
+## 22/12 — Caída de n8n y etiqueta `leads_propietarios` también en el contacto
+
+- **n8n caído del 21/12 19:30 al 22/12 ~10:30** (los nodos Code daban «Task request timed out… task runner is
+  currently down»). Se perdió un solo mensaje: un lead de propietario con el formulario (conv. 1113), repetido a mano
+  por el webhook; María le contestó con el guion. Seguimientos y la hoja de leads no hay que repetirlos: ambos
+  funcionan por «X horas o más» / ventana de 14 días con marca de ya hecho, y la primera pasada buena los recuperó.
+- La etiqueta `leads_propietarios` sólo estaba en la **conversación**; la vista de Contactos de Chatwoot no la
+  mostraba. Se puso a mano en los 32 contactos y ahora se pone sola:
+  - **Agente AT**: `Etiqueta propietario` → `Etiquetas del contacto (propietario)` (GET `/contacts/{id}/labels`) →
+    `Etiqueta contacto propietario` (POST con las de antes + `leads_propietarios`).
+  - **Leads propietarios · un lead**: rama paralela desde `Etiqueta` con los mismos dos nodos (colocados arriba
+    para que el subflujo siga devolviendo `Salida`).
