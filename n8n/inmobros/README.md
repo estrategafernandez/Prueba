@@ -526,6 +526,31 @@ esa agenda no envía nada. Probado con eventos simulados y con un error `invalid
   decía «encajáis con los requisitos del seguro»; ahora tiene una frase fija («Con esto Mayte
   ya puede valorar vuestro caso») y ya no lo dice.
 
+### 3.10 Compra: siempre las dos preguntas, y el comercial por su nombre (23-12-2026)
+
+Con el primer lead real (BRO00360) Lucía contestó a «Muchas gracias, hablamos el lunes para
+concretar hora» con «De acuerdo, el lunes lo vemos y concretamos la hora por aquí» y una
+frase más, **sin ninguna pregunta**: se perdió la ocasión de saber si tiene que vender y cómo
+lo financia. Cambios en el prompt de WhatsApp (§2, §6, §7 y §12):
+- En compra, **el objetivo es que el cliente conteste las dos preguntas** (¿necesitas vender
+  alguna vivienda? ¿cómo lo financiarás?), de forma natural, para que el comercial vaya a la
+  visita con contexto. En cuanto quiere visitarlo (da días, o dice que lo está concretando
+  con el comercial), y **mientras falte alguna, cada mensaje termina con la siguiente**,
+  aunque el cliente parezca despedirse. Si esquiva una, sigue con la otra.
+- En general: mientras falte algún dato de cualificación, todo mensaje acaba en pregunta.
+- **Al comercial, siempre por su nombre** (David, Mayte o Silvia), nunca «el comercial» o
+  «el equipo».
+- Lucía no dice que la hora la concreta ella («por aquí»): se la concreta el comercial.
+- Si el nombre es un usuario de email («anamaria.navarrobatanero»), le llama por el nombre
+  que se deduce («Ana María»). La captación también lo limpia para el saludo de la
+  plantilla («Anamaria») y para el contacto de Chatwoot («Anamaria Navarrobatanero»).
+
+Probado en el simulador: el caso de Ana María («hablamos el lunes…» → «El lunes Mayte te
+concreta la hora. Y para que Mayte vaya a la visita con todo claro, ¿necesitarías vender
+alguna vivienda…?» → financiación), una compra con días (esquiva la primera, contesta la
+segunda) y un cliente que solo pregunta dudas (cada respuesta acaba ofreciendo la visita con
+Mayte).
+
 ## 4. Configuración de Chatwoot (ya creada)
 
 **Etiquetas**

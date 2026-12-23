@@ -4,7 +4,7 @@
  "active": true,
  "nodes": [
   {
-   "id": "335f61c7-18ba-448d-984d-30c5b71a06c4",
+   "id": "a72229a8-a2b9-4d03-ba99-3d5c7e3f0403",
    "name": "Cada 10 minutos",
    "type": "n8n-nodes-base.scheduleTrigger",
    "typeVersion": 1.2,
@@ -24,7 +24,7 @@
    }
   },
   {
-   "id": "a5752d96-7314-40e8-8a52-ec35cde040a8",
+   "id": "c3be2f9c-c65a-455c-b45f-27017a474f60",
    "name": "Prueba manual",
    "type": "n8n-nodes-base.manualTrigger",
    "typeVersion": 1,
@@ -35,7 +35,7 @@
    "parameters": {}
   },
   {
-   "id": "e3cb6bf4-f9b1-45c6-ae40-c15f1840735a",
+   "id": "b52004fa-65f0-4468-b9c7-179197befc67",
    "name": "Configuracion",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -48,7 +48,7 @@
    }
   },
   {
-   "id": "973078fe-8760-4a75-9dbe-13c89082f18b",
+   "id": "390eb1f7-ff20-4422-8438-9a50dc28ba0e",
    "name": "Leads de Inmovilla",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -109,7 +109,7 @@
    }
   },
   {
-   "id": "c9085ad9-9825-41be-bdf6-7534a7ddc0e2",
+   "id": "2d9e6c6e-e1b0-4e28-b845-252d715ecea2",
    "name": "Ya procesados",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -130,7 +130,7 @@
    }
   },
   {
-   "id": "190fdaf1-f0f9-4a3d-8b67-1544f3ef955e",
+   "id": "a486fea6-ca20-4fe4-815b-bd12b93b99e4",
    "name": "Leads nuevos",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -143,7 +143,7 @@
    }
   },
   {
-   "id": "f1870d9a-c708-4212-9d1a-9dce16d254b2",
+   "id": "baa0d3bb-a627-4bf1-9528-2515c77546a5",
    "name": "Demandas de Inmovilla",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -174,7 +174,7 @@
    }
   },
   {
-   "id": "2c81b13e-1540-4c16-bfc9-aec0c96c3054",
+   "id": "363c65e2-2908-4442-a658-0f3dfeda8394",
    "name": "Demandas por revisar",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -187,7 +187,7 @@
    }
   },
   {
-   "id": "8f948334-e495-4547-906b-b196d20cca5c",
+   "id": "4bcd6b09-1b18-4c72-8083-f7955e8bc8d9",
    "name": "¿Hay demandas?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -205,7 +205,7 @@
      },
      "conditions": [
       {
-       "id": "0039c55f-a75d-4274-906c-9082efa25091",
+       "id": "350a7f7c-b74f-4efa-9a4a-15506224cf50",
        "leftValue": "={{ !!$json.cod_dem }}",
        "rightValue": "",
        "operator": {
@@ -222,7 +222,7 @@
    }
   },
   {
-   "id": "521a345f-3977-482a-ac78-1744185629ae",
+   "id": "4304eb56-75bc-4722-bc31-70046d3628be",
    "name": "Detalle de la demanda",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -258,7 +258,7 @@
    }
   },
   {
-   "id": "5d5a3655-aac4-40c9-9d9c-3928b3cc6ec5",
+   "id": "06006ddb-a171-4b7a-86c4-bac9889b5d56",
    "name": "Cliente de la demanda",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -294,7 +294,7 @@
    }
   },
   {
-   "id": "30382c30-758e-401d-8264-ec8b2df5fa66",
+   "id": "47414874-f473-4ad9-939e-715534e2366d",
    "name": "Cartera",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -317,7 +317,7 @@
    }
   },
   {
-   "id": "c8d40865-2a2b-47e3-9c5a-a363112485c9",
+   "id": "a0417022-16fb-49e0-8307-07d1e982f88b",
    "name": "Leads de demandas",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -331,7 +331,7 @@
    }
   },
   {
-   "id": "ce5088bd-f495-4302-8811-599990e9f3d7",
+   "id": "920e83de-8935-43bf-8caf-0e5a0d11bf87",
    "name": "Por cada lead",
    "type": "n8n-nodes-base.splitInBatches",
    "typeVersion": 3,
@@ -344,7 +344,7 @@
    }
   },
   {
-   "id": "a38bf85a-2518-4b1b-b307-42256b9dbb41",
+   "id": "1ed9d80b-648d-4aac-9ab8-d7e363c88b2b",
    "name": "Fin",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,
@@ -355,7 +355,7 @@
    "parameters": {}
   },
   {
-   "id": "9fa39119-533f-4043-b339-180f80e34a8f",
+   "id": "5d06673a-d5ad-45d7-b319-abc3d40c0ba1",
    "name": "Inmueble",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -378,7 +378,7 @@
    }
   },
   {
-   "id": "4bfa1461-9d11-46a1-ba95-dbe140da45c9",
+   "id": "5252f247-480b-4826-acd9-836c55e49beb",
    "name": "Agente del inmueble",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -408,7 +408,7 @@
    }
   },
   {
-   "id": "a4ae5d4b-b31f-4ea6-ac96-5165cb096bb5",
+   "id": "50ed6782-f16c-48b5-afb7-1b96d275b706",
    "name": "Comerciales",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -428,7 +428,7 @@
    }
   },
   {
-   "id": "d46065fe-b003-4140-b66d-b37b88d35cf4",
+   "id": "1c4b234c-d122-44fb-bc83-4f05ff39e182",
    "name": "Preparar lead",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -437,11 +437,11 @@
     160
    ],
    "parameters": {
-    "jsCode": "\n// Junta lead + inmueble + comercial y prepara los textos.\n\n// ---- Enlace a la ficha del inmueble en la web de Inmobros (fuente única: ficha_inmueble.py) ----\n// Formato de la web (Inmovilla): https://www.inmobros.com/ficha/{tipo}/{ciudad}/{zona}/{agencia}/{cod_ofer}/es/\n// Solo si el inmueble está disponible y publicado en la web (eninternet 1 = web y portales, 2 = solo web).\nconst WEB_TIPOS = {\"199\": \"Adosado\", \"299\": \"Bungalow\", \"399\": \"Casa\", \"499\": \"Chalet\", \"599\": \"Cortijo\", \"699\": \"Hacienda\", \"799\": \"Inmueble singular\", \"899\": \"Masía\", \"999\": \"Pareado\", \"1099\": \"Torre\", \"1199\": \"Despacho\", \"1299\": \"Local comercial\", \"1399\": \"Oficina\", \"1499\": \"Albergue\", \"1599\": \"Almacén\", \"1699\": \"Edificio\", \"1799\": \"Fábrica\", \"1899\": \"Hostal\", \"1999\": \"Hotel\", \"2099\": \"Nave industrial\", \"2199\": \"Amarre\", \"2299\": \"Bodega\", \"2399\": \"Garaje\", \"2499\": \"Lagar\", \"2599\": \"Parking\", \"2699\": \"Trastero\", \"2799\": \"Apartamento\", \"2899\": \"Ático\", \"2999\": \"Dúplex\", \"3099\": \"Estudio\", \"3199\": \"Habitación\", \"3299\": \"Loft\", \"3399\": \"Piso\", \"3499\": \"Planta baja\", \"3599\": \"Tríplex\", \"3699\": \"Finca rústica\", \"3799\": \"Monte\", \"3899\": \"Solar\", \"3999\": \"Terreno industrial\", \"4099\": \"Terreno rural\", \"4199\": \"Terreno urbano\", \"4399\": \"Ático Dúplex\", \"4499\": \"Negocio\", \"4599\": \"Casa de campo\", \"4699\": \"Buhardilla\", \"4799\": \"Semiatico\", \"4899\": \"Entresuelo\", \"4999\": \"Villa\", \"5099\": \"Parcela\", \"5199\": \"Quad\", \"5299\": \"Sótano\", \"5399\": \"Kiosko\", \"5499\": \"Bungalow Planta Alta\", \"5699\": \"Castillo\", \"5799\": \"Casa Cueva\", \"5999\": \"Casa de madera\", \"6099\": \"Caserío\", \"6199\": \"Casa Solar\", \"6299\": \"Casa de Pueblo\", \"6399\": \"Casita Agrícola\", \"6499\": \"Villa de Lujo\", \"6599\": \"Casa Terrera\", \"6699\": \"Pazo\", \"6799\": \"Camping\", \"6899\": \"Casa de piedra\", \"7099\": \"Cabaña\", \"7199\": \"Cuadra\", \"7299\": \"Pajar\", \"7399\": \"Invernadero\", \"7499\": \"Bungalow Planta Baja\", \"7599\": \"Casa con terreno\", \"7699\": \"Barraca\", \"7799\": \"Bar\", \"7899\": \"Restaurante\", \"7999\": \"Cafeteria\", \"8299\": \"Discoteca\", \"8699\": \"Olivar\", \"8799\": \"Tierra Calma\", \"8899\": \"Huerta\", \"8999\": \"Viñedo\", \"9099\": \"Terreno urbanizable\", \"9199\": \"Parking de moto\", \"9499\": \"Vivienda sobre almacén\", \"9599\": \"Complejo Turístico\", \"9699\": \"Piso Único\", \"9799\": \"Nicho\", \"9899\": \"Pub\", \"9999\": \"Molino\", \"10099\": \"Merendero\", \"10199\": \"Gasolinera\", \"10299\": \"Entreplanta\", \"10399\": \"Campo de Golf\", \"10499\": \"Vivienda sobre Local\", \"10799\": \"Semisótano\", \"10999\": \"Terreno Rústico\", \"11099\": \"Finca Agrícola\", \"11199\": \"Finca Ganadera\", \"11299\": \"Finca Cinegética\", \"11399\": \"Finca de Recreo\", \"11499\": \"Almazara\", \"11599\": \"Hotel Rural\", \"11699\": \"Casa Rural\", \"11799\": \"Nave logística\", \"11899\": \"Finca con Huerto\", \"11999\": \"Centro Comercial\", \"20099\": \"Mansion\", \"20199\": \"Finca Mediterranea\", \"20299\": \"Alquería\", \"20399\": \"Coto de Caza\", \"20499\": \"Riad\", \"20599\": \"Finca Urbana\", \"20699\": \"Residencia\", \"20899\": \"Solar Plurifamiliar\", \"20999\": \"Sobreático\", \"21199\": \"Casa Tipo Dúplex\", \"21299\": \"Caserón\", \"21399\": \"Palacio\"};\n// Municipios de Inmovilla (key_loca -> nombre), por si la consulta no trae la ciudad.\nconst WEB_CIUDADES = {\"292799\": \"Abanades\", \"292899\": \"Ablanque\", \"292999\": \"Adobes\", \"830799\": \"Aguilar de Anguita\", \"293099\": \"Alaminos\", \"293199\": \"Alarilla\", \"293299\": \"Albalate de Zorita\", \"293399\": \"Albares\", \"293499\": \"Albendiego\", \"293599\": \"Alcocer\", \"293699\": \"Alcolea de las Peñas\", \"293799\": \"Alcolea del Pinar\", \"293899\": \"Alcoroches\", \"293999\": \"Aldeanueva de Guadalajara\", \"294099\": \"Algar de Mesa\", \"294199\": \"Algora\", \"294299\": \"Alhondiga\", \"294399\": \"Alique\", \"294499\": \"Almadrones\", \"294599\": \"Almoguera\", \"294699\": \"Almonacid de Zorita\", \"294799\": \"Alocen\", \"294899\": \"Alovera\", \"294999\": \"Alustante\", \"295099\": \"Angon\", \"295199\": \"Anguita\", \"295299\": \"Anquela del Ducado\", \"295399\": \"Anquela del Pedregal\", \"295499\": \"Aranzueque\", \"295599\": \"Arbancon\", \"295699\": \"Arbeteta\", \"295799\": \"Argecilla\", \"295899\": \"Armallones\", \"295999\": \"Armuña de Tajuña\", \"296099\": \"Arroyo de las Fraguas\", \"296199\": \"Atanzon\", \"296299\": \"Atienza\", \"296399\": \"Auñon\", \"296499\": \"Azuqueca de Henares\", \"296699\": \"Baños de Tajo\", \"296799\": \"Bañuelos\", \"296599\": \"Baides\", \"296899\": \"Barriopedro\", \"296999\": \"Berninches\", \"297199\": \"Brihuega\", \"297299\": \"Budia\", \"297399\": \"Bujalaro\", \"297499\": \"Bustares\", \"298199\": \"Cañizar\", \"297599\": \"Cabanillas del Campo\", \"297699\": \"Campillo de Dueñas\", \"297799\": \"Campillo de Ranas\", \"297899\": \"Campisabalos\", \"297999\": \"Canredondo\", \"298099\": \"Cantalojas\", \"298399\": \"Casa de Uceda\", \"298599\": \"Casas de San Galindo\", \"298699\": \"Caspueñas\", \"298799\": \"Castejon de Henares\", \"298899\": \"Castellar de la Muela\", \"298999\": \"Castilforte\", \"299099\": \"Castilnuevo\", \"299199\": \"Cendejas de Enmedio\", \"299299\": \"Cendejas de la Torre\", \"299399\": \"Centenera\", \"299499\": \"Checa\", \"299599\": \"Chequilla\", \"299699\": \"Chillaron del Rey\", \"299799\": \"Chiloeches\", \"299899\": \"Cifuentes\", \"299999\": \"Cincovillas\", \"300099\": \"Ciruelas\", \"300199\": \"Ciruelos del Pinar\", \"1048399\": \"Ciudad Valdeluz\", \"300299\": \"Cobeta\", \"300399\": \"Cogollor\", \"300499\": \"Cogolludo\", \"300599\": \"Condemios de Abajo\", \"300699\": \"Condemios de Arriba\", \"300799\": \"Congostrina\", \"300899\": \"Copernal\", \"300999\": \"Corduente\", \"301199\": \"Driebes\", \"301299\": \"Duron\", \"298299\": \"El Cardoso de la Sierra\", \"298499\": \"El Casar\", \"301099\": \"El Cubillo de Uceda\", \"309499\": \"El Olivar\", \"309799\": \"El Ordial\", \"310499\": \"El Pedregal\", \"311399\": \"El Pobo de Dueñas\", \"312399\": \"El Recuenco\", \"315099\": \"El Sotillo\", \"301399\": \"Embid\", \"301499\": \"Escamilla\", \"301599\": \"Escariche\", \"301699\": \"Escopete\", \"301799\": \"Espinosa de Henares\", \"301899\": \"Esplegares\", \"301999\": \"Estables\", \"302099\": \"Estriegana\", \"302199\": \"Fontanar\", \"302299\": \"Fuembellida\", \"302399\": \"Fuencemillan\", \"302499\": \"Fuentelahiguera de Albatages\", \"302599\": \"Fuentelencina\", \"302699\": \"Fuentelsaz\", \"302799\": \"Fuentelviejo\", \"302899\": \"Fuentenovilla\", \"302999\": \"Gajanejos\", \"303099\": \"Galapagos\", \"303199\": \"Galve de Sorbe\", \"303299\": \"Gascueña de Bornova\", \"303399\": \"Guadalajara\", \"303499\": \"Henche\", \"303599\": \"Heras de Ayuso\", \"303699\": \"Herreria\", \"303799\": \"Hiendelaencina\", \"303899\": \"Hijes\", \"303999\": \"Hita\", \"304099\": \"Hombrados\", \"304199\": \"Hontoba\", \"304299\": \"Horche\", \"304399\": \"Hortezuela de Ocen\", \"304599\": \"Huermeces del Cerro\", \"304699\": \"Huertahernando\", \"304799\": \"Hueva\", \"304899\": \"Humanes\", \"304999\": \"Illana\", \"305099\": \"Iniestola\", \"305299\": \"Irueste\", \"305399\": \"Jadraque\", \"305499\": \"Jirueque\", \"297099\": \"La Bodera\", \"304499\": \"La Huerce\", \"307999\": \"La Miñosa\", \"307699\": \"La Mierla\", \"309699\": \"La Olmeda de Jadraque\", \"315999\": \"La Toba\", \"321199\": \"La Yunta\", \"305199\": \"Las Inviernas\", \"309199\": \"Las Navas de Jadraque\", \"305599\": \"Ledanca\", \"305699\": \"Loranca de Tajuña\", \"305799\": \"Lupiana\", \"305899\": \"Luzaga\", \"305999\": \"Luzon\", \"306099\": \"Majaelrayo\", \"306299\": \"Malaguilla\", \"306399\": \"Mandayona\", \"306499\": \"Mantiel\", \"306599\": \"Maranchon\", \"306699\": \"Marchamalo\", \"306799\": \"Masegoso de Tajuña\", \"306899\": \"Matarrubia\", \"306999\": \"Matillas\", \"307099\": \"Mazarete\", \"307199\": \"Mazuecos\", \"306199\": \"Málaga del Fresno\", \"307299\": \"Medranda\", \"307399\": \"Megina\", \"307499\": \"Membrillera\", \"307599\": \"Miedes de Atienza\", \"307799\": \"Millana\", \"307899\": \"Milmarcos\", \"308099\": \"Mirabueno\", \"308199\": \"Miralrio\", \"308299\": \"Mochales\", \"308399\": \"Mohernando\", \"308499\": \"Molina de Aragon\", \"308599\": \"Monasterio\", \"308699\": \"Mondejar\", \"308799\": \"Montarron\", \"308899\": \"Moratilla de los Meleros\", \"308999\": \"Morenilla\", \"309099\": \"Muduex\", \"309299\": \"Negredo\", \"309399\": \"Ocentejo\", \"309599\": \"Olmeda de Cobeta\", \"309899\": \"Orea\", \"309999\": \"Palmaces de Jadraque\", \"310099\": \"Pardos\", \"310199\": \"Paredes de Siguenza\", \"310299\": \"Pareja\", \"310399\": \"Pastrana\", \"310599\": \"Peñalen\", \"310699\": \"Peñalver\", \"310799\": \"Peralejos de las Truchas\", \"310899\": \"Peralveche\", \"310999\": \"Pinilla de Jadraque\", \"311099\": \"Pinilla de Molina\", \"311199\": \"Pioz\", \"311299\": \"Piqueras\", \"311499\": \"Poveda de la Sierra\", \"311599\": \"Pozo de Almoguera\", \"311699\": \"Pozo de Guadalajara\", \"311799\": \"Pradena de Atienza\", \"311899\": \"Prados Redondos\", \"311999\": \"Puebla de Beleña\", \"312099\": \"Puebla de Valles\", \"312199\": \"Quer\", \"312299\": \"Rebollosa de Jadraque\", \"312499\": \"Renera\", \"312599\": \"Retiendas\", \"312699\": \"Riba de Saelices\", \"312799\": \"Rillo de Gallo\", \"312899\": \"Riofrio del Llano\", \"312999\": \"Robledillo de Mohernando\", \"313099\": \"Robledo de Corpes\", \"313199\": \"Romanillos de Atienza\", \"313299\": \"Romanones\", \"313399\": \"Rueda de la Sierra\", \"313499\": \"Sacecorbo\", \"313599\": \"Sacedon\", \"313699\": \"Saelices de la Sal\", \"313799\": \"Salmeron\", \"313899\": \"San Andres del Congosto\", \"313999\": \"San Andres del Rey\", \"314099\": \"Santiuste\", \"314199\": \"Sauca\", \"314299\": \"Sayaton\", \"314399\": \"Selas\", \"314499\": \"Semillas\", \"314599\": \"Setiles\", \"314699\": \"Sienes\", \"314799\": \"Siguenza\", \"314899\": \"Solanillos del Extremo\", \"314999\": \"Somolinos\", \"315199\": \"Sotodosos\", \"315299\": \"Tamajon\", \"1046799\": \"Taracena\", \"315399\": \"Taragudo\", \"315499\": \"Taravilla\", \"315599\": \"Tartanedo\", \"315699\": \"Tendilla\", \"315799\": \"Terzaga\", \"315899\": \"Tierzo\", \"316099\": \"Tordellego\", \"316199\": \"Tordelrabano\", \"316299\": \"Tordesilos\", \"316399\": \"Torija\", \"316499\": \"Torre del Burgo\", \"316599\": \"Torrecuadrada de Molina\", \"316699\": \"Torrecuadradilla\", \"316799\": \"Torrejon del Rey\", \"316899\": \"Torremocha de Jadraque\", \"316999\": \"Torremocha del Campo\", \"317099\": \"Torremocha del Pinar\", \"317199\": \"Torremochuela\", \"317299\": \"Torrubia\", \"317399\": \"Tortola de Henares\", \"317499\": \"Tortuera\", \"317599\": \"Tortuero\", \"317699\": \"Traid\", \"317799\": \"Trijueque\", \"317899\": \"Trillo\", \"317999\": \"Uceda\", \"318099\": \"Ujados\", \"318199\": \"Utande\", \"318299\": \"Valdarachas\", \"318399\": \"Valdearenas\", \"318499\": \"Valdeavellano\", \"318599\": \"Valdeaveruelo\", \"318699\": \"Valdeconcha\", \"318799\": \"Valdegrudas\", \"318899\": \"Valdelcubo\", \"318999\": \"Valdenuño Fernandez\", \"319099\": \"Valdepeñas de la Sierra\", \"319199\": \"Valderrebollo\", \"319299\": \"Valdesotos\", \"319399\": \"Valfermoso de Tajuña\", \"319499\": \"Valhermoso\", \"319599\": \"Valtablado del Rio\", \"319699\": \"Valverde de los Arroyos\", \"319799\": \"Viana de Jadraque\", \"320599\": \"Viñuelas\", \"319899\": \"Villanueva de Alcoron\", \"319999\": \"Villanueva de Argecilla\", \"320099\": \"Villanueva de la Torre\", \"320199\": \"Villares de Jadraque\", \"320299\": \"Villaseca de Henares\", \"320399\": \"Villaseca de Uceda\", \"320499\": \"Villel de Mesa\", \"320699\": \"Yebes\", \"320799\": \"Yebra\", \"320899\": \"Yelamos de Abajo\", \"320999\": \"Yelamos de Arriba\", \"321099\": \"Yunquera de Henares\", \"321299\": \"Zaorejas\", \"321399\": \"Zarzuela de Jadraque\", \"321499\": \"Zorita de los Canes\", \"939199\": \"Alcoceber\", \"201199\": \"Benicassim\", \"457099\": \"Madrid\"};\nconst webSlug = (t) => String(t || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()\n  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');\nconst urlWeb = (d, ciudad, zona, nodisponible) => {\n  d = d || {};\n  const cod = Number(d.cod_ofer), agencia = Number(d.numagencia) || 9394;\n  const fuera = nodisponible === true || Number(nodisponible) === 1 || Number(d.nodisponible) === 1;\n  const ciu = webSlug(ciudad || WEB_CIUDADES[String(Number(d.key_loca))]);\n  if (!cod || !ciu || fuera || ![1, 2].includes(Number(d.eninternet))) return '';\n  const tipo = webSlug(WEB_TIPOS[String(Number(d.key_tipo))]) || 'inmueble';\n  return `https://www.inmobros.com/ficha/${tipo}/${ciu}/${webSlug(zona) || ciu}/${agencia}/${cod}/es/`;\n};\n\nconst lead = $('Por cada lead').first().json;\nconst fila = $('Inmueble').first().json || {};\nlet d = fila.datos;\nif (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }\nd = d || {};\n\nconst a = $('Agente del inmueble').first().json || {};\nconst agenteOk = a && !a.error && a.id;\nconst agente = agenteOk ? {\n  keyagente: Number(a.id), nombre: [a.nombre, a.apellidos].filter(Boolean).join(' ').trim(),\n  email: a.email || a.email_interno || '',\n} : null;\nconst equipo = $('Comerciales').all().map((i) => i.json).filter((c) => c && c.keyagente);\nconst comercial = agente ? equipo.find((c) => Number(c.keyagente) === agente.keyagente) : null;\n\n// Operación: si el inmueble tiene precio de venta es compra; si solo alquiler, alquiler.\nconst venta = Number(d.precioinmo) > 0, alq = Number(d.precioalq) > 0;\nconst operacion = lead.operacion_demanda || (venta && !alq ? 'compra' : (!venta && alq) ? 'alquiler' : venta && alq ? 'compra-alquiler' : 'desconocida');\n\n// Nombre para la plantilla: si el portal no da un nombre de verdad, \"buenas\".\nconst limpio = (t) => String(t ?? '').replace(/[  -​ 　]/g, ' ').replace(/[\"\\\\\\n\\r\\t]/g, ' ').replace(/\\s+/g, ' ').trim();\nlet nombre = limpio(lead.nombre).split(' ')[0];\nif (!/[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/.test(nombre) || /^\\+?[\\d\\s]+$/.test(nombre)) nombre = 'buenas';\nnombre = nombre.charAt(0).toUpperCase() + nombre.slice(1).toLowerCase();\nconst nombreCompleto = limpio([lead.nombre, lead.apellido].join(' ')) || ('+' + lead.telefono);\n\n// Variable {{2}}: qué ha pedido, en una línea (Meta no admite saltos).\nconst ref = fila.ref || lead.ref;\nconst titulo = limpio(d.tituloes);\n// Si el inmueble está en la web de Inmobros, va el enlace a su ficha en inmobros.com (nunca el\n// de un portal). Si no está en la web, el título y la referencia.\nlet enlace = '';\ntry { enlace = urlWeb({ ...d, cod_ofer: d.cod_ofer || fila.cod_ofer }, fila.ciudad, fila.zona, fila.nodisponible); } catch (e) {}\nconst sobre = enlace ? enlace\n  : titulo ? titulo.slice(0, 80) + (ref ? ` (ref. ${ref})` : '')\n  : ref ? `ref. ${ref}` : 'el que viste en el portal';\n\n// Plantillas de Meta: la de alquiler para alquiler; para todo lo demás (venta, traspaso…), la de compra.\nconst TEXTOS = {\"bienvenida_lucia_compra\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de compra por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lucia_alquiler\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de alquiler por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lead_compra\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad a la venta: {{2}}\\n*¿Quieres que organicemos una visita?*\", \"bienvenida_lead_alquiler\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad en alquiler: {{2}}\\n*¿Quieres que organicemos una visita?*\"};\nconst CATEGORIAS = {\"bienvenida_lead_compra\": \"MARKETING\", \"bienvenida_lead_alquiler\": \"MARKETING\", \"seguimiento_1\": \"MARKETING\", \"seguimiento_2_oficial\": \"MARKETING\", \"seguimiento_visita\": \"MARKETING\", \"confirmacion_visita\": \"MARKETING\", \"plantilla_abierta\": \"MARKETING\", \"aviso_intervencion\": \"UTILITY\", \"bienvenida_lucia_compra\": \"UTILITY\", \"bienvenida_lucia_alquiler\": \"UTILITY\"};\nconst plantilla = operacion === 'alquiler' ? 'bienvenida_lucia_alquiler' : 'bienvenida_lucia_compra';\nconst categoria = CATEGORIAS[plantilla] || 'MARKETING';\nconst texto = TEXTOS[plantilla].replace('{{1}}', nombre).replace('{{2}}', sobre);\n// Si la ventana de 24 h está abierta va como mensaje libre: sin pie ni botón, así que se añade el pie.\nconst texto_libre = texto + '\\n\\n_IA de Inmobros_';\n\nconst precio = venta ? new Intl.NumberFormat('es-ES').format(d.precioinmo) + ' €'\n  : alq ? new Intl.NumberFormat('es-ES').format(d.precioalq) + ' €/mes' : 'sin precio';\nconst nota = [\n  `📥 **Nuevo lead de ${lead.portal || 'portal'}**`,\n  `**Inmueble:** ${ref || 'sin referencia'} · ${operacion} · ${precio}${titulo ? ' · ' + titulo : ''}`,\n  enlace ? `**Ficha en la web:** ${enlace}` : '**Ficha en la web:** no está publicado en inmobros.com',\n  `**Comercial del inmueble:** ${agente ? agente.nombre : 'sin asignar en Inmovilla'}`,\n  `**Cliente:** ${nombreCompleto} · +${lead.telefono}${lead.email ? ' · ' + lead.email : ''}`,\n  lead.tel_estado === 'corregido' ? `**Teléfono corregido:** el portal dio \"${lead.tel_original}\" (${lead.tel_nota})` : '',\n  lead.mensaje ? `**Mensaje en el portal:** ${lead.mensaje.slice(0, 600)}` : '',\n  lead.cod_dem ? `**Origen:** demanda nº ${lead.numdemanda || lead.cod_dem} de Inmovilla (portal). La demanda no trae la referencia: ` +\n    (ref ? `el inmueble se ha deducido por el precio${lead.candidatos && lead.candidatos.includes(',') ? ' (coinciden ' + lead.candidatos + '; revisa cuál es)' : ''}.`\n         : 'no se ha podido deducir el inmueble; mira en Inmovilla por cuál pregunta.') : '',\n].filter(Boolean).join('\\n');\n\nreturn [{ json: {\n  ...lead, nombre_plantilla: nombre, nombre_completo: nombreCompleto, sobre, enlace, plantilla, categoria, texto, texto_libre, nota,\n  cod_ofer: fila.cod_ofer || Number(lead.id_inmueble) || null, ref, titulo, operacion,\n  agente, comercial_nombre: agente ? agente.nombre : '',\n  chatwoot_agent_id: comercial && Number(comercial.chatwoot_agent_id) > 0 ? Number(comercial.chatwoot_agent_id) : 0,\n  alta_comercial: !!(agente && !comercial),\n  enviar: lead.tel_estado !== 'dudoso',\n} }];\n"
+    "jsCode": "\n// Junta lead + inmueble + comercial y prepara los textos.\n\n// ---- Enlace a la ficha del inmueble en la web de Inmobros (fuente única: ficha_inmueble.py) ----\n// Formato de la web (Inmovilla): https://www.inmobros.com/ficha/{tipo}/{ciudad}/{zona}/{agencia}/{cod_ofer}/es/\n// Solo si el inmueble está disponible y publicado en la web (eninternet 1 = web y portales, 2 = solo web).\nconst WEB_TIPOS = {\"199\": \"Adosado\", \"299\": \"Bungalow\", \"399\": \"Casa\", \"499\": \"Chalet\", \"599\": \"Cortijo\", \"699\": \"Hacienda\", \"799\": \"Inmueble singular\", \"899\": \"Masía\", \"999\": \"Pareado\", \"1099\": \"Torre\", \"1199\": \"Despacho\", \"1299\": \"Local comercial\", \"1399\": \"Oficina\", \"1499\": \"Albergue\", \"1599\": \"Almacén\", \"1699\": \"Edificio\", \"1799\": \"Fábrica\", \"1899\": \"Hostal\", \"1999\": \"Hotel\", \"2099\": \"Nave industrial\", \"2199\": \"Amarre\", \"2299\": \"Bodega\", \"2399\": \"Garaje\", \"2499\": \"Lagar\", \"2599\": \"Parking\", \"2699\": \"Trastero\", \"2799\": \"Apartamento\", \"2899\": \"Ático\", \"2999\": \"Dúplex\", \"3099\": \"Estudio\", \"3199\": \"Habitación\", \"3299\": \"Loft\", \"3399\": \"Piso\", \"3499\": \"Planta baja\", \"3599\": \"Tríplex\", \"3699\": \"Finca rústica\", \"3799\": \"Monte\", \"3899\": \"Solar\", \"3999\": \"Terreno industrial\", \"4099\": \"Terreno rural\", \"4199\": \"Terreno urbano\", \"4399\": \"Ático Dúplex\", \"4499\": \"Negocio\", \"4599\": \"Casa de campo\", \"4699\": \"Buhardilla\", \"4799\": \"Semiatico\", \"4899\": \"Entresuelo\", \"4999\": \"Villa\", \"5099\": \"Parcela\", \"5199\": \"Quad\", \"5299\": \"Sótano\", \"5399\": \"Kiosko\", \"5499\": \"Bungalow Planta Alta\", \"5699\": \"Castillo\", \"5799\": \"Casa Cueva\", \"5999\": \"Casa de madera\", \"6099\": \"Caserío\", \"6199\": \"Casa Solar\", \"6299\": \"Casa de Pueblo\", \"6399\": \"Casita Agrícola\", \"6499\": \"Villa de Lujo\", \"6599\": \"Casa Terrera\", \"6699\": \"Pazo\", \"6799\": \"Camping\", \"6899\": \"Casa de piedra\", \"7099\": \"Cabaña\", \"7199\": \"Cuadra\", \"7299\": \"Pajar\", \"7399\": \"Invernadero\", \"7499\": \"Bungalow Planta Baja\", \"7599\": \"Casa con terreno\", \"7699\": \"Barraca\", \"7799\": \"Bar\", \"7899\": \"Restaurante\", \"7999\": \"Cafeteria\", \"8299\": \"Discoteca\", \"8699\": \"Olivar\", \"8799\": \"Tierra Calma\", \"8899\": \"Huerta\", \"8999\": \"Viñedo\", \"9099\": \"Terreno urbanizable\", \"9199\": \"Parking de moto\", \"9499\": \"Vivienda sobre almacén\", \"9599\": \"Complejo Turístico\", \"9699\": \"Piso Único\", \"9799\": \"Nicho\", \"9899\": \"Pub\", \"9999\": \"Molino\", \"10099\": \"Merendero\", \"10199\": \"Gasolinera\", \"10299\": \"Entreplanta\", \"10399\": \"Campo de Golf\", \"10499\": \"Vivienda sobre Local\", \"10799\": \"Semisótano\", \"10999\": \"Terreno Rústico\", \"11099\": \"Finca Agrícola\", \"11199\": \"Finca Ganadera\", \"11299\": \"Finca Cinegética\", \"11399\": \"Finca de Recreo\", \"11499\": \"Almazara\", \"11599\": \"Hotel Rural\", \"11699\": \"Casa Rural\", \"11799\": \"Nave logística\", \"11899\": \"Finca con Huerto\", \"11999\": \"Centro Comercial\", \"20099\": \"Mansion\", \"20199\": \"Finca Mediterranea\", \"20299\": \"Alquería\", \"20399\": \"Coto de Caza\", \"20499\": \"Riad\", \"20599\": \"Finca Urbana\", \"20699\": \"Residencia\", \"20899\": \"Solar Plurifamiliar\", \"20999\": \"Sobreático\", \"21199\": \"Casa Tipo Dúplex\", \"21299\": \"Caserón\", \"21399\": \"Palacio\"};\n// Municipios de Inmovilla (key_loca -> nombre), por si la consulta no trae la ciudad.\nconst WEB_CIUDADES = {\"292799\": \"Abanades\", \"292899\": \"Ablanque\", \"292999\": \"Adobes\", \"830799\": \"Aguilar de Anguita\", \"293099\": \"Alaminos\", \"293199\": \"Alarilla\", \"293299\": \"Albalate de Zorita\", \"293399\": \"Albares\", \"293499\": \"Albendiego\", \"293599\": \"Alcocer\", \"293699\": \"Alcolea de las Peñas\", \"293799\": \"Alcolea del Pinar\", \"293899\": \"Alcoroches\", \"293999\": \"Aldeanueva de Guadalajara\", \"294099\": \"Algar de Mesa\", \"294199\": \"Algora\", \"294299\": \"Alhondiga\", \"294399\": \"Alique\", \"294499\": \"Almadrones\", \"294599\": \"Almoguera\", \"294699\": \"Almonacid de Zorita\", \"294799\": \"Alocen\", \"294899\": \"Alovera\", \"294999\": \"Alustante\", \"295099\": \"Angon\", \"295199\": \"Anguita\", \"295299\": \"Anquela del Ducado\", \"295399\": \"Anquela del Pedregal\", \"295499\": \"Aranzueque\", \"295599\": \"Arbancon\", \"295699\": \"Arbeteta\", \"295799\": \"Argecilla\", \"295899\": \"Armallones\", \"295999\": \"Armuña de Tajuña\", \"296099\": \"Arroyo de las Fraguas\", \"296199\": \"Atanzon\", \"296299\": \"Atienza\", \"296399\": \"Auñon\", \"296499\": \"Azuqueca de Henares\", \"296699\": \"Baños de Tajo\", \"296799\": \"Bañuelos\", \"296599\": \"Baides\", \"296899\": \"Barriopedro\", \"296999\": \"Berninches\", \"297199\": \"Brihuega\", \"297299\": \"Budia\", \"297399\": \"Bujalaro\", \"297499\": \"Bustares\", \"298199\": \"Cañizar\", \"297599\": \"Cabanillas del Campo\", \"297699\": \"Campillo de Dueñas\", \"297799\": \"Campillo de Ranas\", \"297899\": \"Campisabalos\", \"297999\": \"Canredondo\", \"298099\": \"Cantalojas\", \"298399\": \"Casa de Uceda\", \"298599\": \"Casas de San Galindo\", \"298699\": \"Caspueñas\", \"298799\": \"Castejon de Henares\", \"298899\": \"Castellar de la Muela\", \"298999\": \"Castilforte\", \"299099\": \"Castilnuevo\", \"299199\": \"Cendejas de Enmedio\", \"299299\": \"Cendejas de la Torre\", \"299399\": \"Centenera\", \"299499\": \"Checa\", \"299599\": \"Chequilla\", \"299699\": \"Chillaron del Rey\", \"299799\": \"Chiloeches\", \"299899\": \"Cifuentes\", \"299999\": \"Cincovillas\", \"300099\": \"Ciruelas\", \"300199\": \"Ciruelos del Pinar\", \"1048399\": \"Ciudad Valdeluz\", \"300299\": \"Cobeta\", \"300399\": \"Cogollor\", \"300499\": \"Cogolludo\", \"300599\": \"Condemios de Abajo\", \"300699\": \"Condemios de Arriba\", \"300799\": \"Congostrina\", \"300899\": \"Copernal\", \"300999\": \"Corduente\", \"301199\": \"Driebes\", \"301299\": \"Duron\", \"298299\": \"El Cardoso de la Sierra\", \"298499\": \"El Casar\", \"301099\": \"El Cubillo de Uceda\", \"309499\": \"El Olivar\", \"309799\": \"El Ordial\", \"310499\": \"El Pedregal\", \"311399\": \"El Pobo de Dueñas\", \"312399\": \"El Recuenco\", \"315099\": \"El Sotillo\", \"301399\": \"Embid\", \"301499\": \"Escamilla\", \"301599\": \"Escariche\", \"301699\": \"Escopete\", \"301799\": \"Espinosa de Henares\", \"301899\": \"Esplegares\", \"301999\": \"Estables\", \"302099\": \"Estriegana\", \"302199\": \"Fontanar\", \"302299\": \"Fuembellida\", \"302399\": \"Fuencemillan\", \"302499\": \"Fuentelahiguera de Albatages\", \"302599\": \"Fuentelencina\", \"302699\": \"Fuentelsaz\", \"302799\": \"Fuentelviejo\", \"302899\": \"Fuentenovilla\", \"302999\": \"Gajanejos\", \"303099\": \"Galapagos\", \"303199\": \"Galve de Sorbe\", \"303299\": \"Gascueña de Bornova\", \"303399\": \"Guadalajara\", \"303499\": \"Henche\", \"303599\": \"Heras de Ayuso\", \"303699\": \"Herreria\", \"303799\": \"Hiendelaencina\", \"303899\": \"Hijes\", \"303999\": \"Hita\", \"304099\": \"Hombrados\", \"304199\": \"Hontoba\", \"304299\": \"Horche\", \"304399\": \"Hortezuela de Ocen\", \"304599\": \"Huermeces del Cerro\", \"304699\": \"Huertahernando\", \"304799\": \"Hueva\", \"304899\": \"Humanes\", \"304999\": \"Illana\", \"305099\": \"Iniestola\", \"305299\": \"Irueste\", \"305399\": \"Jadraque\", \"305499\": \"Jirueque\", \"297099\": \"La Bodera\", \"304499\": \"La Huerce\", \"307999\": \"La Miñosa\", \"307699\": \"La Mierla\", \"309699\": \"La Olmeda de Jadraque\", \"315999\": \"La Toba\", \"321199\": \"La Yunta\", \"305199\": \"Las Inviernas\", \"309199\": \"Las Navas de Jadraque\", \"305599\": \"Ledanca\", \"305699\": \"Loranca de Tajuña\", \"305799\": \"Lupiana\", \"305899\": \"Luzaga\", \"305999\": \"Luzon\", \"306099\": \"Majaelrayo\", \"306299\": \"Malaguilla\", \"306399\": \"Mandayona\", \"306499\": \"Mantiel\", \"306599\": \"Maranchon\", \"306699\": \"Marchamalo\", \"306799\": \"Masegoso de Tajuña\", \"306899\": \"Matarrubia\", \"306999\": \"Matillas\", \"307099\": \"Mazarete\", \"307199\": \"Mazuecos\", \"306199\": \"Málaga del Fresno\", \"307299\": \"Medranda\", \"307399\": \"Megina\", \"307499\": \"Membrillera\", \"307599\": \"Miedes de Atienza\", \"307799\": \"Millana\", \"307899\": \"Milmarcos\", \"308099\": \"Mirabueno\", \"308199\": \"Miralrio\", \"308299\": \"Mochales\", \"308399\": \"Mohernando\", \"308499\": \"Molina de Aragon\", \"308599\": \"Monasterio\", \"308699\": \"Mondejar\", \"308799\": \"Montarron\", \"308899\": \"Moratilla de los Meleros\", \"308999\": \"Morenilla\", \"309099\": \"Muduex\", \"309299\": \"Negredo\", \"309399\": \"Ocentejo\", \"309599\": \"Olmeda de Cobeta\", \"309899\": \"Orea\", \"309999\": \"Palmaces de Jadraque\", \"310099\": \"Pardos\", \"310199\": \"Paredes de Siguenza\", \"310299\": \"Pareja\", \"310399\": \"Pastrana\", \"310599\": \"Peñalen\", \"310699\": \"Peñalver\", \"310799\": \"Peralejos de las Truchas\", \"310899\": \"Peralveche\", \"310999\": \"Pinilla de Jadraque\", \"311099\": \"Pinilla de Molina\", \"311199\": \"Pioz\", \"311299\": \"Piqueras\", \"311499\": \"Poveda de la Sierra\", \"311599\": \"Pozo de Almoguera\", \"311699\": \"Pozo de Guadalajara\", \"311799\": \"Pradena de Atienza\", \"311899\": \"Prados Redondos\", \"311999\": \"Puebla de Beleña\", \"312099\": \"Puebla de Valles\", \"312199\": \"Quer\", \"312299\": \"Rebollosa de Jadraque\", \"312499\": \"Renera\", \"312599\": \"Retiendas\", \"312699\": \"Riba de Saelices\", \"312799\": \"Rillo de Gallo\", \"312899\": \"Riofrio del Llano\", \"312999\": \"Robledillo de Mohernando\", \"313099\": \"Robledo de Corpes\", \"313199\": \"Romanillos de Atienza\", \"313299\": \"Romanones\", \"313399\": \"Rueda de la Sierra\", \"313499\": \"Sacecorbo\", \"313599\": \"Sacedon\", \"313699\": \"Saelices de la Sal\", \"313799\": \"Salmeron\", \"313899\": \"San Andres del Congosto\", \"313999\": \"San Andres del Rey\", \"314099\": \"Santiuste\", \"314199\": \"Sauca\", \"314299\": \"Sayaton\", \"314399\": \"Selas\", \"314499\": \"Semillas\", \"314599\": \"Setiles\", \"314699\": \"Sienes\", \"314799\": \"Siguenza\", \"314899\": \"Solanillos del Extremo\", \"314999\": \"Somolinos\", \"315199\": \"Sotodosos\", \"315299\": \"Tamajon\", \"1046799\": \"Taracena\", \"315399\": \"Taragudo\", \"315499\": \"Taravilla\", \"315599\": \"Tartanedo\", \"315699\": \"Tendilla\", \"315799\": \"Terzaga\", \"315899\": \"Tierzo\", \"316099\": \"Tordellego\", \"316199\": \"Tordelrabano\", \"316299\": \"Tordesilos\", \"316399\": \"Torija\", \"316499\": \"Torre del Burgo\", \"316599\": \"Torrecuadrada de Molina\", \"316699\": \"Torrecuadradilla\", \"316799\": \"Torrejon del Rey\", \"316899\": \"Torremocha de Jadraque\", \"316999\": \"Torremocha del Campo\", \"317099\": \"Torremocha del Pinar\", \"317199\": \"Torremochuela\", \"317299\": \"Torrubia\", \"317399\": \"Tortola de Henares\", \"317499\": \"Tortuera\", \"317599\": \"Tortuero\", \"317699\": \"Traid\", \"317799\": \"Trijueque\", \"317899\": \"Trillo\", \"317999\": \"Uceda\", \"318099\": \"Ujados\", \"318199\": \"Utande\", \"318299\": \"Valdarachas\", \"318399\": \"Valdearenas\", \"318499\": \"Valdeavellano\", \"318599\": \"Valdeaveruelo\", \"318699\": \"Valdeconcha\", \"318799\": \"Valdegrudas\", \"318899\": \"Valdelcubo\", \"318999\": \"Valdenuño Fernandez\", \"319099\": \"Valdepeñas de la Sierra\", \"319199\": \"Valderrebollo\", \"319299\": \"Valdesotos\", \"319399\": \"Valfermoso de Tajuña\", \"319499\": \"Valhermoso\", \"319599\": \"Valtablado del Rio\", \"319699\": \"Valverde de los Arroyos\", \"319799\": \"Viana de Jadraque\", \"320599\": \"Viñuelas\", \"319899\": \"Villanueva de Alcoron\", \"319999\": \"Villanueva de Argecilla\", \"320099\": \"Villanueva de la Torre\", \"320199\": \"Villares de Jadraque\", \"320299\": \"Villaseca de Henares\", \"320399\": \"Villaseca de Uceda\", \"320499\": \"Villel de Mesa\", \"320699\": \"Yebes\", \"320799\": \"Yebra\", \"320899\": \"Yelamos de Abajo\", \"320999\": \"Yelamos de Arriba\", \"321099\": \"Yunquera de Henares\", \"321299\": \"Zaorejas\", \"321399\": \"Zarzuela de Jadraque\", \"321499\": \"Zorita de los Canes\", \"939199\": \"Alcoceber\", \"201199\": \"Benicassim\", \"457099\": \"Madrid\"};\nconst webSlug = (t) => String(t || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase()\n  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');\nconst urlWeb = (d, ciudad, zona, nodisponible) => {\n  d = d || {};\n  const cod = Number(d.cod_ofer), agencia = Number(d.numagencia) || 9394;\n  const fuera = nodisponible === true || Number(nodisponible) === 1 || Number(d.nodisponible) === 1;\n  const ciu = webSlug(ciudad || WEB_CIUDADES[String(Number(d.key_loca))]);\n  if (!cod || !ciu || fuera || ![1, 2].includes(Number(d.eninternet))) return '';\n  const tipo = webSlug(WEB_TIPOS[String(Number(d.key_tipo))]) || 'inmueble';\n  return `https://www.inmobros.com/ficha/${tipo}/${ciu}/${webSlug(zona) || ciu}/${agencia}/${cod}/es/`;\n};\n\nconst lead = $('Por cada lead').first().json;\nconst fila = $('Inmueble').first().json || {};\nlet d = fila.datos;\nif (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = {}; } }\nd = d || {};\n\nconst a = $('Agente del inmueble').first().json || {};\nconst agenteOk = a && !a.error && a.id;\nconst agente = agenteOk ? {\n  keyagente: Number(a.id), nombre: [a.nombre, a.apellidos].filter(Boolean).join(' ').trim(),\n  email: a.email || a.email_interno || '',\n} : null;\nconst equipo = $('Comerciales').all().map((i) => i.json).filter((c) => c && c.keyagente);\nconst comercial = agente ? equipo.find((c) => Number(c.keyagente) === agente.keyagente) : null;\n\n// Operación: si el inmueble tiene precio de venta es compra; si solo alquiler, alquiler.\nconst venta = Number(d.precioinmo) > 0, alq = Number(d.precioalq) > 0;\nconst operacion = lead.operacion_demanda || (venta && !alq ? 'compra' : (!venta && alq) ? 'alquiler' : venta && alq ? 'compra-alquiler' : 'desconocida');\n\n// Nombre para la plantilla: si el portal no da un nombre de verdad, \"buenas\".\nconst limpio = (t) => String(t ?? '').replace(/[  -​ 　]/g, ' ').replace(/[\"\\\\\\n\\r\\t]/g, ' ').replace(/\\s+/g, ' ').trim();\n// Algunos portales dan como nombre el usuario del email («anamaria.navarrobatanero»):\n// se queda con las palabras («Anamaria Navarrobatanero») y el saludo, con la primera.\nconst titulo1 = (t) => t.split(' ').map((p) => p.charAt(0).toUpperCase() + p.slice(1).toLowerCase()).join(' ');\nlet base = limpio([lead.nombre, lead.apellido].join(' '));\nif (/^[^\\s]+$/.test(base) && /[._@\\d]/.test(base)) base = titulo1(base.split('@')[0].split(/[._\\d]+/).filter(Boolean).join(' '));\nlet nombre = base.split(' ')[0];\nif (!/[A-Za-zÀ-ÿ].*[A-Za-zÀ-ÿ]/.test(nombre) || /^\\+?[\\d\\s]+$/.test(nombre)) nombre = 'buenas';\nnombre = nombre.charAt(0).toUpperCase() + nombre.slice(1).toLowerCase();\nconst nombreCompleto = base || ('+' + lead.telefono);\n\n// Variable {{2}}: qué ha pedido, en una línea (Meta no admite saltos).\nconst ref = fila.ref || lead.ref;\nconst titulo = limpio(d.tituloes);\n// Si el inmueble está en la web de Inmobros, va el enlace a su ficha en inmobros.com (nunca el\n// de un portal). Si no está en la web, el título y la referencia.\nlet enlace = '';\ntry { enlace = urlWeb({ ...d, cod_ofer: d.cod_ofer || fila.cod_ofer }, fila.ciudad, fila.zona, fila.nodisponible); } catch (e) {}\nconst sobre = enlace ? enlace\n  : titulo ? titulo.slice(0, 80) + (ref ? ` (ref. ${ref})` : '')\n  : ref ? `ref. ${ref}` : 'el que viste en el portal';\n\n// Plantillas de Meta: la de alquiler para alquiler; para todo lo demás (venta, traspaso…), la de compra.\nconst TEXTOS = {\"bienvenida_lucia_compra\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de compra por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lucia_alquiler\": \"¡Hola *{{1}}*! Soy Lucía de *Inmobros*, acabamos de recibir tu solicitud de información de alquiler por este inmueble: {{2}}\\n*¿Quieres visitar el inmueble?*\", \"bienvenida_lead_compra\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad a la venta: {{2}}\\n*¿Quieres que organicemos una visita?*\", \"bienvenida_lead_alquiler\": \"Hola *{{1}}*, soy la IA de Inmobros. \\nHemos recibido tu interés en la propiedad en alquiler: {{2}}\\n*¿Quieres que organicemos una visita?*\"};\nconst CATEGORIAS = {\"bienvenida_lead_compra\": \"MARKETING\", \"bienvenida_lead_alquiler\": \"MARKETING\", \"seguimiento_1\": \"MARKETING\", \"seguimiento_2_oficial\": \"MARKETING\", \"seguimiento_visita\": \"MARKETING\", \"confirmacion_visita\": \"MARKETING\", \"plantilla_abierta\": \"MARKETING\", \"aviso_intervencion\": \"UTILITY\", \"bienvenida_lucia_compra\": \"UTILITY\", \"bienvenida_lucia_alquiler\": \"UTILITY\"};\nconst plantilla = operacion === 'alquiler' ? 'bienvenida_lucia_alquiler' : 'bienvenida_lucia_compra';\nconst categoria = CATEGORIAS[plantilla] || 'MARKETING';\nconst texto = TEXTOS[plantilla].replace('{{1}}', nombre).replace('{{2}}', sobre);\n// Si la ventana de 24 h está abierta va como mensaje libre: sin pie ni botón, así que se añade el pie.\nconst texto_libre = texto + '\\n\\n_IA de Inmobros_';\n\nconst precio = venta ? new Intl.NumberFormat('es-ES').format(d.precioinmo) + ' €'\n  : alq ? new Intl.NumberFormat('es-ES').format(d.precioalq) + ' €/mes' : 'sin precio';\nconst nota = [\n  `📥 **Nuevo lead de ${lead.portal || 'portal'}**`,\n  `**Inmueble:** ${ref || 'sin referencia'} · ${operacion} · ${precio}${titulo ? ' · ' + titulo : ''}`,\n  enlace ? `**Ficha en la web:** ${enlace}` : '**Ficha en la web:** no está publicado en inmobros.com',\n  `**Comercial del inmueble:** ${agente ? agente.nombre : 'sin asignar en Inmovilla'}`,\n  `**Cliente:** ${nombreCompleto} · +${lead.telefono}${lead.email ? ' · ' + lead.email : ''}`,\n  lead.tel_estado === 'corregido' ? `**Teléfono corregido:** el portal dio \"${lead.tel_original}\" (${lead.tel_nota})` : '',\n  lead.mensaje ? `**Mensaje en el portal:** ${lead.mensaje.slice(0, 600)}` : '',\n  lead.cod_dem ? `**Origen:** demanda nº ${lead.numdemanda || lead.cod_dem} de Inmovilla (portal). La demanda no trae la referencia: ` +\n    (ref ? `el inmueble se ha deducido por el precio${lead.candidatos && lead.candidatos.includes(',') ? ' (coinciden ' + lead.candidatos + '; revisa cuál es)' : ''}.`\n         : 'no se ha podido deducir el inmueble; mira en Inmovilla por cuál pregunta.') : '',\n].filter(Boolean).join('\\n');\n\nreturn [{ json: {\n  ...lead, nombre_plantilla: nombre, nombre_completo: nombreCompleto, sobre, enlace, plantilla, categoria, texto, texto_libre, nota,\n  cod_ofer: fila.cod_ofer || Number(lead.id_inmueble) || null, ref, titulo, operacion,\n  agente, comercial_nombre: agente ? agente.nombre : '',\n  chatwoot_agent_id: comercial && Number(comercial.chatwoot_agent_id) > 0 ? Number(comercial.chatwoot_agent_id) : 0,\n  alta_comercial: !!(agente && !comercial),\n  enviar: lead.tel_estado !== 'dudoso',\n} }];\n"
    }
   },
   {
-   "id": "661968ec-2c98-48e2-a6ec-25c60f210458",
+   "id": "c0e3ebef-75f2-4ddb-ac8b-95d2bb0b5e41",
    "name": "¿Comercial nuevo?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -459,7 +459,7 @@
      },
      "conditions": [
       {
-       "id": "5d291cd7-5f31-46c9-a2bb-4d5ab46c9305",
+       "id": "2582699f-43a6-421e-b37a-6ca1810f78c8",
        "leftValue": "={{ $json.alta_comercial }}",
        "rightValue": "",
        "operator": {
@@ -476,7 +476,7 @@
    }
   },
   {
-   "id": "5f6ae315-bf5d-4bab-92c1-ac2a0a5bac35",
+   "id": "dc9f9f44-ec16-4dfc-9df6-07b2d9d56e67",
    "name": "Alta del comercial",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -561,7 +561,7 @@
    }
   },
   {
-   "id": "8e4e85af-adfb-4e5c-a94c-e3f1372d1c49",
+   "id": "6613cb41-1834-49a0-bf6a-3f0259ea10f5",
    "name": "Buscar contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -598,7 +598,7 @@
    }
   },
   {
-   "id": "f7b38308-82e6-47b0-9d8e-bad695c6fce5",
+   "id": "3a192290-2f7f-42d6-b3a5-84b0cfcf6a5f",
    "name": "¿Existe el contacto?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -616,7 +616,7 @@
      },
      "conditions": [
       {
-       "id": "2ba052ec-3ac2-4bba-ba61-471284c7837c",
+       "id": "601182ab-3246-4a8d-914c-deb7dad60daf",
        "leftValue": "={{ ($json.payload || []).some(c => String(c.phone_number || '').replace(/\\D/g, '') === $('Preparar lead').first().json.telefono) }}",
        "rightValue": "",
        "operator": {
@@ -633,7 +633,7 @@
    }
   },
   {
-   "id": "0d9acba9-968a-4017-ba89-a46e978f5c7d",
+   "id": "5df19877-5571-416c-abad-eb74abff8136",
    "name": "Crear contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -665,7 +665,7 @@
    }
   },
   {
-   "id": "a33e9213-98a3-48af-8f44-83f152ec9b44",
+   "id": "1a8113ec-60a4-49ce-a605-3c686fc2768e",
    "name": "Contacto",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -678,7 +678,7 @@
    }
   },
   {
-   "id": "d9846098-0c57-4d09-bcec-e3b868ec490d",
+   "id": "9e5972e5-cea6-4af2-9e4c-8335b0eae3f0",
    "name": "Conversaciones del contacto",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -706,7 +706,7 @@
    }
   },
   {
-   "id": "0c4252c6-7878-4707-a113-06a0c2f916f9",
+   "id": "f389355f-6859-42ac-b3a3-0f09ee11b9c3",
    "name": "Elegir conversación",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -719,7 +719,7 @@
    }
   },
   {
-   "id": "dc19b28a-4a4f-463e-9d6d-4bc28147c943",
+   "id": "2a6b0888-837f-4701-80bb-e9dff6afa785",
    "name": "¿Hay conversación?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -737,7 +737,7 @@
      },
      "conditions": [
       {
-       "id": "c8b7bc8b-cb4c-4f48-9697-8bf80fed4d62",
+       "id": "567c34ba-46c3-4a88-98db-be97453f1a3f",
        "leftValue": "={{ $json.conversacion_id > 0 }}",
        "rightValue": "",
        "operator": {
@@ -754,7 +754,7 @@
    }
   },
   {
-   "id": "fa6d41f2-2a2d-4446-81bc-afffbea38181",
+   "id": "aa294552-923b-428e-8965-50a48135abbf",
    "name": "Crear conversación",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -786,7 +786,7 @@
    }
   },
   {
-   "id": "c0028999-ec44-47d3-8de6-28d6418de466",
+   "id": "4902dbec-f43f-4759-9c89-31937b90a6c4",
    "name": "Conversación",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -799,7 +799,7 @@
    }
   },
   {
-   "id": "8f5c3c37-ff88-45b3-8f3d-2725e1146ea4",
+   "id": "82ed4e7c-000d-4eb7-8b09-5a01e4dfba04",
    "name": "Etiquetas",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -831,7 +831,7 @@
    }
   },
   {
-   "id": "92ace4fa-02ba-4ebb-b7cd-99c2d2d2846f",
+   "id": "f045ffde-ef23-4cfd-adae-7d9bd3c1483a",
    "name": "Ficha de la conversación",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -863,7 +863,7 @@
    }
   },
   {
-   "id": "27ff8eed-e4f1-4a72-903e-314143897f6d",
+   "id": "10f5a825-aca4-4183-abcd-43fca6b81b3f",
    "name": "¿Asignar al comercial?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -881,7 +881,7 @@
      },
      "conditions": [
       {
-       "id": "3a78daae-2dec-44bb-9d2f-8f5bf4ec6f7a",
+       "id": "8469bbeb-a36a-4b8c-97ed-7db61f45b43d",
        "leftValue": "={{ $('Preparar lead').first().json.chatwoot_agent_id > 0 }}",
        "rightValue": "",
        "operator": {
@@ -898,7 +898,7 @@
    }
   },
   {
-   "id": "7713a372-9a25-4406-bde5-b02f582cfaf8",
+   "id": "7dabcc2e-7029-4b62-bd4f-e884912e4e69",
    "name": "Asignar al comercial",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -930,7 +930,7 @@
    }
   },
   {
-   "id": "7c6c805c-cb9e-4280-8d07-d111a21d192f",
+   "id": "e6617f37-8109-4628-98cd-14cee3b6a9b1",
    "name": "Nota del lead",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -962,7 +962,7 @@
    }
   },
   {
-   "id": "22c354d0-10fd-4a5a-ab5c-f479144f0e0e",
+   "id": "2489b1b1-b2dc-4d03-82e1-a21b8b1698b6",
    "name": "¿Se envía?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -980,7 +980,7 @@
      },
      "conditions": [
       {
-       "id": "6f4cc494-8ce8-4fcf-bb56-47ffd9f023dd",
+       "id": "2bb63d27-a07f-4a5c-a964-1e5b5a5d753c",
        "leftValue": "={{ $('Preparar lead').first().json.enviar }}",
        "rightValue": "",
        "operator": {
@@ -997,7 +997,7 @@
    }
   },
   {
-   "id": "99465a64-8e23-48aa-bdd8-e829b91aa24b",
+   "id": "a579e266-6c2c-4ede-8996-28e685c41265",
    "name": "¿Ventana de 24 h abierta?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -1015,7 +1015,7 @@
      },
      "conditions": [
       {
-       "id": "044cc559-f244-4632-8c89-0f98a58a9e12",
+       "id": "206c9c48-db87-4e37-88cc-f07a322d5733",
        "leftValue": "={{ $('Conversación').first().json.can_reply === true }}",
        "rightValue": "",
        "operator": {
@@ -1032,7 +1032,7 @@
    }
   },
   {
-   "id": "faafe695-d45c-4486-9621-e23ff3abdbf5",
+   "id": "ee676ee6-f5d5-4558-9bc3-5b9340e83069",
    "name": "Plantilla de bienvenida",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1064,7 +1064,7 @@
    }
   },
   {
-   "id": "1ac04eeb-bf78-4dbb-8d07-daadcc0075b5",
+   "id": "079bbb91-4a84-4262-8936-458d60269d68",
    "name": "Mensaje libre",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1096,7 +1096,7 @@
    }
   },
   {
-   "id": "3576cd4d-79d9-4bae-8b4a-f642762a3506",
+   "id": "ab2aa09d-3bf2-4497-8f6e-4d787012cff8",
    "name": "Esperar estado del envío",
    "webhookId": "0f3f6b0a-2c1d-4a77-9a39-6b7f3e9d1c20",
    "type": "n8n-nodes-base.wait",
@@ -1111,7 +1111,7 @@
    }
   },
   {
-   "id": "c723ee82-2565-4c06-8c09-dc99badfbe80",
+   "id": "70d73459-5bfe-4fd1-98a1-8cf94a0fd6b1",
    "name": "Estado del envío",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1140,7 +1140,7 @@
    }
   },
   {
-   "id": "4c56092b-48dd-4cce-9fce-3f6acfe064bf",
+   "id": "3f07d62c-7c4d-4feb-9887-ae8d31b5dac6",
    "name": "Resultado del envío",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -1153,7 +1153,7 @@
    }
   },
   {
-   "id": "d87649c6-8678-4b64-b526-d856adb822fe",
+   "id": "313fa00c-b7f2-4508-929e-b402d7a00514",
    "name": "¿Envío fallido?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -1171,7 +1171,7 @@
      },
      "conditions": [
       {
-       "id": "a6ca6284-2aae-42a2-89d1-0b974e869ca2",
+       "id": "594d6cb7-9c9c-4748-93c4-3a06e83d5df6",
        "leftValue": "={{ $json.fallido }}",
        "rightValue": "",
        "operator": {
@@ -1188,7 +1188,7 @@
    }
   },
   {
-   "id": "f587bfbc-38f5-4d30-877b-d01b1753de2b",
+   "id": "f9ee875f-ee0a-4bc1-b780-140d24820cd2",
    "name": "Marcar revisar teléfono",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1220,7 +1220,7 @@
    }
   },
   {
-   "id": "15d08e0f-6bfd-4ee0-b137-fca94289a862",
+   "id": "5285418a-4906-4471-9d6e-4de48a3a914b",
    "name": "Nota a revisar",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1252,7 +1252,7 @@
    }
   },
   {
-   "id": "09167776-4a17-4ce2-8f8b-15713928c89d",
+   "id": "e586e3b9-0557-4b0b-b8ab-b0b34cbd84b0",
    "name": "Guardar lead",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -1425,7 +1425,7 @@
    }
   },
   {
-   "id": "cf25afc6-528e-45d5-92e2-28b107592449",
+   "id": "de65dfa5-d377-402e-b2ea-a25a3ecca243",
    "name": "¿Guardar en memoria?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -1443,7 +1443,7 @@
      },
      "conditions": [
       {
-       "id": "2be8dd7e-7cd2-4875-9e8b-29252a895559",
+       "id": "00922974-cf85-4ab0-a5cd-b722e2a7c0c6",
        "leftValue": "={{ $('Preparar lead').first().json.enviar && (() => { try { return !$('Resultado del envío').first().json.fallido; } catch (e) { return false; } })() }}",
        "rightValue": "",
        "operator": {
@@ -1460,7 +1460,7 @@
    }
   },
   {
-   "id": "b58c293f-419c-4198-bcdc-b960de9ceeb0",
+   "id": "3f6b432b-61e9-4a0c-9d31-0150f07d53de",
    "name": "Guardar en memoria",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -1520,7 +1520,7 @@
    }
   },
   {
-   "id": "2c662b13-db94-461a-8752-2b82cdfdea9b",
+   "id": "b7636531-c089-4891-a9ee-2ba102271cfa",
    "name": "Siguiente lead",
    "type": "n8n-nodes-base.noOp",
    "typeVersion": 1,
