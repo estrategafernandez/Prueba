@@ -368,3 +368,13 @@ de la campaña de vendedores (`llamada`, `compra`) no cambian.
     `Etiqueta contacto propietario` (POST con las de antes + `leads_propietarios`).
   - **Leads propietarios · un lead**: rama paralela desde `Etiqueta` con los mismos dos nodos (colocados arriba
     para que el subflujo siga devolviendo `Salida`).
+
+## 23/12 — Propietarios: María se presenta sin «IA» y sin signos de apertura
+
+Petición de Jaime: en el primer mensaje María se presenta solo como «María, de Biban Inmobiliaria» (sin «IA»); sin
+`¡` ni `¿` (solo el signo de cierre) y sin punto al final de los mensajes. Solo en el embudo de propietarios.
+- `biban_propietarios_v1.md` (en vivo dentro de `¿Lead propietario?`): identidad, regla de puntuación y ejemplos.
+  Si le preguntan si es una persona o una IA, dice la verdad (asistente virtual de Biban); nunca que es una persona.
+- **Agente AT**, `Envio 1º…5º Mensaje` y `Envió Mensaje Total`: si `PROMPT.embudo` = `propietario`, quitan `¡¿` y el
+  punto final de cada burbuja (no toca `...` ni `…`). El resto de embudos, igual que antes.
+- **Leads propietarios (hoja)**, `Leads candidatos`: la bienvenida de `plantilla_abierta` ya no dice «IA» ni usa `¿`.
