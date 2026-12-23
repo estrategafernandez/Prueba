@@ -65,9 +65,9 @@ cual:** la versión buena es la que está en n8n.
 
 | ID | Nombre | Estado | Qué hace |
 |---|---|---|---|
-| `U5VaJ5KLcyGsj9s2` | EnviarPlantillaNuevosLeadsInmovilla | publicado (prueba) | Captación de leads de portales (§3.1) |
-| `xgwuZP2wIagQhbgb` | AsistenteWhatsapp | publicado (prueba) | El asistente IA (§3.2) |
-| `RRoEt9KDqneZJWvY` | Seguimiento leads sin respuesta | publicado (prueba) | Recordatorios a quien no contesta (§3.3) |
+| `U5VaJ5KLcyGsj9s2` | EnviarPlantillaNuevosLeadsInmovilla | **en producción** (23-12) | Captación de leads de portales (§3.1) |
+| `xgwuZP2wIagQhbgb` | AsistenteWhatsapp | **en producción** (23-12) | El asistente IA (§3.2) |
+| `RRoEt9KDqneZJWvY` | Seguimiento leads sin respuesta | **en producción** (23-12) | Recordatorios a quien no contesta (§3.3) |
 | `GezG2df74AaclU6o` | InsertarPostgressMensajesHumanos | publicado | Guarda en la memoria de la IA lo que escribe el equipo desde el panel y lo que escribe el cliente con la IA apagada |
 | `MbcCRP41S1pHjApt` | Etiquetar_conversacion | publicado* | Herramienta `actualizar_ficha_lead` |
 | `qlVERR7yNPRcBtQ1` | Consultar_Inmueble | publicado* | Herramienta `consultar_inmueble` |
@@ -103,8 +103,10 @@ Ningún flujo nuevo las usa. Se pueden borrar cuando todo esté en marcha (hay c
 
 Se ejecuta cada 10 minutos, solo entre las 9:00 y las 21:00 (hora de Madrid).
 
-1. Pide a Inmovilla los leads de las últimas 36 h (`propiedades/?leads`, paginado)
-   y descarta los que ya están en la tabla `LeadsInmobros`.
+1. Junta los leads de dos fuentes y descarta los que ya están en la tabla `LeadsInmobros`:
+   - `propiedades/?leads` de las últimas 36 h (paginado). **Hoy no devuelve nada.**
+   - **Demandas de portal** (desde el 23-12-2026, ver abajo): es por donde entran de verdad
+     los leads de Idealista, Fotocasa…
 2. Normaliza el teléfono y quita duplicados. En `MODO_PRUEBA` solo deja pasar los
    teléfonos de la lista. Procesa como máximo 15 leads por pasada.
 3. Para cada lead:
@@ -134,6 +136,41 @@ Se ejecuta cada 10 minutos, solo entre las 9:00 y las 21:00 (hora de Madrid).
 Ajustes, en el nodo **Configuracion**: franja horaria, `MODO_PRUEBA`, `TELEFONOS_PRUEBA` y `MAX_LEADS_POR_PASADA`.
 En modo prueba no se aplica la franja horaria, porque solo se escribe a los teléfonos de
 prueba. Al poner `MODO_PRUEBA = false` vuelve a aplicarse.
+
+**Leads de portales que entran como demandas** (23-12-2026). La API de leads de Inmovilla
+no devuelve nada: las peticiones de los portales entran como **demandas con medio 21**
+(situación 26, «llamar»), creadas solas a cualquier hora. Cada pasada:
+1. `demandas/?listado` (las 200 últimas) y se quedan las actualizadas en las últimas 36 h y
+   no miradas aún (registro en los datos estáticos del workflow, 30 días). Como mucho 8 por
+   pasada.
+2. De cada una, `demandas/?cod_dem=` y el cliente (`clientes/?cod_cli=`). Solo valen las de
+   **medio 21** creadas desde `DEMANDAS_DESDE` (`2026-12-23 00:00:00`): no se escribe a
+   leads anteriores a la puesta en marcha.
+3. **Teléfono**: el móvil del cliente (6/7, o con prefijo extranjero). Algunos portales solo
+   dan el email: esos no se pueden contactar por WhatsApp y se saltan.
+4. **Inmueble**: la demanda no trae la referencia, pero Inmovilla la crea con un rango de
+   precio sacado del precio del inmueble (**desde = 70 %, hasta = 120 %**; en un alquiler,
+   135 %). Se busca en la cartera captada el inmueble de ese precio, del mismo comercial y
+   de uno de los tipos de la demanda. Comprobado con las 11 demandas de portal del 6 al 23-12:
+   las 9 de compra con un precio único salen con un solo inmueble (p. ej. 150.000-258.000 € →
+   BRO00381, 215.000 €); una sale con dos del mismo precio (BRO00265 y DAV00024, 430.000 €):
+   se elige el disponible, publicado y más reciente, y la nota lo avisa («coinciden …; revisa
+   cuál es»); el único alquiler (420-810 €) encaja con un inmueble de 600 €/mes ya no
+   disponible (BRO00276), con «hasta» = 135 %. Con pocos alquileres de ejemplo, esa regla
+   está menos comprobada. Si no se encuentra, la
+   bienvenida dice «por este inmueble: el que viste en el portal» y la nota pide mirarlo en
+   Inmovilla.
+5. Sigue el circuito normal (contacto, nota, asignación al comercial, bienvenida con el enlace
+   de la web, `LeadsInmobros` y memoria). La nota del lead añade «**Origen:** demanda nº … de
+   Inmovilla (portal)…».
+
+Ajustes en **Configuracion**: `DEMANDAS_ACTIVAS`, `MEDIOS_PORTAL` (`[21]`) y `DEMANDAS_DESDE`.
+Probado el 23-12: contra Inmovilla (solo lectura) salen bien las demandas de ayer y de hoy;
+y el circuito completo con un lead tipo demanda al teléfono de Visionarius (BRO00360:
+plantilla con el enlace de la web, nota con el origen, asignado a Mayte).
+**Primer lead real** (23-12, 12:40): la demanda nº 6020, de las 11:16, salió como BRO00360
+(Mayte) y se le envió la `bienvenida_lucia_compra` con el enlace de la web, sin fallo. La de
+ayer (nº 6019) no se contactó por ser anterior a `DEMANDAS_DESDE`.
 
 ### 3.2 Asistente: AsistenteWhatsapp
 
@@ -374,11 +411,8 @@ primera pregunta del seguro de alquiler. Silvia se ha añadido a `TELEFONOS_PRUE
 captación y del asistente (en el seguimiento sigue solo Visionarius).
 
 **Origen de los leads de portales.** La API de Inmovilla (`propiedades/?leads`) sigue sin
-devolver nada. Las peticiones de los portales entran como **demandas** (`demandas/?listado`,
-medio 21, situación 26, «llamar»), pero una demanda **no dice por qué inmueble** pregunta. En
-la reunión Jaime dijo que los cogería de ahí («lo cojo de aquí»): falta que Inmobros confirme
-que el medio 21 son los portales para montar la captación desde demandas, con una bienvenida
-genérica (sin inmueble).
+devolver nada. Las peticiones de los portales entran como **demandas** (medio 21). Desde el
+23-12 la captación las coge de ahí y deduce el inmueble por el precio (§3.1).
 
 ### 3.9 Recordatorios de visita desde Google Calendar (18-12-2026)
 
@@ -768,6 +802,10 @@ reiniciar n8n la captación volvió a funcionar a las 9:40. Si vuelve a pasar: m
 
 ### Ajustes de prueba que hay que quitar antes de producción
 
+**Hecho el 23-12-2026: todo en producción.** Además se quitó la etiqueta `nuevo_lead` de la
+conversación de prueba de David (la 9), para que el seguimiento no le escriba. Para volver a
+probar: `MODO_PRUEBA = true` en el workflow que toque.
+
 1. `MODO_PRUEBA = false` en captación (nodo Configuracion), asistente (nodo Filtro de entrada), seguimiento (nodo Configuracion) y EnviarPlantillaVisita (nodo Preparar).
 2. `LEAD_PRUEBA = null` en el nodo Configuracion de la captación (hoy, los leads de alquiler del BRO00341 de David, Mayte y Silvia). Si no se quita, deja de tener efecto al desactivar el modo prueba, pero mejor quitarlo.
 3. Borrar la fila «Pruebas Visionarius» (34608563923) de `ComercialesInmobros`. Mientras exista, ese teléfono recibe todos los avisos.
@@ -785,8 +823,8 @@ reiniciar n8n la captación volvió a funcionar a las 9:40. Si vuelve a pasar: m
    - `recibe_todos = true` para dirección.
 4. **Preguntas y criterios de cualificación** validados por Inmobros. Se cambian en
    los prompts (§6 en los dos) y se vuelven a desplegar.
-5. **Origen de los leads de portales** resuelto (§9).
-6. **Producción**: quitar los ajustes de prueba de arriba.
+5. ~~Origen de los leads de portales~~: demandas de medio 21 (§3.1).
+6. ~~Producción~~: hecho el 23-12-2026.
 
 ---
 
@@ -920,7 +958,7 @@ El número usa `latest_published`, así que coge la versión nueva sin tocar nad
 
 | Quién | Qué |
 |---|---|
-| Inmobros | Decidir las **etiquetas por fases** propuestas en la reunión; confirmar que las **demandas de medio 21** de Inmovilla son los portales (§3.8) para captar desde ahí; quién recibe todos los avisos en producción; preguntas de **locales y terrenos** (siguen las de por defecto); **desviar el fijo** de la oficina al +34 949 174 032 y probar a fondo |
+| Inmobros | Decidir las **etiquetas por fases** propuestas en la reunión; confirmar que las **demandas de medio 21** de Inmovilla son los portales (ya se captan de ahí, §3.1); quién recibe **todos** los avisos en producción (hoy cada aviso va al comercial del inmueble y a quien pidan; nadie tiene `recibe_todos`); preguntas de **locales y terrenos** (siguen las de por defecto); **desviar el fijo** de la oficina al +34 949 174 032 y probar a fondo |
 | Visionarius (Jaime) | **Recordatorios de visita** (§3.9): todo hecho y probado, con las plantillas de Lucía aprobadas; solo falta el **cliente OAuth de Google** y conectar en n8n el **Google Calendar de David, Mayte y Silvia** (pasos en §3.9), y una visita de prueba en Inmovilla. **Llamadas salientes desde el panel** con el número de la IA (+34 949 174 032), grabadas y guardadas en la conversación |
 | Inmobros (teléfono) | Vigilar el saldo de Retell (se agotó el 9-12-2026 y se recargó ese día: sin saldo no atiende); **dirección y horario de la oficina** para el asistente telefónico (hoy dice que se lo confirma un compañero); hacer una **llamada real de prueba** (§8) |
 | Visionarius | Usuarios de Chatwoot para los comerciales |

@@ -4,7 +4,7 @@
  "active": true,
  "nodes": [
   {
-   "id": "348637af-ff7c-461d-96cd-08c93da39358",
+   "id": "6b8b3efd-7f62-4d22-8676-7402fd07f573",
    "name": "Webhook",
    "webhookId": "3c9d71e2-8a4b-4c1f-b6e2-91d0a7f45e38",
    "type": "n8n-nodes-base.webhook",
@@ -20,7 +20,7 @@
    }
   },
   {
-   "id": "524d90e4-27f4-4929-8dd3-77a093b94b85",
+   "id": "207b61b1-63a4-4312-a8b9-761209622412",
    "name": "Equipo",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -41,7 +41,7 @@
    }
   },
   {
-   "id": "72a1428b-43eb-4a06-9e56-8f688c1de544",
+   "id": "757b3c61-7524-4837-93db-a41028230010",
    "name": "Filtro de entrada",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -50,11 +50,11 @@
     0
    ],
    "parameters": {
-    "jsCode": "\n// Solo pasan los mensajes ENTRANTES de clientes en la bandeja de WhatsApp con\n// el asistente encendido. Todo lo demás se descarta aquí (sin coste de IA).\nconst b = $('Webhook').first().json.body || {};\nconst m = (b.messages || [])[0] || {};\nconst sender = (b.meta && b.meta.sender) || {};\n\nif (!String(b.event || '').includes('message_created')) return [];\nif (Number(m.inbox_id || b.inbox_id) !== 1) return [];\nif (m.message_type !== 0 || m.private) return [];\n// Asistente apagado para este contacto (lo lleva una persona)\nif (String((sender.custom_attributes || {}).bot || '') === 'Off') return [];\n\n// MODO PRUEBA: el asistente solo contesta a estos teléfonos (formato 34600111222).\n// Para producción: MODO_PRUEBA = false.\nconst MODO_PRUEBA = true;\nconst TELEFONOS_PRUEBA = ['34608563923', '34623533072', '34604806226', '34676735023'];  // Visionarius, David, Mayte y Silvia (Inmobros)\n\nconst telefono = sender.phone_number || (b.contact_inbox ? '+' + b.contact_inbox.source_id : '');\nconst digitos = String(telefono).replace(/\\D/g, '');\nif (!digitos) return [];\nconst esPrueba = TELEFONOS_PRUEBA.map((t) => String(t).replace(/\\D/g, '')).includes(digitos);\nif (MODO_PRUEBA && !esPrueba) return [];\n// Los comerciales también escriben a este número (p. ej. al contestar un aviso): no son leads.\nconst equipo = $('Equipo').all().map((i) => i.json).filter((c) => c && c.telefono_whatsapp);\nconst delEquipo = equipo.some((c) => {\n  const t = String(c.telefono_whatsapp).replace(/\\D/g, '');\n  return t && (t === digitos || '34' + t === digitos);\n});\n// En pruebas, un teléfono de prueba se trata como cliente aunque esté en la tabla del equipo.\nif (delEquipo && !(MODO_PRUEBA && esPrueba)) return [];\n\nconst adj = (m.attachments || [])[0] || null;\nconst texto = String(m.content || '').trim();\nlet tipo = 'texto';\nif (adj && adj.file_type === 'audio') tipo = 'audio';\nelse if (adj && adj.file_type === 'image') tipo = 'imagen';\nelse if (!texto) tipo = 'otro';\n\nreturn [{ json: {\n  telefono, mensaje_id: m.id, conversacion_id: m.conversation_id || b.id, contact_id: sender.id,\n  nombre: sender.name || '', tipo, texto, adjunto_url: adj ? adj.data_url : '',\n  labels: b.labels || [], atributos: b.custom_attributes || {},\n} }];\n"
+    "jsCode": "\n// Solo pasan los mensajes ENTRANTES de clientes en la bandeja de WhatsApp con\n// el asistente encendido. Todo lo demás se descarta aquí (sin coste de IA).\nconst b = $('Webhook').first().json.body || {};\nconst m = (b.messages || [])[0] || {};\nconst sender = (b.meta && b.meta.sender) || {};\n\nif (!String(b.event || '').includes('message_created')) return [];\nif (Number(m.inbox_id || b.inbox_id) !== 1) return [];\nif (m.message_type !== 0 || m.private) return [];\n// Asistente apagado para este contacto (lo lleva una persona)\nif (String((sender.custom_attributes || {}).bot || '') === 'Off') return [];\n\n// MODO PRUEBA: el asistente solo contesta a estos teléfonos (formato 34600111222).\n// Para producción: MODO_PRUEBA = false.\nconst MODO_PRUEBA = false;\nconst TELEFONOS_PRUEBA = ['34608563923', '34623533072', '34604806226', '34676735023'];  // Visionarius, David, Mayte y Silvia (Inmobros)\n\nconst telefono = sender.phone_number || (b.contact_inbox ? '+' + b.contact_inbox.source_id : '');\nconst digitos = String(telefono).replace(/\\D/g, '');\nif (!digitos) return [];\nconst esPrueba = TELEFONOS_PRUEBA.map((t) => String(t).replace(/\\D/g, '')).includes(digitos);\nif (MODO_PRUEBA && !esPrueba) return [];\n// Los comerciales también escriben a este número (p. ej. al contestar un aviso): no son leads.\nconst equipo = $('Equipo').all().map((i) => i.json).filter((c) => c && c.telefono_whatsapp);\nconst delEquipo = equipo.some((c) => {\n  const t = String(c.telefono_whatsapp).replace(/\\D/g, '');\n  return t && (t === digitos || '34' + t === digitos);\n});\n// En pruebas, un teléfono de prueba se trata como cliente aunque esté en la tabla del equipo.\nif (delEquipo && !(MODO_PRUEBA && esPrueba)) return [];\n\nconst adj = (m.attachments || [])[0] || null;\nconst texto = String(m.content || '').trim();\nlet tipo = 'texto';\nif (adj && adj.file_type === 'audio') tipo = 'audio';\nelse if (adj && adj.file_type === 'image') tipo = 'imagen';\nelse if (!texto) tipo = 'otro';\n\nreturn [{ json: {\n  telefono, mensaje_id: m.id, conversacion_id: m.conversation_id || b.id, contact_id: sender.id,\n  nombre: sender.name || '', tipo, texto, adjunto_url: adj ? adj.data_url : '',\n  labels: b.labels || [], atributos: b.custom_attributes || {},\n} }];\n"
    }
   },
   {
-   "id": "63010db8-ddd5-406a-aa9e-461524f119ff",
+   "id": "6f196484-730b-4667-86b5-fba0ba51f09e",
    "name": "¿Primera respuesta?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -72,7 +72,7 @@
      },
      "conditions": [
       {
-       "id": "af746faa-d8e8-473f-b43a-e63ad5bc0ee3",
+       "id": "f6adf2e0-7532-46fb-b53a-9e5c824f8649",
        "leftValue": "={{ ($json.labels || []).includes('nuevo_lead') }}",
        "rightValue": "",
        "operator": {
@@ -89,7 +89,7 @@
    }
   },
   {
-   "id": "83f0145c-de3d-42f1-ba0b-bc52cdeeb4f8",
+   "id": "ff6d772b-c476-42dd-a7f9-75443320cb59",
    "name": "Marcar conversando",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -121,7 +121,7 @@
    }
   },
   {
-   "id": "a7df9faf-5bf0-4071-aacf-6cbb29aad165",
+   "id": "fd40ad4c-9d0f-44f8-9732-748b4dc75edc",
    "name": "Tipo de mensaje",
    "type": "n8n-nodes-base.switch",
    "typeVersion": 3.2,
@@ -189,7 +189,7 @@
    }
   },
   {
-   "id": "a5dc4bb0-a4d0-48fe-8932-f26b682678c1",
+   "id": "355281d5-cf67-4536-ba41-c6f216a57a00",
    "name": "Descargar audio",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -219,7 +219,7 @@
    }
   },
   {
-   "id": "35ebbe7b-8374-4a1b-88e1-5b48f2d9bf0d",
+   "id": "a3592e27-e9f2-4363-90ae-3a98a56f0173",
    "name": "Transcribir audio",
    "type": "@n8n/n8n-nodes-langchain.openAi",
    "typeVersion": 1.7,
@@ -243,7 +243,7 @@
    }
   },
   {
-   "id": "6b879543-699c-4ec5-b8e0-18c44e6bf754",
+   "id": "01bdd86e-acae-4a0f-bf39-37cd8750a580",
    "name": "Texto del audio",
    "type": "n8n-nodes-base.set",
    "typeVersion": 3.4,
@@ -266,7 +266,7 @@
    }
   },
   {
-   "id": "3030af5e-36a0-4006-9565-247e7b3ae82a",
+   "id": "06239d1b-ecf7-40e3-a51d-193aa6d7fba6",
    "name": "Audio sin transcribir",
    "type": "n8n-nodes-base.set",
    "typeVersion": 3.4,
@@ -289,7 +289,7 @@
    }
   },
   {
-   "id": "830058a1-a0fb-474e-a2f2-9f416b3c7517",
+   "id": "a6308cfa-7f72-4826-a524-21fd4ab4be5f",
    "name": "Texto de la imagen",
    "type": "n8n-nodes-base.set",
    "typeVersion": 3.4,
@@ -312,7 +312,7 @@
    }
   },
   {
-   "id": "4f91c044-5bcc-4319-947d-571d6245238c",
+   "id": "d3fb70a9-e506-4f3e-8749-fe7af1095ec1",
    "name": "Texto",
    "type": "n8n-nodes-base.set",
    "typeVersion": 3.4,
@@ -335,7 +335,7 @@
    }
   },
   {
-   "id": "dd2b32db-66b8-481f-bd0e-6da7bbbf3cbb",
+   "id": "f5b04cb2-ad9e-4175-be43-d9b96c2d0e95",
    "name": "Encolar mensaje",
    "type": "n8n-nodes-base.redis",
    "typeVersion": 1,
@@ -356,7 +356,7 @@
    }
   },
   {
-   "id": "75d0ce36-49af-4fb9-bad5-d86977536ad6",
+   "id": "00dbee64-66a4-4b4c-b5d9-c035c6f89055",
    "name": "Esperar mensajes seguidos",
    "webhookId": "a7d2c9e4-3b18-4f6a-9e05-c1b84f7d2a63",
    "type": "n8n-nodes-base.wait",
@@ -371,7 +371,7 @@
    }
   },
   {
-   "id": "53356ed5-9d6f-4a4a-972d-ad0ebd5c574c",
+   "id": "2d5ae951-a506-4e5a-b09f-ae3d22a11655",
    "name": "Leer cola",
    "type": "n8n-nodes-base.redis",
    "typeVersion": 1,
@@ -393,7 +393,7 @@
    }
   },
   {
-   "id": "77fdb325-e009-4924-ad67-d46a7b4366e9",
+   "id": "569af9d8-d09e-4c65-8b76-22721592b48d",
    "name": "¿Es el último mensaje?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -411,7 +411,7 @@
      },
      "conditions": [
       {
-       "id": "3f0bdd88-84f0-4835-9be1-35e568066e14",
+       "id": "c46d87f2-979e-49f4-91b7-110fcbc6b4ec",
        "leftValue": "={{ (() => { const c = $json.cola; const l = Array.isArray(c) ? c : (c ? [c] : []); try { return JSON.parse(l[0]).id === $('Filtro de entrada').first().json.mensaje_id; } catch (e) { return false; } })() }}",
        "rightValue": "",
        "operator": {
@@ -428,7 +428,7 @@
    }
   },
   {
-   "id": "c5bdbc67-a0cd-406a-90c1-cdee602a6cc1",
+   "id": "c47b6baf-bb43-4e83-a391-a667f8ec0e1d",
    "name": "Vaciar cola",
    "type": "n8n-nodes-base.redis",
    "typeVersion": 1,
@@ -448,7 +448,7 @@
    }
   },
   {
-   "id": "ad4d87a6-0341-4eea-84da-cdc2764136ae",
+   "id": "11690154-86f1-4a0a-b2a0-cfab59d5ee0f",
    "name": "Unir mensajes",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -461,7 +461,7 @@
    }
   },
   {
-   "id": "e409ee98-3faa-47ef-a606-424c178974e9",
+   "id": "50fd6720-7bb9-442d-b238-20f6ac394a2e",
    "name": "Lead",
    "type": "n8n-nodes-base.dataTable",
    "typeVersion": 1.1,
@@ -490,7 +490,7 @@
    }
   },
   {
-   "id": "21472e6d-23d0-4edc-b2a2-70bafd96d4c7",
+   "id": "2b2f1732-c2a2-4e9a-b6b5-32c236b237e2",
    "name": "Consulta de fichas",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -503,7 +503,7 @@
    }
   },
   {
-   "id": "c217ec79-7ba5-4db4-a8e9-3a3ba2987bed",
+   "id": "563e33b0-09a7-4fa8-8789-811fffb0fb3d",
    "name": "Fichas",
    "type": "n8n-nodes-base.postgres",
    "typeVersion": 2.6,
@@ -526,7 +526,7 @@
    }
   },
   {
-   "id": "3acb17a4-d022-45a8-b225-a0b202bfc1b3",
+   "id": "6a940fd3-e0d3-4414-9582-f256fd0161e2",
    "name": "Contexto",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -539,7 +539,7 @@
    }
   },
   {
-   "id": "7c206925-d218-402c-93ea-36ba02efa431",
+   "id": "7863e710-ca7f-46b8-a011-0cf48695b793",
    "name": "Agente Inmobros",
    "type": "@n8n/n8n-nodes-langchain.agent",
    "typeVersion": 1.8,
@@ -558,7 +558,7 @@
    }
   },
   {
-   "id": "0c920e3f-c4e7-4b49-9980-d5a03a6002b0",
+   "id": "27c94f27-fbdd-4846-8229-7b62666d2f31",
    "name": "Modelo OpenAI",
    "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
    "typeVersion": 1.2,
@@ -587,7 +587,7 @@
    }
   },
   {
-   "id": "4440bf9d-cb28-4d50-a7af-5ef809ba87f5",
+   "id": "1d2c46ab-5194-463d-8429-82bc451cf330",
    "name": "Memoria",
    "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
    "typeVersion": 1.3,
@@ -608,7 +608,7 @@
    }
   },
   {
-   "id": "0fd6383f-a665-454c-9bbf-7cf6d010d1a7",
+   "id": "2d2bfcfb-793e-45cd-a7d1-097057c73584",
    "name": "consultar_inmueble",
    "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
    "typeVersion": 2.2,
@@ -659,7 +659,7 @@
    }
   },
   {
-   "id": "f61f3a6c-4224-423a-8796-39dd8a506d03",
+   "id": "dfdfbb3b-eb9b-4f0a-9af0-7bcaf629fd74",
    "name": "actualizar_ficha_lead",
    "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
    "typeVersion": 2.2,
@@ -732,7 +732,7 @@
    }
   },
   {
-   "id": "c35009aa-dcc3-4ad8-ab2b-1912999fddd2",
+   "id": "ce4bf018-af00-4d32-92ee-a2726d2b86c5",
    "name": "aviso_equipo",
    "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
    "typeVersion": 2.2,
@@ -838,7 +838,7 @@
    }
   },
   {
-   "id": "fe15a365-8a79-43ef-a1c4-d04bc3e77aad",
+   "id": "770c7330-bc00-43a1-b70d-d31536a18dc2",
    "name": "buscar_inmuebles",
    "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
    "typeVersion": 2.2,
@@ -966,7 +966,7 @@
    }
   },
   {
-   "id": "d13ba413-e628-4c97-9dae-395917f8cd31",
+   "id": "f84b6a57-14fc-4ea3-9c24-2f56d2c592dd",
    "name": "Partes del mensaje",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
@@ -979,7 +979,7 @@
    }
   },
   {
-   "id": "419cd3d2-ae74-458c-a1d6-3c811c4455ea",
+   "id": "5e6680aa-2448-421f-950f-871017d682e6",
    "name": "Enviar a WhatsApp",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1018,7 +1018,7 @@
    }
   },
   {
-   "id": "cc96457a-af27-4000-821c-c2578ff55f79",
+   "id": "f13e0c05-118e-477f-8866-3d1e2f8e89e2",
    "name": "¿Respuesta automática?",
    "type": "n8n-nodes-base.if",
    "typeVersion": 2.2,
@@ -1036,7 +1036,7 @@
      },
      "conditions": [
       {
-       "id": "8eef605e-ccfe-46f8-bb5f-c806973237b1",
+       "id": "704911e7-376c-4150-8b6b-110368a8ade7",
        "leftValue": "={{ /\\[\\s*SIN[_ ]RESPUESTA\\s*\\]/i.test(String($json.output || '')) && String($json.output || '').replace(/\\[\\s*SIN[_ ]RESPUESTA\\s*\\]/gi, '').trim() === '' && ($('Filtro de entrada').first().json.labels || []).includes('nuevo_lead') }}",
        "rightValue": "",
        "operator": {
@@ -1053,7 +1053,7 @@
    }
   },
   {
-   "id": "c6a49c5b-7fdd-4518-9fe0-4750b9159088",
+   "id": "beab6437-9f28-42a2-9035-09be03d83ac4",
    "name": "Dejar como nuevo lead",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1085,7 +1085,7 @@
    }
   },
   {
-   "id": "6c106f2d-be81-4ca0-94bd-4f2ec0743767",
+   "id": "77676a07-c85d-44f6-8fd7-d690dbfc1736",
    "name": "Mensaje de respaldo",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
@@ -1117,7 +1117,7 @@
    }
   },
   {
-   "id": "ec6157cc-a3e5-40d4-a811-51fb7ff5c46f",
+   "id": "310e3c86-1464-4af1-bf8b-86530521a23e",
    "name": "Marcar intervenir",
    "type": "n8n-nodes-base.httpRequest",
    "typeVersion": 4.2,
