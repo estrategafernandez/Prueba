@@ -378,3 +378,16 @@ Petición de Jaime: en el primer mensaje María se presenta solo como «María, 
 - **Agente AT**, `Envio 1º…5º Mensaje` y `Envió Mensaje Total`: si `PROMPT.embudo` = `propietario`, quitan `¡¿` y el
   punto final de cada burbuja (no toca `...` ni `…`). El resto de embudos, igual que antes.
 - **Leads propietarios (hoja)**, `Leads candidatos`: la bienvenida de `plantilla_abierta` ya no dice «IA» ni usa `¿`.
+
+## 23/12 (2) — Puntuación en todas las conversaciones y sin doble presentación a los leads de la hoja
+
+- **Todas las conversaciones de María** (Instagram, solicitudes, propietarios): sin `¡`/`¿` y sin punto final. Regla
+  en `prompt Instagram` y `prompt solicitudes`, y los nodos de envío (`Envio 1º…5º Mensaje`, `Envió Mensaje Total`)
+  ya limpian todas las burbujas, no solo las de propietarios.
+- «Quién eres»: «Soy María, de Biban Inmobiliaria 😊»; si pregunta directamente si es persona/bot/IA, dice la verdad
+  (asistente virtual de Biban). Bloque de la campaña de vendedores: «Tú eres María, de Biban».
+- **Doble presentación** (conv. 1194): a un lead de la hoja le llegó la bienvenida (`plantilla_abierta`) y, al
+  escribir después con el formulario, María se presentó otra vez y repitió la pregunta. `¿Lead propietario?` ya no
+  lo trata como primer mensaje si la conversación tiene `lead_origen` o `lead_propietario` de antes: no se presenta
+  ni repite la bienvenida, y retoma la pregunta pendiente en una frase.
+- `biban_instagram_v2.md` y `biban_solicitudes_v2.md` vuelven a ser copia exacta de lo que hay en vivo.
