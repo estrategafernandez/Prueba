@@ -551,6 +551,26 @@ alguna vivienda…?» → financiación), una compra con días (esquiva la prime
 segunda) y un cliente que solo pregunta dudas (cada respuesta acaba ofreciendo la visita con
 Mayte).
 
+### 3.11 Despedidas sin repetir (23-12-2026)
+
+En la conversación de Miguel Ángel (BRO00381) Lucía ofreció dos veces seguidas «si te surge
+cualquier duda, dímelo por aquí», la segunda al contestar a «Gracias». Cambios:
+- **Prompt de WhatsApp (§2, §10, §11 y §12)**:
+  - la oferta de ayuda va una sola vez por conversación;
+  - las despedidas son una línea corta con el nombre, sin nada más: a «gracias» contesta
+    «¡A ti, (nombre)!» y a «perfecto», «vale»… «Quedamos pendientes, (nombre).» o similar,
+    sin repetir la misma fórmula;
+  - si después de despedirse el cliente solo pone «ok» o un emoji, no contesta;
+  - tampoco repite una pregunta que el cliente ha aplazado («lo hablo con mi marido»).
+- **Salvaguarda en el workflow**: el nodo «Mensajes anteriores» lee lo que ya se le ha enviado
+  en Chatwoot y «Partes del mensaje» (función `limpiarSalida`, dentro del propio nodo) quita la oferta de ayuda si ya se hizo antes y la muletilla inicial («Perfecto, así…»
+  → «Así…»), aunque el modelo se salte la regla.
+
+Probado en el simulador con la conversación de Miguel Ángel («Gracias» → «¡A ti, Miguel
+Ángel!»; «👍» → no contesta), la de Ana María («Perfecto» → «Quedamos pendientes, Ana María.»)
+y un cliente que lo va a hablar con su pareja. La salvaguarda, con los mensajes reales de la
+conversación de Miguel Ángel: el mensaje repetido se queda en «A ti, Miguel Ángel.».
+
 ## 4. Configuración de Chatwoot (ya creada)
 
 **Etiquetas**
