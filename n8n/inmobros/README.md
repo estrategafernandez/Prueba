@@ -164,13 +164,14 @@ no devuelve nada: las peticiones de los portales entran como **demandas con medi
    de la web, `LeadsInmobros` y memoria). La nota del lead añade «**Origen:** demanda nº … de
    Inmovilla (portal)…».
 
-Ajustes en **Configuracion**: `DEMANDAS_ACTIVAS`, `MEDIOS_PORTAL` (`[21]`) y `DEMANDAS_DESDE`.
+Ajustes en **Configuracion**: `DEMANDAS_ACTIVAS`, `MEDIOS_PORTAL` (`[21]`), `DEMANDAS_DESDE` y
+`DEMANDAS_EXTRA` (números `cod_dem` anteriores que se quieren contactar igualmente, una vez).
 Probado el 23-12: contra Inmovilla (solo lectura) salen bien las demandas de ayer y de hoy;
 y el circuito completo con un lead tipo demanda al teléfono de Visionarius (BRO00360:
 plantilla con el enlace de la web, nota con el origen, asignado a Mayte).
 **Primer lead real** (23-12, 12:40): la demanda nº 6020, de las 11:16, salió como BRO00360
 (Mayte) y se le envió la `bienvenida_lucia_compra` con el enlace de la web, sin fallo. La de
-ayer (nº 6019) no se contactó por ser anterior a `DEMANDAS_DESDE`.
+ayer (nº 6019, BRO00381) se añadió después en `DEMANDAS_EXTRA`, a petición de Visionarius.
 
 ### 3.2 Asistente: AsistenteWhatsapp
 
@@ -383,10 +384,13 @@ ha quedado:
 
 | keyagente (Inmovilla) | Nombre | WhatsApp | Agente de Chatwoot | recibe_todos |
 |---|---|---|---|---|
-| 0 | Pruebas Visionarius | 34608563923 | — | sí (quitar en producción) |
-| 136409 | David Sánchez | 34623533072 | 2 | no |
-| 144462 | Mayte Barrios | 34604806226 | 3 | no |
-| 156442 | Silvia Rubio | 34676735023 | 4 | no |
+| 136409 | David Sánchez | 34623533072 | 2 | sí (desde el 23-12) |
+| 144462 | Mayte Barrios | 34604806226 | 3 | sí (desde el 23-12) |
+| 156442 | Silvia Rubio | 34676735023 | 4 | sí (desde el 23-12) |
+
+La fila «Pruebas Visionarius» (34608563923) se borró el 23-12 al pasar a producción. Desde
+ese día **todo el equipo recibe todos los avisos** por WhatsApp; la conversación se sigue
+asignando al comercial del inmueble (o a quien pida el cliente).
 
 **Otros cambios de esta ronda**
 - `aviso_equipo`, `actualizar_ficha_lead`, `consultar_inmueble` y `buscar_inmuebles`: los
@@ -958,7 +962,7 @@ El número usa `latest_published`, así que coge la versión nueva sin tocar nad
 
 | Quién | Qué |
 |---|---|
-| Inmobros | Decidir las **etiquetas por fases** propuestas en la reunión; confirmar que las **demandas de medio 21** de Inmovilla son los portales (ya se captan de ahí, §3.1); quién recibe **todos** los avisos en producción (hoy cada aviso va al comercial del inmueble y a quien pidan; nadie tiene `recibe_todos`); preguntas de **locales y terrenos** (siguen las de por defecto); **desviar el fijo** de la oficina al +34 949 174 032 y probar a fondo |
+| Inmobros | Decidir las **etiquetas por fases** propuestas en la reunión; confirmar que las **demandas de medio 21** de Inmovilla son los portales (ya se captan de ahí, §3.1); los avisos van a **todo el equipo** desde el 23-12 (David, Mayte y Silvia con `recibe_todos`; la conversación se asigna al comercial del inmueble): si prefieren que a cada uno le lleguen solo los suyos, se quita `recibe_todos`; preguntas de **locales y terrenos** (siguen las de por defecto); **desviar el fijo** de la oficina al +34 949 174 032 y probar a fondo |
 | Visionarius (Jaime) | **Recordatorios de visita** (§3.9): todo hecho y probado, con las plantillas de Lucía aprobadas; solo falta el **cliente OAuth de Google** y conectar en n8n el **Google Calendar de David, Mayte y Silvia** (pasos en §3.9), y una visita de prueba en Inmovilla. **Llamadas salientes desde el panel** con el número de la IA (+34 949 174 032), grabadas y guardadas en la conversación |
 | Inmobros (teléfono) | Vigilar el saldo de Retell (se agotó el 9-12-2026 y se recargó ese día: sin saldo no atiende); **dirección y horario de la oficina** para el asistente telefónico (hoy dice que se lo confirma un compañero); hacer una **llamada real de prueba** (§8) |
 | Visionarius | Usuarios de Chatwoot para los comerciales |
